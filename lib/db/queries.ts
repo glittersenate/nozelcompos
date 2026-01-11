@@ -1,0 +1,269 @@
+import { supabase, supabaseAdmin } from "@/lib/supabase";
+import type {
+  ComplianceCheck,
+  ComplianceCheckInsert,
+  SubscriptionStatus,
+  User,
+  UserInsert,
+  Violation,
+  ViolationInsert,
+  ViolationSeverity,
+} from "@/types/database";
+
+function handleError(error: any): never {
+  throw error instanceof Error ? error : new Error(JSON.stringify(error));
+}
+
+export async function getUser(userId: string): Promise<User | null> {
+  const { data, error } = await supabaseAdmin
+    .from("users")
+    .select("*")
+    .eq("id", userId)
+    .single();
+  if (error) {
+    if (error.code === "PGRST116") return null;
+    handleError(error);
+  }
+  return data as User;
+}
+
+export async function createUser(data: UserInsert): Promise<User> {
+  const { data: row, error } = await supabaseAdmin
+    .from("users")
+    .insert(data)
+    .select()
+    .single();
+  if (error) handleError(error);
+  return row as User;
+}
+
+export async function updateUser(
+  userId: string,
+  data: Partial<User>
+): Promise<User> {
+  const { data: row, error } = await supabaseAdmin
+    .from("users")
+    .update(data)
+    .eq("id", userId)
+    .select()
+    .single();
+  if (error) handleError(error);
+  return row as User;
+}
+
+export async function incrementTrialChecks(userId: string): Promise<void> {
+  const { data: existing, error: fetchError } = await supabaseAdmin
+    .from("users")
+    .select("trial_checks_used")
+    .eq("id", userId)
+    .single();
+
+  if (fetchError) handleError(fetchError);
+
+  const nextValue = (existing?.trial_checks_used ?? 0) + 1;
+  const { error: updateError } = await supabaseAdmin
+    .from("users")
+    .update({ trial_checks_used: nextValue })
+    .eq("id", userId);
+
+  if (updateError) handleError(updateError);
+}
+
+export async function updateSubscriptionStatus(
+  userId: string,
+  status: SubscriptionStatus
+): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from("users")
+    .update({ subscription_status: status })
+    .eq("id", userId);
+  if (error) handleError(error);
+}
+
+export async function createComplianceCheck(
+  data: ComplianceCheckInsert
+): Promise<ComplianceCheck> {
+  const { data: row, error } = await supabaseAdmin
+    .from("compliance_checks")
+    .insert(data)
+    .select()
+    .single();
+  if (error) handleError(error);
+  return row as ComplianceCheck;
+}
+
+export async function getComplianceCheck(
+  checkId: string,
+  userId: string
+): Promise<ComplianceCheck | null> {
+  const { data, error } = await supabaseAdmin
+    .from("compliance_checks")
+    .select("*")
+    .eq("id", checkId)
+    .eq("user_id", userId)
+    .single();
+
+  if (error) {
+    if (error.code === "PGRST116") return null;
+    handleError(error);
+  }
+
+  return data as ComplianceCheck;
+}
+
+export async function getComplianceChecks(
+  userId: string,
+  limit?: number
+): Promise<ComplianceCheck[]> {
+  const query = supabaseAdmin
+    .from("compliance_checks")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (limit) {
+    query.limit(limit);
+  }
+
+  const { data, error } = await query;
+  if (error) handleError(error);
+  return (data ?? []) as ComplianceCheck[];
+}
+
+export async function updateComplianceCheck(
+  checkId: string,
+  data: Partial<ComplianceCheck>
+): Promise<ComplianceCheck> {
+  const { data: row, error } = await supabaseAdmin
+    .from("compliance_checks")
+    .update(data)
+    .eq("id", checkId)
+    .select()
+    .single();
+
+  if (error) handleError(error);
+  return row as ComplianceCheck;
+}
+
+export async function createViolations(
+  violations: ViolationInsert[]
+): Promise<Violation[]> {
+  if (!violations.length) return [];
+
+  const { data, error } = await supabaseAdmin
+    .from("violations")
+    .insert(violations)
+    .select();
+  if (error) handleError(error);
+  return (data ?? []) as Violation[];
+}
+
+export async function getViolationsByCheck(
+  checkId: string
+): Promise<Violation[]> {
+  const { data, error } = await supabaseAdmin
+    .from("violations")
+    .select("*")
+    .eq("check_id", checkId)
+    .order("created_at", { ascending: false });
+
+  if (error) handleError(error);
+  return (data ?? []) as Violation[];
+}
+
+export async function getViolationStats(userId: string): Promise<{
+  total: number;
+  by_severity: Record<ViolationSeverity, number>;
+}> {
+  const totals: Record<ViolationSeverity, number> = {
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0,
+  };
+
+  const { data: checks, error: checksError } = await supabaseAdmin
+    .from("compliance_checks")
+    .select("id")
+    .eq("user_id", userId);
+
+  if (checksError) handleError(checksError);
+
+  const typedChecks = (checks ?? []) as Array<Pick<ComplianceCheck, "id">>;
+  const checkIds = typedChecks.map((c) => c.id);
+  if (!checkIds.length) return { total: 0, by_severity: totals };
+
+  const { data: violations, error: violationsError } = await supabaseAdmin
+    .from("violations")
+    .select("severity")
+    .in("check_id", checkIds);
+
+  if (violationsError) handleError(violationsError);
+
+  const typedViolations = (violations ?? []) as Array<
+    Pick<Violation, "severity">
+  >;
+
+  typedViolations.forEach((v) => {
+    const severity = v.severity as ViolationSeverity;
+    if (totals[severity] !== undefined) {
+      totals[severity] += 1;
+    }
+  });
+
+  return {
+    total: violations?.length ?? 0,
+    by_severity: totals,
+  };
+}
+
+export async function getUserStats(userId: string): Promise<{
+  total_checks: number;
+  total_violations: number;
+  avg_compliance_score: number;
+}> {
+  const { data: checks, error: checksError } = await supabaseAdmin
+    .from("compliance_checks")
+    .select("id, compliance_score")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (checksError) handleError(checksError);
+
+  const typedChecks = (checks ?? []) as Array<
+    Pick<ComplianceCheck, "id" | "compliance_score">
+  >;
+
+  const totalChecks = typedChecks.length;
+  const scores = typedChecks
+    .map((c) => c.compliance_score)
+    .filter((score): score is number => score !== null && score !== undefined);
+  const avgScore = scores.length
+    ? Number(
+        (scores.reduce((sum, val) => sum + val, 0) / scores.length).toFixed(2)
+      )
+    : 0;
+
+  const checkIds = typedChecks.map((c) => c.id);
+  if (!checkIds.length) {
+    return {
+      total_checks: totalChecks,
+      total_violations: 0,
+      avg_compliance_score: avgScore,
+    };
+  }
+
+  const { data: violations, error: violationsError } = await supabaseAdmin
+    .from("violations")
+    .select("id")
+    .in("check_id", checkIds);
+
+  if (violationsError) handleError(violationsError);
+
+  return {
+    total_checks: totalChecks,
+    total_violations: ((violations ?? []) as Array<Pick<Violation, "id">>)
+      .length,
+    avg_compliance_score: avgScore,
+  };
+}

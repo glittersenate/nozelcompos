@@ -1,0 +1,228 @@
+import { redirect } from "next/navigation";
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { getUser, getUserStats } from "@/lib/db/queries";
+import { formatTrialBanner, getTrialStatus } from "@/lib/auth-utils";
+import { UpgradeButton } from "@/components/upgrade-button";
+import { ManageBillingButton } from "@/components/manage-billing-button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, CheckCircle, AlertCircle } from "lucide-react";
+import Link from "next/link";
+
+export default async function SettingsPage() {
+  const { userId } = await auth();
+
+  if (!userId) {
+    redirect("/sign-in");
+  }
+
+  const clerkUser = await currentUser();
+  const user = await getUser(userId);
+  const stats = await getUserStats(userId);
+
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  const trialStatus = getTrialStatus(user);
+  const trialBanner = formatTrialBanner(user);
+
+  // Determine subscription badge
+  const getSubscriptionBadge = () => {
+    switch (user.subscription_status) {
+      case "trial":
+        return (
+          <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30">
+            Trial Plan
+          </Badge>
+        );
+      case "active":
+        return (
+          <Badge className="bg-green-500/20 text-green-400 border-green-500/30">
+            Pro Plan (Active)
+          </Badge>
+        );
+      case "expired":
+        return (
+          <Badge className="bg-red-500/20 text-red-400 border-red-500/30">
+            Upgrade Required
+          </Badge>
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <h1 className="text-xl font-bold">Settings</h1>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+        {/* Back Button */}
+        <Link href="/dashboard">
+          <Button variant="ghost" size="sm" className="gap-2 mb-6">
+            <ArrowLeft className="h-4 w-4" />
+            Back to Dashboard
+          </Button>
+        </Link>
+
+        {/* Profile Section */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Profile</CardTitle>
+            <CardDescription>Your account information</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Email</p>
+              <p className="font-medium">{user.email}</p>
+            </div>
+            {clerkUser?.firstName && (
+              <div>
+                <p className="text-sm text-muted-foreground">Name</p>
+                <p className="font-medium">
+                  {clerkUser.firstName} {clerkUser.lastName || ""}
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Subscription Section */}
+        <Card className="mb-6">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Subscription</CardTitle>
+                <CardDescription>Manage your subscription plan</CardDescription>
+              </div>
+              {getSubscriptionBadge()}
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {user.subscription_status === "trial" && (
+              <>
+                <div className="rounded-lg border border-purple-500/20 bg-purple-500/10 p-4">
+                  <p className="text-sm font-medium text-purple-400 mb-2">
+                    {trialBanner}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Upgrade to Pro to get unlimited compliance checks and
+                    advanced features.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Checks Used</p>
+                    <p className="text-2xl font-bold">
+                      {user.trial_checks_used}/3
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">
+                      Days Remaining
+                    </p>
+                    <p className="text-2xl font-bold">
+                      {Math.max(
+                        0,
+                        7 -
+                          Math.floor(
+                            (Date.now() - new Date(user.created_at).getTime()) /
+                              (1000 * 60 * 60 * 24)
+                          )
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {user.subscription_status === "active" && (
+              <>
+                <div className="rounded-lg border border-green-500/20 bg-green-500/10 p-4 flex items-start gap-3">
+                  <CheckCircle className="h-5 w-5 text-green-400 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium text-green-400">
+                      You have an active Pro subscription
+                    </p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Enjoy unlimited compliance checks and priority support.
+                    </p>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {user.subscription_status === "expired" && (
+              <>
+                <div className="rounded-lg border border-red-500/20 bg-red-500/10 p-4 flex items-start gap-3">
+                  <AlertCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium text-red-400">
+                      Trial expired or subscription canceled
+                    </p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Upgrade to Pro to continue using Nozel compliance checks.
+                    </p>
+                  </div>
+                </div>
+              </>
+            )}
+
+            <div className="pt-4 flex gap-2">
+              {user.subscription_status === "trial" ||
+              user.subscription_status === "expired" ? (
+                <UpgradeButton size="lg" />
+              ) : (
+                <ManageBillingButton size="lg" />
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Usage Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Usage</CardTitle>
+            <CardDescription>Your compliance check statistics</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <p className="text-sm text-muted-foreground">Total Checks</p>
+                <p className="text-2xl font-bold">{stats.total_checks}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Total Violations
+                </p>
+                <p className="text-2xl font-bold">{stats.total_violations}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Avg Compliance Score
+                </p>
+                <p className="text-2xl font-bold">
+                  {stats.avg_compliance_score.toFixed(1)}%
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </main>
+    </div>
+  );
+}

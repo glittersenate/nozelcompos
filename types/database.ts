@@ -1,0 +1,46 @@
+export type SubscriptionStatus = "trial" | "active" | "expired";
+export type ViolationSeverity = "critical" | "high" | "medium" | "low";
+
+export interface User {
+  id: string;
+  email: string;
+  name: string | null;
+  trial_started_at: string | null;
+  trial_checks_used: number;
+  subscription_status: SubscriptionStatus;
+  stripe_customer_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ComplianceCheck {
+  id: string;
+  user_id: string;
+  file_name: string;
+  total_employees: number;
+  violations_found: number;
+  compliance_score: number | null;
+  processing_time_seconds: number | null;
+  raw_data: Record<string, any> | null;
+  violations: Record<string, any> | null;
+  created_at: string;
+}
+
+export interface Violation {
+  id: string;
+  check_id: string;
+  employee_name: string;
+  violation_type: string;
+  severity: ViolationSeverity;
+  description: string;
+  law_citation: string | null;
+  penalty_estimate: string | null;
+  current_value: string | null;
+  required_value: string | null;
+  suggested_fix: string | null;
+  created_at: string;
+}
+
+export type UserInsert = Omit<User, "created_at" | "updated_at">;
+export type ComplianceCheckInsert = Omit<ComplianceCheck, "id" | "created_at">;
+export type ViolationInsert = Omit<Violation, "id" | "created_at">;
