@@ -36,7 +36,7 @@ export async function createCheckoutSession({
     ],
     customer: {
       email: userEmail,
-      name: userName || undefined,
+      name: userName || "Customer",
     },
     return_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard?upgrade=success`,
     metadata: {
