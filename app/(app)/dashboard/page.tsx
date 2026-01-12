@@ -49,7 +49,7 @@ export default async function DashboardPage() {
       trial_started_at: new Date().toISOString(),
       trial_checks_used: 0,
       subscription_status: "trial" as const,
-      stripe_customer_id: null,
+      dodo_payment_id: null,
     });
   }
 

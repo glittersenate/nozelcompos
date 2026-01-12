@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-import { getUser, updateUser } from "@/lib/db/queries";
-import { createCheckoutSession, createCustomer } from "@/lib/stripe";
+import { getUser } from "@/lib/db/queries";
+import { createCheckoutSession } from "@/lib/dodo";
 
 export async function POST(req: Request) {
   try {
@@ -24,27 +24,15 @@ export async function POST(req: Request) {
       );
     }
 
-    let stripeCustomerId = user.stripe_customer_id;
-
-    // Create Stripe customer if not exists
-    if (!stripeCustomerId) {
-      const customer = await createCustomer(user.email);
-      stripeCustomerId = customer.id;
-
-      // Save stripe_customer_id to database
-      await updateUser(userId, {
-        stripe_customer_id: stripeCustomerId,
-      });
-    }
-
-    // Create checkout session
-    const sessionUrl = await createCheckoutSession(
+    // Create DodoPayments checkout session
+    const session = await createCheckoutSession({
+      userEmail: user.email,
+      userName: user.name,
       userId,
-      user.email,
-      stripeCustomerId
-    );
+    });
 
-    return NextResponse.json({ sessionUrl });
+    // Return the checkout URL
+    return NextResponse.json({ sessionUrl: session.checkout_url });
   } catch (error) {
     console.error("Checkout error:", error);
     return NextResponse.json(

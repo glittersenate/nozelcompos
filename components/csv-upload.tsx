@@ -135,7 +135,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
         );
       }
     },
-    [disabled]
+    [disabled, router]
   );
 
   const onDropRejected = useCallback((fileRejections: any[]) => {

@@ -1,3 +1,4 @@
+/* eslint-disable react/no-unescaped-entities */
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -61,7 +62,7 @@ export default function TermsPage() {
         <div className="space-y-2 text-muted-foreground">
           <p>
             Paid plans, trials, and limits are described in the product. Charges
-            are handled via Stripe. Taxes may apply.
+            are handled via DodoPayments. Taxes may apply.
           </p>
           <p>
             Subscriptions renew automatically unless cancelled before the
@@ -80,7 +81,7 @@ export default function TermsPage() {
           </p>
           <p>
             We protect data per our Privacy Policy and use reputable vendors
-            (e.g., Supabase, Stripe, Clerk, AI providers) to operate the
+            (e.g., Supabase, DodoPayments, Clerk, AI providers) to operate the
             service.
           </p>
         </div>

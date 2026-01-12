@@ -46,7 +46,7 @@ export async function POST(req: Request) {
           trial_started_at: new Date().toISOString(),
           trial_checks_used: 0,
           subscription_status: "trial",
-          stripe_customer_id: null,
+          dodo_payment_id: null,
         },
         { onConflict: "id" }
       );

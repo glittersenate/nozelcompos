@@ -8,7 +8,7 @@ export interface User {
   trial_started_at: string | null;
   trial_checks_used: number;
   subscription_status: SubscriptionStatus;
-  stripe_customer_id: string | null;
+  dodo_payment_id: string | null;
   created_at: string;
   updated_at: string;
 }

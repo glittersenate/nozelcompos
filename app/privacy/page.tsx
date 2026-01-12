@@ -1,3 +1,4 @@
+/* eslint-disable react/no-unescaped-entities */
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -44,7 +45,7 @@ export default function PrivacyPage() {
           </p>
           <p>
             <span className="font-medium text-foreground">Payment Data:</span>{" "}
-            Billing and subscription details handled via Stripe (card data is
+            Billing and subscription details handled via DodoPayments (card data is
             not stored on our servers).
           </p>
         </div>
