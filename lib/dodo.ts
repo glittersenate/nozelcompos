@@ -6,7 +6,8 @@ if (!process.env.DODO_PAYMENTS_API_KEY) {
 
 const dodo = new DodoPayments({
   bearerToken: process.env.DODO_PAYMENTS_API_KEY,
-  environment: process.env.NODE_ENV === "production" ? "live_mode" : "test_mode",
+  environment:
+    process.env.NODE_ENV === "production" ? "live_mode" : "test_mode",
 });
 
 export async function createCheckoutSession({

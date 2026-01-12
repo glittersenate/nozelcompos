@@ -45,8 +45,8 @@ export default function PrivacyPage() {
           </p>
           <p>
             <span className="font-medium text-foreground">Payment Data:</span>{" "}
-            Billing and subscription details handled via DodoPayments (card data is
-            not stored on our servers).
+            Billing and subscription details handled via DodoPayments (card data
+            is not stored on our servers).
           </p>
         </div>
       </section>
