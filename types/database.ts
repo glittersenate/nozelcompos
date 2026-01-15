@@ -41,6 +41,30 @@ export interface Violation {
   created_at: string;
 }
 
+export interface ChatSession {
+  id: string;
+  user_id: string;
+  analysis_id: string | null;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  chat_session_id: string;
+  role: "user" | "assistant";
+  content: string;
+  citations: Array<{ title: string; url: string; snippet: string }>;
+  file_urls: string[] | null;
+  created_at: string;
+}
+
 export type UserInsert = Omit<User, "created_at" | "updated_at">;
 export type ComplianceCheckInsert = Omit<ComplianceCheck, "id" | "created_at">;
 export type ViolationInsert = Omit<Violation, "id" | "created_at">;
+export type ChatSessionInsert = Omit<
+  ChatSession,
+  "id" | "created_at" | "updated_at"
+>;
+export type ChatMessageInsert = Omit<ChatMessage, "id" | "created_at">;

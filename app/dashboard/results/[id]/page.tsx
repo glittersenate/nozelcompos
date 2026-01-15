@@ -12,6 +12,7 @@ import { ArrowLeft, Download } from "lucide-react";
 import Link from "next/link";
 import { ExportPDFButton } from "@/components/export-pdf-button";
 import { Badge } from "@/components/ui/badge";
+import { ResultsLayout } from "@/components/results-layout";
 
 interface ResultsPageProps {
   params: {
@@ -69,7 +70,7 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
+    <div className="min-h-screen bg-background">
       <div className="container py-8">
         <div className="mb-8 flex items-center justify-between">
           <Link href="/dashboard">
@@ -80,131 +81,145 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
           </Link>
         </div>
 
-        <Card className="mb-8 p-6 border-brand-purple/20">
-          <div className="space-y-2">
-            <h1 className="text-3xl font-bold">{check.file_name}</h1>
-            <p className="text-muted-foreground">{checkDate}</p>
-          </div>
-        </Card>
+        <ResultsLayout analysisId={params.id}>
+          <div className="space-y-6 pr-6">
+            <Card className="p-6 border-purple-500/20">
+              <div className="space-y-2">
+                <h1 className="text-3xl font-bold">{check.file_name}</h1>
+                <p className="text-muted-foreground">{checkDate}</p>
+              </div>
+            </Card>
 
-        {/* Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Total Employees
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{check.total_employees}</div>
-            </CardContent>
-          </Card>
+            {/* Stats Cards */}
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    Total Employees
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {check.total_employees}
+                  </div>
+                </CardContent>
+              </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Violations Found
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-red-500">
-                {check.violations_found}
-              </div>
-            </CardContent>
-          </Card>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    Violations Found
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-red-500">
+                    {check.violations_found}
+                  </div>
+                </CardContent>
+              </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Compliance Score
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {check.compliance_score !== null ? (
-                <div
-                  className={`text-2xl font-bold ${getScoreColor(
-                    check.compliance_score
-                  )}`}
-                >
-                  {check.compliance_score}%
-                </div>
-              ) : (
-                <div className="text-2xl font-bold text-muted-foreground">
-                  Pending
-                </div>
-              )}
-            </CardContent>
-          </Card>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    Compliance Score
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {check.compliance_score !== null ? (
+                    <div
+                      className={`text-2xl font-bold ${getScoreColor(
+                        check.compliance_score
+                      )}`}
+                    >
+                      {check.compliance_score}%
+                    </div>
+                  ) : (
+                    <div className="text-2xl font-bold text-muted-foreground">
+                      Pending
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Processing Time
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {check.processing_time_seconds}s
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Violations Breakdown */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Violations by Severity</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-4">
-              <div className="flex items-center gap-2">
-                <Badge variant="destructive">Critical</Badge>
-                <span className="font-semibold">
-                  {severityBreakdown.critical}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge
-                  variant="outline"
-                  className="text-orange-500 border-orange-500"
-                >
-                  High
-                </Badge>
-                <span className="font-semibold">{severityBreakdown.high}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge
-                  variant="outline"
-                  className="text-yellow-500 border-yellow-500"
-                >
-                  Medium
-                </Badge>
-                <span className="font-semibold">
-                  {severityBreakdown.medium}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge variant="secondary">Low</Badge>
-                <span className="font-semibold">{severityBreakdown.low}</span>
-              </div>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    Processing Time
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {check.processing_time_seconds}s
+                  </div>
+                </CardContent>
+              </Card>
             </div>
-          </CardContent>
-        </Card>
 
-        {/* Export PDF Button */}
-        <div className="mb-6 flex justify-end">
-          <ExportPDFButton check={check} violations={violations} user={user} />
-        </div>
+            {/* Violations Breakdown */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Violations by Severity</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-4">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="destructive">Critical</Badge>
+                    <span className="font-semibold">
+                      {severityBreakdown.critical}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge
+                      variant="outline"
+                      className="text-orange-500 border-orange-500"
+                    >
+                      High
+                    </Badge>
+                    <span className="font-semibold">
+                      {severityBreakdown.high}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge
+                      variant="outline"
+                      className="text-yellow-500 border-yellow-500"
+                    >
+                      Medium
+                    </Badge>
+                    <span className="font-semibold">
+                      {severityBreakdown.medium}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary">Low</Badge>
+                    <span className="font-semibold">
+                      {severityBreakdown.low}
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
-        {/* Violations Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Detailed Violations</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ViolationsTable violations={violations} />
-          </CardContent>
-        </Card>
+            {/* Export PDF Button */}
+            <div className="flex justify-end">
+              <ExportPDFButton
+                check={check}
+                violations={violations}
+                user={user}
+              />
+            </div>
+
+            {/* Violations Table */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Detailed Violations</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ViolationsTable violations={violations} />
+              </CardContent>
+            </Card>
+          </div>
+        </ResultsLayout>
       </div>
     </div>
   );

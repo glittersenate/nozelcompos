@@ -27,7 +27,7 @@ export function Footer() {
             <ul className="space-y-3">
               <li>
                 <Link
-                  href="/sign-up"
+                  href="/#pricing"
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                   Pricing
@@ -35,7 +35,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/sign-up"
+                  href="/#faq"
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                   Documentation
@@ -43,7 +43,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/sign-up"
+                  href="/contact"
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                   Support
