@@ -90,6 +90,7 @@ export async function POST(req: Request) {
       processing_time_seconds: null,
       raw_data: employeeRecords,
       violations: null,
+      batch_id: null,
     });
 
     // Increment trial checks if user is on trial

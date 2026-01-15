@@ -50,6 +50,7 @@ export default async function DashboardPage() {
       trial_checks_used: 0,
       subscription_status: "trial" as const,
       dodo_payment_id: null,
+      email_notifications_enabled: true,
     });
   }
 

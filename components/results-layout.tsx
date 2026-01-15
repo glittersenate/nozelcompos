@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { ComplianceChat } from "@/components/compliance-chat";
@@ -21,7 +21,7 @@ export function ResultsLayout({ analysisId, children }: ResultsLayoutProps) {
     setIsResizing(true);
   };
 
-  const handleMouseMove = (e: MouseEvent) => {
+  const handleMouseMove = useCallback((e: MouseEvent) => {
     if (!isResizing) return;
 
     const container = document.getElementById("results-container");
@@ -34,7 +34,7 @@ export function ResultsLayout({ analysisId, children }: ResultsLayoutProps) {
     // Clamp between 20% and 50%
     const clampedWidth = Math.min(Math.max(newChatWidth, 20), 50);
     setChatWidth(clampedWidth);
-  };
+  }, [isResizing]);
 
   const handleMouseUp = () => {
     setIsResizing(false);

@@ -108,8 +108,8 @@ export default function WeeklySummaryEmail({
                 margin: "12px 0 0 0",
               }}
             >
-              Here&apos;s a summary of your compliance checks and violations from
-              this week.
+              Here&apos;s a summary of your compliance checks and violations
+              from this week.
             </Text>
           </Section>
 
@@ -198,8 +198,8 @@ export default function WeeklySummaryEmail({
                 margin: "0 0 8px 0",
               }}
             >
-              You&apos;re receiving this email because you have email notifications
-              enabled.
+              You&apos;re receiving this email because you have email
+              notifications enabled.
             </Text>
             <Text style={{ fontSize: "12px", color: "#9ca3af", margin: "0" }}>
               To manage your notification preferences, visit your{" "}

@@ -54,9 +54,10 @@ export function ChatHistorySidebar({
     }
   }, [analysisId]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     fetchSessions();
-  }, [fetchSessions]);
+  }, [analysisId]);
 
   const handleDelete = async (sessionId: string, e: React.MouseEvent) => {
     e.stopPropagation();
