@@ -49,7 +49,7 @@ export function ResultsLayout({ analysisId, children }: ResultsLayoutProps) {
         document.removeEventListener("mouseup", handleMouseUp);
       };
     }
-  }, [isResizing]);
+  }, [isResizing, handleMouseMove]);
 
   return (
     <div className="relative">
