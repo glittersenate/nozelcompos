@@ -108,6 +108,7 @@ export default function WeeklySummaryEmail({
                 margin: "12px 0 0 0",
               }}
             >
+              {/* eslint-disable-next-line react/no-unescaped-entities */}
               Here&apos;s a summary of your compliance checks and violations
               from this week.
             </Text>
@@ -198,6 +199,7 @@ export default function WeeklySummaryEmail({
                 margin: "0 0 8px 0",
               }}
             >
+              {/* eslint-disable-next-line react/no-unescaped-entities */}
               You&apos;re receiving this email because you have email
               notifications enabled.
             </Text>
