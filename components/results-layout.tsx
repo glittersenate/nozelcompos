@@ -21,20 +21,23 @@ export function ResultsLayout({ analysisId, children }: ResultsLayoutProps) {
     setIsResizing(true);
   };
 
-  const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (!isResizing) return;
+  const handleMouseMove = useCallback(
+    (e: MouseEvent) => {
+      if (!isResizing) return;
 
-    const container = document.getElementById("results-container");
-    if (!container) return;
+      const container = document.getElementById("results-container");
+      if (!container) return;
 
-    const containerRect = container.getBoundingClientRect();
-    const newChatWidth =
-      ((containerRect.right - e.clientX) / containerRect.width) * 100;
+      const containerRect = container.getBoundingClientRect();
+      const newChatWidth =
+        ((containerRect.right - e.clientX) / containerRect.width) * 100;
 
-    // Clamp between 20% and 50%
-    const clampedWidth = Math.min(Math.max(newChatWidth, 20), 50);
-    setChatWidth(clampedWidth);
-  }, [isResizing]);
+      // Clamp between 20% and 50%
+      const clampedWidth = Math.min(Math.max(newChatWidth, 20), 50);
+      setChatWidth(clampedWidth);
+    },
+    [isResizing]
+  );
 
   const handleMouseUp = () => {
     setIsResizing(false);

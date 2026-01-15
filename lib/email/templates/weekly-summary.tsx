@@ -1,3 +1,4 @@
+// Rebuilt 2026-01-15 - no apostrophes
 import {
   Html,
   Head,
@@ -109,8 +110,8 @@ export default function WeeklySummaryEmail({
               }}
             >
               {/* eslint-disable-next-line react/no-unescaped-entities */}
-              Here is a summary of your compliance checks and violations
-              from this week.
+              Here is a summary of your compliance checks and violations from
+              this week.
             </Text>
           </Section>
 
@@ -200,8 +201,8 @@ export default function WeeklySummaryEmail({
               }}
             >
               {/* eslint-disable-next-line react/no-unescaped-entities */}
-              You are receiving this email because you have email
-              notifications enabled.
+              You are receiving this email because you have email notifications
+              enabled.
             </Text>
             <Text style={{ fontSize: "12px", color: "#9ca3af", margin: "0" }}>
               To manage your notification preferences, visit your{" "}
