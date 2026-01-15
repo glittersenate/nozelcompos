@@ -8,6 +8,8 @@ import type {
   Violation,
   ViolationInsert,
   ViolationSeverity,
+  BatchUpload,
+  BatchUploadInsert,
 } from "@/types/database";
 
 function handleError(error: any): never {
@@ -266,4 +268,170 @@ export async function getUserStats(userId: string): Promise<{
       .length,
     avg_compliance_score: avgScore,
   };
+}
+
+export async function getWeeklyUserStats(userId: string): Promise<{
+  total_checks: number;
+  total_violations: number;
+  avg_compliance_score: number;
+}> {
+  // Calculate date 7 days ago
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  const sevenDaysAgoISO = sevenDaysAgo.toISOString();
+
+  const { data: checks, error: checksError } = await supabaseAdmin
+    .from("compliance_checks")
+    .select("id, compliance_score")
+    .eq("user_id", userId)
+    .gte("created_at", sevenDaysAgoISO)
+    .order("created_at", { ascending: false });
+
+  if (checksError) handleError(checksError);
+
+  const typedChecks = (checks ?? []) as Array<
+    Pick<ComplianceCheck, "id" | "compliance_score">
+  >;
+
+  const totalChecks = typedChecks.length;
+  const scores = typedChecks
+    .map((c) => c.compliance_score)
+    .filter((score): score is number => score !== null && score !== undefined);
+  const avgScore = scores.length
+    ? Number(
+        (scores.reduce((sum, val) => sum + val, 0) / scores.length).toFixed(2)
+      )
+    : 0;
+
+  const checkIds = typedChecks.map((c) => c.id);
+  if (!checkIds.length) {
+    return {
+      total_checks: totalChecks,
+      total_violations: 0,
+      avg_compliance_score: avgScore,
+    };
+  }
+
+  const { data: violations, error: violationsError } = await supabaseAdmin
+    .from("violations")
+    .select("id")
+    .in("check_id", checkIds);
+
+  if (violationsError) handleError(violationsError);
+
+  return {
+    total_checks: totalChecks,
+    total_violations: ((violations ?? []) as Array<Pick<Violation, "id">>)
+      .length,
+    avg_compliance_score: avgScore,
+  };
+}
+
+export async function getWeeklyViolationStats(userId: string): Promise<{
+  total: number;
+  by_severity: Record<ViolationSeverity, number>;
+}> {
+  const totals: Record<ViolationSeverity, number> = {
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0,
+  };
+
+  // Calculate date 7 days ago
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  const sevenDaysAgoISO = sevenDaysAgo.toISOString();
+
+  const { data: checks, error: checksError } = await supabaseAdmin
+    .from("compliance_checks")
+    .select("id")
+    .eq("user_id", userId)
+    .gte("created_at", sevenDaysAgoISO);
+
+  if (checksError) handleError(checksError);
+
+  const typedChecks = (checks ?? []) as Array<Pick<ComplianceCheck, "id">>;
+  const checkIds = typedChecks.map((c) => c.id);
+  if (!checkIds.length) return { total: 0, by_severity: totals };
+
+  const { data: violations, error: violationsError } = await supabaseAdmin
+    .from("violations")
+    .select("severity")
+    .in("check_id", checkIds);
+
+  if (violationsError) handleError(violationsError);
+
+  const typedViolations = (violations ?? []) as Array<
+    Pick<Violation, "severity">
+  >;
+
+  typedViolations.forEach((v) => {
+    const severity = v.severity as ViolationSeverity;
+    if (totals[severity] !== undefined) {
+      totals[severity] += 1;
+    }
+  });
+
+  return {
+    total: violations?.length ?? 0,
+    by_severity: totals,
+  };
+}
+
+export async function createBatchUpload(
+  data: BatchUploadInsert
+): Promise<BatchUpload> {
+  const { data: row, error } = await supabaseAdmin
+    .from("batch_uploads")
+    .insert(data)
+    .select()
+    .single();
+  if (error) handleError(error);
+  return row as BatchUpload;
+}
+
+export async function updateBatchUpload(
+  batchId: string,
+  data: Partial<BatchUpload>
+): Promise<BatchUpload> {
+  const { data: row, error } = await supabaseAdmin
+    .from("batch_uploads")
+    .update(data)
+    .eq("id", batchId)
+    .select()
+    .single();
+  if (error) handleError(error);
+  return row as BatchUpload;
+}
+
+export async function getBatchUpload(
+  batchId: string,
+  userId: string
+): Promise<BatchUpload | null> {
+  const { data, error } = await supabaseAdmin
+    .from("batch_uploads")
+    .select("*")
+    .eq("id", batchId)
+    .eq("user_id", userId)
+    .single();
+  if (error) {
+    if (error.code === "PGRST116") return null;
+    handleError(error);
+  }
+  return data as BatchUpload;
+}
+
+export async function getComplianceChecksByBatch(
+  batchId: string,
+  userId: string
+): Promise<ComplianceCheck[]> {
+  const { data, error } = await supabaseAdmin
+    .from("compliance_checks")
+    .select("*")
+    .eq("batch_id", batchId)
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+  if (error) handleError(error);
+  return (data ?? []) as ComplianceCheck[];
 }

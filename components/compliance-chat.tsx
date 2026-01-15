@@ -15,6 +15,7 @@ import {
   Clock,
 } from "lucide-react";
 import { ChatMessage, ChatSession } from "@/types/database";
+import { generateSuggestions } from "@/lib/chat-suggestions";
 import { cn } from "@/lib/utils";
 
 interface ComplianceChatProps {
@@ -48,6 +49,9 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
   const [showHistory, setShowHistory] = useState(false);
   const [chatHistory, setChatHistory] = useState<HistorySession[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -119,7 +123,10 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
     scrollToBottom();
   }, [messages]);
 
-  const sendMessage = async (message: string) => {
+  const sendMessage = async (
+    message: string,
+    metadata?: Record<string, any>
+  ) => {
     if (!message.trim() || isLoading) return;
 
     const userMessage: Message = {
@@ -147,6 +154,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
             message.toLowerCase().includes("law") ||
             message.toLowerCase().includes("regulation") ||
             message.toLowerCase().includes("compliance"),
+          metadata,
         }),
       });
 
@@ -168,6 +176,9 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
 
         setMessages((prev) => [...prev, assistantMessage]);
         setLastMessageId(assistantMessage.id);
+
+        // Hide suggestions after first message
+        setShowSuggestions(false);
 
         // Refresh history after successful message
         if (showHistory) {
@@ -192,6 +203,39 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
     }
   };
 
+  useEffect(() => {
+    const fetchViolationsAndGenerateSuggestions = async () => {
+      if (!analysisId || messages.length > 0) return;
+      setLoadingSuggestions(true);
+      try {
+        const resp = await fetch(`/api/violations/${analysisId}`);
+        const data = await resp.json();
+        if (
+          data.success &&
+          Array.isArray(data.violations) &&
+          data.violations.length > 0
+        ) {
+          const generated = generateSuggestions(data.violations);
+          setSuggestions(generated);
+        }
+      } catch (err) {
+        console.error("Error fetching violations:", err);
+      } finally {
+        setLoadingSuggestions(false);
+      }
+    };
+    fetchViolationsAndGenerateSuggestions();
+  }, [analysisId, messages.length]);
+
+  const handleSuggestionClick = async (suggestion: string) => {
+    setShowSuggestions(false);
+    setInputValue(suggestion);
+    await sendMessage(suggestion, {
+      source: "suggestion",
+      suggestion_text: suggestion,
+    });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     sendMessage(inputValue);
@@ -213,6 +257,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
     setChatSessionId(null);
     setInputValue("");
     setLastMessageId(null);
+    setShowSuggestions(true);
   };
 
   const handleDeleteChat = async () => {
@@ -353,10 +398,43 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
       {/* Messages */}
       <div className="flex-1 space-y-4 overflow-y-auto p-4 scrollbar-hide">
         {messages.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center text-center text-muted-foreground">
+          <div className="flex h-full flex-col items-center justify-center text-center px-4">
             <MessageSquare className="mb-4 h-12 w-12 text-purple-400/50" />
-            <p className="text-sm">Ask me anything about compliance,</p>
-            <p className="text-sm">labor laws, or payroll regulations.</p>
+            <p className="text-sm mb-6 text-muted-foreground">
+              Ask me anything about compliance, labor laws, or payroll
+              regulations.
+            </p>
+            {showSuggestions && suggestions.length > 0 && (
+              <div className="w-full max-w-md space-y-3">
+                <p className="text-xs font-semibold text-purple-400 uppercase tracking-wide">
+                  Suggested Questions
+                </p>
+                {loadingSuggestions ? (
+                  <div className="space-y-2">
+                    {[1, 2, 3].map((i) => (
+                      <div
+                        key={i}
+                        className="h-12 bg-muted/50 rounded-lg animate-pulse"
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {suggestions.map((s, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => handleSuggestionClick(s)}
+                        className="w-full text-left p-3 rounded-lg border border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/10 hover:border-purple-500/40 transition-all text-sm group"
+                      >
+                        <span className="text-foreground group-hover:text-purple-400 transition-colors">
+                          {s}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           messages.map((message, idx) => (
@@ -372,7 +450,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                   "max-w-[85%] rounded-lg px-4 py-3 text-sm",
                   message.role === "user"
                     ? "bg-purple-500/20 text-foreground border border-purple-500/30"
-                    : "bg-muted text-foreground"
+                    : "bg-slate-800/50 dark:bg-slate-900/70 text-foreground"
                 )}
               >
                 <div className="whitespace-pre-wrap break-words">
@@ -402,7 +480,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
         )}
         {isLoading && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg bg-muted px-4 py-3">
+            <div className="max-w-[85%] rounded-lg bg-slate-800/50 dark:bg-slate-900/70 px-4 py-3">
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 animate-bounce rounded-full bg-purple-400 [animation-delay:-0.3s]" />
                 <div className="h-2 w-2 animate-bounce rounded-full bg-purple-400 [animation-delay:-0.15s]" />

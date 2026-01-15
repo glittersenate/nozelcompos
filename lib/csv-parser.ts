@@ -8,6 +8,8 @@ export interface EmployeeRecord {
   hourly_rate?: number;
   salary?: number;
   classification?: string;
+  industry?: string;
+  region?: string; // For state-specific regions (e.g., NYC, Long Island, Rest of State)
   [key: string]: any;
 }
 

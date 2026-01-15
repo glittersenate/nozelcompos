@@ -58,7 +58,7 @@ const faqs = [
   {
     question: "How does the free trial work?",
     answer:
-      "Start with a 7-day free trial that includes 3 compliance checks. No credit card required. After the trial, upgrade to unlimited checks for $19/month.",
+      "Start with a 7-day free trial that includes 3 compliance checks. No credit card required. After the trial, upgrade to unlimited checks for $49/month.",
   },
   {
     question: "Which states are covered?",
@@ -438,7 +438,7 @@ export default function HomePage() {
                   </Badge>
                 </div>
                 <CardHeader className="text-center pb-8 pt-10">
-                  <CardTitle className="text-4xl font-bold">$19</CardTitle>
+                  <CardTitle className="text-4xl font-bold">$49</CardTitle>
                   <CardDescription className="text-lg">
                     per month
                   </CardDescription>

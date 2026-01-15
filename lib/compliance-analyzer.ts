@@ -8,6 +8,14 @@ import {
 import type { EmployeeRecord } from "./csv-parser";
 import type { ViolationInsert } from "@/types/database";
 import { calculateComplianceScore } from "./db/utils";
+import {
+  checkMinWageViolation,
+  checkOvertimeViolation,
+  checkMealRestBreakViolation,
+  detectCommonLoopholes,
+  normalizeState,
+} from "./state-rules";
+import { getIndustryContext, getIndustryRedFlags } from "./industry-rules";
 
 export interface ViolationResult {
   employee_name: string;
@@ -19,6 +27,9 @@ export interface ViolationResult {
   current_value: string | null;
   required_value: string | null;
   suggested_fix: string | null;
+  combo_violations: string[];
+  industry_context: string | null;
+  detected_loopholes: string[];
 }
 
 export interface AnalysisResult {
@@ -83,39 +94,79 @@ export async function analyzeSingleEmployee(
   stateLaws: string,
   penaltyInfo: string
 ): Promise<ViolationResult[]> {
-  const prompt = `You are a US labor law compliance expert. Analyze this employee record for violations.
+  // Step 1: Normalize state and run rule-based pre-checks
+  const state = normalizeState(employee.location);
+  const preDetectedViolations: ViolationResult[] = [];
 
-CURRENT LAWS (as of 2025):
+  const minWageViolation = checkMinWageViolation(employee, state);
+  if (minWageViolation) preDetectedViolations.push(minWageViolation);
+
+  const overtimeViolation = checkOvertimeViolation(employee, state);
+  if (overtimeViolation) preDetectedViolations.push(overtimeViolation);
+
+  const mealBreakViolation = checkMealRestBreakViolation(employee, state);
+  if (mealBreakViolation) preDetectedViolations.push(mealBreakViolation);
+
+  // Step 2: Loophole detection
+  const detectedLoopholes = detectCommonLoopholes(employee, state);
+
+  // Step 3: Industry context
+  const industryContext = getIndustryContext(employee.industry || "", state);
+  const industryRedFlags = getIndustryRedFlags(employee.industry || "");
+
+  // Step 4: GPT-4 analysis with enhanced prompt
+  const prompt = `You are a ${state} labor law compliance expert. Analyze this employee record for violations.
+
+CURRENT LAWS (as of 2026):
 ${stateLaws}
 
 PENALTY & FINE INFORMATION:
 ${penaltyInfo}
 
+INDUSTRY CONTEXT:
+${industryContext || "Not specified"}
+
+COMMON VIOLATIONS IN THIS INDUSTRY:
+${industryRedFlags.length > 0 ? industryRedFlags.join("\n") : "N/A"}
+
+PRE-DETECTED VIOLATIONS (from rule-based checks):
+${
+  preDetectedViolations.length > 0
+    ? JSON.stringify(preDetectedViolations, null, 2)
+    : "None"
+}
+
+DETECTED LOOPHOLES:
+${detectedLoopholes.length > 0 ? detectedLoopholes.join(", ") : "None"}
+
 EMPLOYEE DATA:
 - Name: ${employee.name}
 - Location: ${employee.location}
+- Industry: ${employee.industry || "Unknown"}
 - Hours Worked: ${employee.hours_worked}
 - Gross Pay: $${employee.gross_pay}
 - Hourly Rate: ${employee.hourly_rate ? `$${employee.hourly_rate}` : "N/A"}
 - Salary: ${employee.salary ? `$${employee.salary}` : "N/A"}
 - Classification: ${employee.classification || "Unknown"}
 
-Check for violations:
-1. Minimum wage compliance (check state-specific minimum wage)
-2. Overtime pay (>40 hours requires 1.5x pay)
-3. Employee misclassification (contractor vs employee indicators)
+TASK:
+1. Validate the pre-detected violations above
+2. Find additional violations not caught by rule-based checks
+3. Identify any loophole exploitation patterns
+4. For each violation, provide exact law citations from ${state} law
+5. Estimate penalties based on the penalty information provided
 
 Return ONLY valid JSON in this exact format:
 {
   "violations": [
     {
-      "type": "minimum_wage" | "overtime" | "misclassification",
+      "type": "minimum_wage" | "overtime" | "misclassification" | "meal_rest_break" | "wage_theft" | "tip_credit_abuse",
       "severity": "critical" | "high" | "medium" | "low",
       "description": "Clear explanation of the violation",
-      "law_citation": "Specific law reference (e.g., CA Labor Code §1182.12)",
+      "law_citation": "Specific law reference (e.g., CA Labor Code §510)",
       "penalty_estimate": "Estimated penalty range (e.g., $100-$500 per violation)",
       "current_value": "Current situation (e.g., Paid $14/hr)",
-      "required_value": "Legal requirement (e.g., CA minimum wage $16/hr)",
+      "required_value": "Legal requirement (e.g., CA minimum wage $16.90/hr)",
       "suggested_fix": "Step-by-step correction instructions"
     }
   ]
@@ -149,14 +200,13 @@ IMPORTANT: Return ONLY the JSON object, no additional text.`;
     }
 
     const result = JSON.parse(responseContent);
-
     if (!result.violations || !Array.isArray(result.violations)) {
       console.error("Invalid GPT-4 response format:", result);
-      return [];
+      return preDetectedViolations;
     }
 
-    // Add employee name to each violation
-    return result.violations.map((v: any) => ({
+    // Combine pre-detected and GPT-4 detected violations
+    const gptViolations = result.violations.map((v: any) => ({
       employee_name: employee.name,
       violation_type: v.type || "unknown",
       severity: v.severity || "medium",
@@ -166,11 +216,93 @@ IMPORTANT: Return ONLY the JSON object, no additional text.`;
       current_value: v.current_value || null,
       required_value: v.required_value || null,
       suggested_fix: v.suggested_fix || null,
+      combo_violations: [],
+      industry_context: industryContext || null,
+      detected_loopholes: [],
     }));
+
+    const allViolations = [...preDetectedViolations, ...gptViolations];
+
+    // Step 5: Combo violation detection
+    if (allViolations.length > 1) {
+      const violationTypes = allViolations.map((v) => v.violation_type);
+      const comboViolations: string[] = [];
+
+      if (
+        violationTypes.includes("misclassification") &&
+        violationTypes.includes("overtime")
+      ) {
+        comboViolations.push("misclassification_with_overtime");
+      }
+
+      if (
+        violationTypes.includes("minimum_wage") &&
+        violationTypes.includes("overtime")
+      ) {
+        comboViolations.push("wage_and_overtime_violations");
+      }
+
+      if (
+        violationTypes.includes("meal_rest_break") &&
+        violationTypes.includes("overtime")
+      ) {
+        comboViolations.push("break_violations_with_overtime");
+      }
+
+      if (allViolations.length >= 3) {
+        comboViolations.push("multiple_violations");
+      }
+
+      if (detectedLoopholes.length > 0 && allViolations.length > 0) {
+        comboViolations.push("loophole_exploitation");
+      }
+
+      // Apply combo violations and escalate severity
+      allViolations.forEach((v) => {
+        v.combo_violations = comboViolations;
+        v.detected_loopholes = detectedLoopholes;
+        v.industry_context = industryContext || null;
+
+        if (comboViolations.length > 0) {
+          const severityLevels = ["low", "medium", "high", "critical"];
+          const currentIndex = severityLevels.indexOf(v.severity);
+          const escalationLevel = comboViolations.includes(
+            "loophole_exploitation"
+          )
+            ? 2
+            : 1;
+          const newIndex = Math.min(currentIndex + escalationLevel, 3);
+          v.severity = severityLevels[newIndex] as
+            | "critical"
+            | "high"
+            | "medium"
+            | "low";
+        }
+      });
+    } else {
+      // For single violations, still add industry context and detected loopholes
+      allViolations.forEach((v) => {
+        v.industry_context = industryContext || null;
+        v.detected_loopholes = detectedLoopholes;
+
+        // Escalate severity if loopholes are detected even with single violation
+        if (detectedLoopholes.length > 0) {
+          const severityLevels = ["low", "medium", "high", "critical"];
+          const currentIndex = severityLevels.indexOf(v.severity);
+          const newIndex = Math.min(currentIndex + 1, 3);
+          v.severity = severityLevels[newIndex] as
+            | "critical"
+            | "high"
+            | "medium"
+            | "low";
+        }
+      });
+    }
+
+    return allViolations;
   } catch (error) {
     console.error(`Failed to analyze employee ${employee.name}:`, error);
-    // Return empty array to continue processing other employees
-    return [];
+    return preDetectedViolations;
   }
 }
 
@@ -259,6 +391,8 @@ export async function analyzePayrollCompliance(
       current_value: v.current_value,
       required_value: v.required_value,
       suggested_fix: v.suggested_fix,
+      combo_violations: v.combo_violations,
+      industry_context: v.industry_context,
     }));
 
     await createViolations(violationInserts);
@@ -285,4 +419,16 @@ export async function analyzePayrollCompliance(
     complianceScore,
     processingTimeSeconds,
   };
+}
+
+export async function analyzeBatchCompliance(
+  checkIds: string[],
+  userId: string
+): Promise<AnalysisResult[]> {
+  // Process all checks in parallel
+  const analysisPromises = checkIds.map((checkId) =>
+    analyzePayrollCompliance(checkId, userId)
+  );
+
+  return await Promise.all(analysisPromises);
 }

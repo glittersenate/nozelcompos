@@ -1,0 +1,151 @@
+import { auth } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
+import {
+  getUser,
+  createBatchUpload,
+  createComplianceCheck,
+  incrementTrialChecks,
+  updateBatchUpload,
+} from "@/lib/db/queries";
+import { getTrialStatus } from "@/lib/auth-utils";
+import { parseCSVFromString } from "@/lib/csv-parser";
+import { analyzePayrollCompliance } from "@/lib/compliance-analyzer";
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_BATCH_FILES = 10;
+
+export async function POST(req: Request) {
+  try {
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await getUser(userId);
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const trialStatus = await getTrialStatus(user);
+    if (!trialStatus.canPerformCheck) {
+      return NextResponse.json(
+        { error: "Trial expired. Please upgrade to continue." },
+        { status: 403 }
+      );
+    }
+
+    const formData = await req.formData();
+    const files = formData.getAll("files") as File[];
+
+    if (files.length === 0) {
+      return NextResponse.json({ error: "No files provided" }, { status: 400 });
+    }
+
+    if (files.length > MAX_BATCH_FILES) {
+      return NextResponse.json(
+        { error: `Maximum ${MAX_BATCH_FILES} files allowed per batch` },
+        { status: 400 }
+      );
+    }
+
+    // Validate all files first
+    for (const file of files) {
+      if (file.size > MAX_FILE_SIZE) {
+        return NextResponse.json(
+          { error: `File ${file.name} exceeds 10MB limit` },
+          { status: 400 }
+        );
+      }
+      if (!file.name.toLowerCase().endsWith(".csv")) {
+        return NextResponse.json(
+          { error: `File ${file.name} is not a CSV file` },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Create batch upload record
+    const batch = await createBatchUpload({
+      user_id: userId,
+      total_files: files.length,
+      completed_files: 0,
+      failed_files: 0,
+      status: "processing",
+    });
+
+    // Process files in parallel
+    const processingPromises = files.map(async (file) => {
+      try {
+        const fileContent = await file.text();
+        const result = parseCSVFromString(fileContent);
+
+        if (!result.success) {
+          throw new Error(result.errors.join(". "));
+        }
+
+        const employeeRecords = result.data;
+        if (employeeRecords.length === 0) {
+          throw new Error("No valid employee records");
+        }
+
+        // Create compliance check with batch_id
+        const check = await createComplianceCheck({
+          user_id: userId,
+          file_name: file.name,
+          total_employees: employeeRecords.length,
+          violations_found: 0,
+          compliance_score: null,
+          processing_time_seconds: null,
+          raw_data: employeeRecords,
+          violations: null,
+          batch_id: batch.id,
+        });
+
+        // Trigger analysis
+        await analyzePayrollCompliance(check.id, userId);
+
+        return { success: true, checkId: check.id, fileName: file.name };
+      } catch (error) {
+        console.error(`Error processing ${file.name}:`, error);
+        return {
+          success: false,
+          fileName: file.name,
+          error: error instanceof Error ? error.message : "Unknown error",
+        };
+      }
+    });
+
+    const results = await Promise.all(processingPromises);
+    const successCount = results.filter((r) => r.success).length;
+    const failedCount = results.filter((r) => !r.success).length;
+
+    // Update batch status
+    await updateBatchUpload(batch.id, {
+      completed_files: successCount,
+      failed_files: failedCount,
+      status: failedCount === files.length ? "failed" : "completed",
+    });
+
+    // Increment trial checks for successful uploads
+    if (user.subscription_status === "trial" && successCount > 0) {
+      for (let i = 0; i < successCount; i++) {
+        await incrementTrialChecks(userId);
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      batchId: batch.id,
+      totalFiles: files.length,
+      successCount,
+      failedCount,
+      results,
+    });
+  } catch (error) {
+    console.error("Batch upload error:", error);
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Batch upload failed" },
+      { status: 500 }
+    );
+  }
+}

@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
       analysisId,
       usePerplexity = false,
       fileUrl,
+      metadata = {},
     } = await req.json();
 
     if (!message || typeof message !== "string") {
@@ -66,6 +67,7 @@ export async function POST(req: NextRequest) {
         content: message,
         citations: [],
         file_urls: fileUrl ? [fileUrl] : null,
+        metadata,
       });
 
     if (userMsgError) {

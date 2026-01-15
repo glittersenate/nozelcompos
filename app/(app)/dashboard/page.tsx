@@ -223,10 +223,22 @@ export default async function DashboardPage() {
                         >
                           <TableCell className="font-medium">
                             <Link
-                              href={`/dashboard/results/${check.id}`}
+                              href={
+                                check.batch_id
+                                  ? `/dashboard/results/batch/${check.batch_id}`
+                                  : `/dashboard/results/${check.id}`
+                              }
                               className="hover:underline"
                             >
                               {check.file_name}
+                              {check.batch_id && (
+                                <Badge
+                                  variant="outline"
+                                  className="ml-2 text-xs"
+                                >
+                                  Batch
+                                </Badge>
+                              )}
                             </Link>
                           </TableCell>
                           <TableCell className="text-right">

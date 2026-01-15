@@ -4,6 +4,7 @@ import { getUser, getUserStats } from "@/lib/db/queries";
 import { formatTrialBanner, getTrialStatus } from "@/lib/auth-utils";
 import { UpgradeButton } from "@/components/upgrade-button";
 import { ManageBillingButton } from "@/components/manage-billing-button";
+import { EmailNotificationToggle } from "@/components/email-notification-toggle";
 import {
   Card,
   CardContent,
@@ -194,7 +195,7 @@ export default async function SettingsPage() {
         </Card>
 
         {/* Usage Section */}
-        <Card>
+        <Card className="mb-6">
           <CardHeader>
             <CardTitle>Usage</CardTitle>
             <CardDescription>Your compliance check statistics</CardDescription>
@@ -220,6 +221,23 @@ export default async function SettingsPage() {
                 </p>
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Email Notifications Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Email Notifications</CardTitle>
+            <CardDescription>
+              Manage your email notification preferences
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Separator className="mb-6" />
+            <EmailNotificationToggle
+              userId={userId}
+              initialEnabled={user.email_notifications_enabled}
+            />
           </CardContent>
         </Card>
       </main>

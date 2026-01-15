@@ -9,6 +9,7 @@ export interface User {
   trial_checks_used: number;
   subscription_status: SubscriptionStatus;
   dodo_payment_id: string | null;
+  email_notifications_enabled: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -23,6 +24,7 @@ export interface ComplianceCheck {
   processing_time_seconds: number | null;
   raw_data: Record<string, any> | null;
   violations: Record<string, any> | null;
+  batch_id: string | null;
   created_at: string;
 }
 
@@ -38,6 +40,8 @@ export interface Violation {
   current_value: string | null;
   required_value: string | null;
   suggested_fix: string | null;
+  combo_violations: string[] | null;
+  industry_context: string | null;
   created_at: string;
 }
 
@@ -57,6 +61,7 @@ export interface ChatMessage {
   content: string;
   citations: Array<{ title: string; url: string; snippet: string }>;
   file_urls: string[] | null;
+  metadata: Record<string, any> | null;
   created_at: string;
 }
 
@@ -68,3 +73,19 @@ export type ChatSessionInsert = Omit<
   "id" | "created_at" | "updated_at"
 >;
 export type ChatMessageInsert = Omit<ChatMessage, "id" | "created_at">;
+
+export interface BatchUpload {
+  id: string;
+  user_id: string;
+  total_files: number;
+  completed_files: number;
+  failed_files: number;
+  status: "processing" | "completed" | "failed";
+  created_at: string;
+  updated_at: string;
+}
+
+export type BatchUploadInsert = Omit<
+  BatchUpload,
+  "id" | "created_at" | "updated_at"
+>;
