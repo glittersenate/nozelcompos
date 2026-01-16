@@ -94,9 +94,16 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
     if (files.length === 0) return;
 
     const formData = new FormData();
-    files.forEach((file) => {
-      formData.append("files", file);
-    });
+
+    // For single file: use "file" key
+    // For batch: use "files" key (multiple appends with same key)
+    if (files.length === 1) {
+      formData.append("file", files[0]);
+    } else {
+      files.forEach((file) => {
+        formData.append("files", file);
+      });
+    }
 
     setUploadState("uploading");
     setCompletedFiles(0);
