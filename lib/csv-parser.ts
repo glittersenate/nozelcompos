@@ -10,6 +10,10 @@ export interface EmployeeRecord {
   classification?: string;
   industry?: string;
   region?: string; // For state-specific regions (e.g., NYC, Long Island, Rest of State)
+  work_schedule?: string[]; // Array of dates worked (e.g., ["2024-01-01", "2024-01-02", ...])
+  job_title?: string; // Employee's job title for exempt classification duties test
+  pay_type?: "hourly" | "salary" | "piece_rate" | "commission";
+  rest_break_pay?: number; // CA piece-rate: separate paid rest break compensation
   [key: string]: any;
 }
 
@@ -171,12 +175,13 @@ export function validateCSVStructure(data: any[]): ValidationResult {
     }
   }
 
-  // Check at least one of hourly_rate or salary exists
+  // Check at least one of hourly_rate, salary, or pay_type exists
   const hasHourlyRate = columnNames.includes("hourly_rate");
   const hasSalary = columnNames.includes("salary");
+  const hasPayType = columnNames.includes("pay_type");
 
-  if (!hasHourlyRate && !hasSalary) {
-    missingColumns.push("hourly_rate OR salary");
+  if (!hasHourlyRate && !hasSalary && !hasPayType) {
+    missingColumns.push("hourly_rate OR salary OR pay_type");
   }
 
   if (missingColumns.length > 0) {
@@ -283,6 +288,90 @@ export function transformToEmployeeRecords(data: any[]): EmployeeRecord[] {
       record.classification = String(normalizedRow.classification).trim();
     }
 
+    if (normalizedRow.industry) {
+      record.industry = String(normalizedRow.industry).trim();
+    }
+
+    if (normalizedRow.region) {
+      record.region = String(normalizedRow.region).trim();
+    }
+
+    // Parse job_title independently of region
+    if (normalizedRow.job_title) {
+      record.job_title = String(normalizedRow.job_title).trim();
+    }
+
+    // Parse pay_type if present with normalization
+    if (normalizedRow.pay_type) {
+      const rawType = String(normalizedRow.pay_type).toLowerCase().trim();
+      const normalizedType = rawType.replace(/[-\s]+/g, "_");
+      if (
+        ["hourly", "salary", "piece_rate", "commission"].includes(
+          normalizedType
+        )
+      ) {
+        record.pay_type = normalizedType as any;
+      } else if (
+        normalizedType.includes("piece") ||
+        normalizedType.includes("piecerate")
+      ) {
+        record.pay_type = "piece_rate";
+      } else if (normalizedType.includes("commiss")) {
+        record.pay_type = "commission";
+      } else if (normalizedType.includes("hour") || normalizedType === "wage") {
+        record.pay_type = "hourly";
+      } else if (normalizedType.includes("sal")) {
+        record.pay_type = "salary";
+      }
+    }
+
+    // Parse rest_break_pay if present
+    if (
+      normalizedRow.rest_break_pay !== undefined &&
+      normalizedRow.rest_break_pay !== null
+    ) {
+      const restBreakPay = Number(normalizedRow.rest_break_pay);
+      if (!isNaN(restBreakPay) && restBreakPay >= 0) {
+        record.rest_break_pay = restBreakPay;
+      }
+    }
+
+    // Parse work_schedule if present
+    if (normalizedRow.work_schedule) {
+      try {
+        let scheduleData = normalizedRow.work_schedule;
+
+        // If it's a string, try to parse as JSON or comma-separated
+        if (typeof scheduleData === "string") {
+          scheduleData = scheduleData.trim();
+
+          // Try JSON parse first
+          if (scheduleData.startsWith("[")) {
+            scheduleData = JSON.parse(scheduleData);
+          } else {
+            // Split by comma
+            scheduleData = scheduleData.split(",").map((d: string) => d.trim());
+          }
+        }
+
+        // Validate it's an array
+        if (Array.isArray(scheduleData)) {
+          // Validate date format (YYYY-MM-DD)
+          const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+          const validDates = scheduleData.filter(
+            (date: string) =>
+              typeof date === "string" && dateRegex.test(date.trim())
+          );
+
+          if (validDates.length > 0) {
+            record.work_schedule = validDates.map((d: string) => d.trim());
+          }
+        }
+      } catch (e) {
+        // Silently skip invalid work_schedule data
+      }
+    }
+
     // Preserve all other columns
     for (const [key, value] of Object.entries(normalizedRow)) {
       if (
@@ -294,6 +383,12 @@ export function transformToEmployeeRecords(data: any[]): EmployeeRecord[] {
           "hourly_rate",
           "salary",
           "classification",
+          "industry",
+          "region",
+          "work_schedule",
+          "job_title",
+          "pay_type",
+          "rest_break_pay",
         ].includes(key)
       ) {
         record[key] = value;

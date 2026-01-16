@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { getUser, getUserStats } from "@/lib/db/queries";
 import { formatTrialBanner, getTrialStatus } from "@/lib/auth-utils";
+import { ApiKeysManager } from "@/components/api-keys-manager";
+import { getApiKeys } from "@/lib/db/queries";
 import { UpgradeButton } from "@/components/upgrade-button";
 import { ManageBillingButton } from "@/components/manage-billing-button";
 import { EmailNotificationToggle } from "@/components/email-notification-toggle";
@@ -15,7 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CheckCircle, AlertCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle, AlertCircle, BookOpen } from "lucide-react";
 import Link from "next/link";
 
 export default async function SettingsPage() {
@@ -28,6 +30,11 @@ export default async function SettingsPage() {
   const clerkUser = await currentUser();
   const user = await getUser(userId);
   const stats = await getUserStats(userId);
+  const apiKeys = await getApiKeys(userId);
+  const maskedApiKeys = apiKeys.map((k) => ({
+    ...k,
+    key: `api_nozel_...${k.key.slice(-8)}`,
+  }));
 
   if (!user) {
     redirect("/sign-in");
@@ -237,6 +244,31 @@ export default async function SettingsPage() {
             <EmailNotificationToggle
               userId={userId}
               initialEnabled={user.email_notifications_enabled}
+            />
+          </CardContent>
+        </Card>
+
+        {/* API Keys Section */}
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>API Keys</CardTitle>
+            <CardDescription>
+              Manage API keys for programmatic access to Nozel compliance checks
+            </CardDescription>
+            <div className="mt-4">
+              <Link href="/docs">
+                <Button variant="outline" size="sm" className="gap-2">
+                  <BookOpen className="h-4 w-4" />
+                  View API Documentation
+                </Button>
+              </Link>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Separator className="mb-6" />
+            <ApiKeysManager
+              initialKeys={maskedApiKeys}
+              isProUser={user.subscription_status === "active"}
             />
           </CardContent>
         </Card>

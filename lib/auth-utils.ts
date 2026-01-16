@@ -1,5 +1,7 @@
 import type { User } from "@/types/database";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getApiKeyByKey } from "@/lib/db/queries";
+import type { ApiKey } from "@/types/database";
 
 export interface TrialStatus {
   isTrialActive: boolean;
@@ -89,4 +91,37 @@ export function formatTrialBanner(user: User): string {
   }
 
   return `Trial: ${user.trial_checks_used}/3 checks used • ${daysRemaining} days remaining`;
+}
+
+export interface ApiKeyValidationResult {
+  valid: boolean;
+  apiKey?: ApiKey;
+  error?: string;
+}
+
+export async function validateApiKey(
+  authHeader: string | null
+): Promise<ApiKeyValidationResult> {
+  if (!authHeader) {
+    return { valid: false, error: "Missing Authorization header" };
+  }
+
+  // Check format: "Bearer api_nozel_..."
+  const parts = authHeader.split(" ");
+  if (parts.length !== 2 || parts[0] !== "Bearer") {
+    return { valid: false, error: "Invalid Authorization header format" };
+  }
+
+  const key = parts[1];
+  if (!key.startsWith("api_nozel_")) {
+    return { valid: false, error: "Invalid API key format" };
+  }
+
+  // Validate key exists in database
+  const apiKey = await getApiKeyByKey(key);
+  if (!apiKey) {
+    return { valid: false, error: "Invalid or revoked API key" };
+  }
+
+  return { valid: true, apiKey };
 }

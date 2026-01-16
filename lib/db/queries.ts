@@ -10,7 +10,13 @@ import type {
   ViolationSeverity,
   BatchUpload,
   BatchUploadInsert,
+  ApiKey,
+  ApiKeyInsert,
+  RateLimitTier,
+  WebhookLog,
+  WebhookLogInsert,
 } from "@/types/database";
+import crypto from "crypto";
 
 function handleError(error: any): never {
   throw error instanceof Error ? error : new Error(JSON.stringify(error));
@@ -69,6 +75,30 @@ export async function incrementTrialChecks(userId: string): Promise<void> {
     .eq("id", userId);
 
   if (updateError) handleError(updateError);
+}
+
+export async function getApiKeyUsageStats(
+  keyId: string
+): Promise<{
+  callsToday: number;
+  callsThisMonth: number;
+  lastUsed: string | null;
+}> {
+  // Minimal implementation using stored counters and timestamps.
+  const { data, error } = await supabaseAdmin
+    .from("api_keys")
+    .select("api_calls_count, last_used_at")
+    .eq("id", keyId)
+    .single();
+
+  if (error) handleError(error);
+
+  const total = (data?.api_calls_count ?? 0) as number;
+  const lastUsed = (data?.last_used_at ?? null) as string | null;
+  // Placeholder breakdowns (enhance later with event logs)
+  const callsToday = total; // if only total stored, return total for now
+  const callsThisMonth = total;
+  return { callsToday, callsThisMonth, lastUsed };
 }
 
 export async function updateSubscriptionStatus(
@@ -434,4 +464,158 @@ export async function getComplianceChecksByBatch(
     .order("created_at", { ascending: false });
   if (error) handleError(error);
   return (data ?? []) as ComplianceCheck[];
+}
+
+// Generate cryptographically secure API key
+export function generateApiKey(): string {
+  const prefix = "api_nozel_";
+  const randomBytes = crypto.randomBytes(32).toString("hex");
+  return `${prefix}${randomBytes}`;
+}
+
+// Create new API key
+export async function createApiKey(
+  userId: string,
+  name: string,
+  rateLimitTier: RateLimitTier = "free",
+  webhookUrl?: string | null
+): Promise<ApiKey> {
+  const key = generateApiKey();
+  const data: ApiKeyInsert = {
+    user_id: userId,
+    key,
+    name,
+    rate_limit_tier: rateLimitTier,
+    api_calls_count: 0,
+    last_used_at: null,
+    webhook_url: webhookUrl ?? null,
+  };
+
+  const { data: row, error } = await supabaseAdmin
+    .from("api_keys")
+    .insert(data)
+    .select()
+    .single();
+
+  if (error) handleError(error);
+  return row as ApiKey;
+}
+
+// Get all API keys for a user
+export async function getApiKeys(userId: string): Promise<ApiKey[]> {
+  const { data, error } = await supabaseAdmin
+    .from("api_keys")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) handleError(error);
+  return (data ?? []) as ApiKey[];
+}
+
+// Get API key by key string (for validation)
+export async function getApiKeyByKey(key: string): Promise<ApiKey | null> {
+  const { data, error } = await supabaseAdmin
+    .from("api_keys")
+    .select("*")
+    .eq("key", key)
+    .single();
+
+  if (error) {
+    if ((error as any).code === "PGRST116") return null;
+    handleError(error);
+  }
+
+  return data as ApiKey;
+}
+
+// Revoke (delete) API key
+export async function revokeApiKey(
+  keyId: string,
+  userId: string
+): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from("api_keys")
+    .delete()
+    .eq("id", keyId)
+    .eq("user_id", userId);
+
+  if (error) handleError(error);
+}
+
+// Update last_used_at timestamp
+export async function updateApiKeyLastUsed(keyId: string): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from("api_keys")
+    .update({ last_used_at: new Date().toISOString() })
+    .eq("id", keyId);
+
+  if (error) handleError(error);
+}
+
+// Increment API call count
+export async function incrementApiCallCount(keyId: string): Promise<void> {
+  // Atomic increment via RPC to avoid race conditions under concurrent requests.
+  // Expects a Postgres function `increment_api_key_usage(key_id uuid)` that performs:
+  //   UPDATE public.api_keys SET api_calls_count = api_calls_count + 1, last_used_at = now() WHERE id = key_id;
+  const { error } = await supabaseAdmin.rpc("increment_api_key_usage", {
+    key_id: keyId,
+  });
+  if (error) handleError(error);
+}
+
+export async function updateApiKeyWebhookUrl(
+  keyId: string,
+  userId: string,
+  webhookUrl: string | null
+): Promise<ApiKey> {
+  const { data: row, error } = await supabaseAdmin
+    .from("api_keys")
+    .update({ webhook_url: webhookUrl })
+    .eq("id", keyId)
+    .eq("user_id", userId)
+    .select()
+    .single();
+  if (error) handleError(error);
+  return row as ApiKey;
+}
+
+export async function createWebhookLog(
+  data: WebhookLogInsert
+): Promise<WebhookLog> {
+  const { data: row, error } = await supabaseAdmin
+    .from("webhook_logs")
+    .insert(data)
+    .select()
+    .single();
+  if (error) handleError(error);
+  return row as WebhookLog;
+}
+
+export async function updateWebhookLog(
+  logId: string,
+  data: Partial<WebhookLog>
+): Promise<WebhookLog> {
+  const { data: row, error } = await supabaseAdmin
+    .from("webhook_logs")
+    .update(data)
+    .eq("id", logId)
+    .select()
+    .single();
+  if (error) handleError(error);
+  return row as WebhookLog;
+}
+
+export async function getWebhookLogsByApiKey(
+  apiKeyId: string,
+  limit = 10
+): Promise<WebhookLog[]> {
+  const { data, error } = await supabaseAdmin
+    .from("webhook_logs")
+    .select("*")
+    .eq("api_key_id", apiKeyId)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) handleError(error);
+  return (data ?? []) as WebhookLog[];
 }

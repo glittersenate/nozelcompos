@@ -89,3 +89,41 @@ export type BatchUploadInsert = Omit<
   BatchUpload,
   "id" | "created_at" | "updated_at"
 >;
+
+export type RateLimitTier = "free" | "pro" | "enterprise";
+
+export interface ApiKey {
+  id: string;
+  user_id: string;
+  key: string;
+  name: string;
+  rate_limit_tier: RateLimitTier;
+  api_calls_count: number;
+  last_used_at: string | null;
+  created_at: string;
+  updated_at: string;
+  webhook_url: string | null;
+}
+
+export type ApiKeyInsert = Omit<ApiKey, "id" | "created_at" | "updated_at">;
+
+export interface WebhookLog {
+  id: string;
+  api_key_id: string;
+  check_id: string;
+  webhook_url: string;
+  payload: Record<string, any>;
+  status: "pending" | "success" | "failed";
+  attempts: number;
+  last_attempt_at: string | null;
+  response_status: number | null;
+  response_body: string | null;
+  error_message: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type WebhookLogInsert = Omit<
+  WebhookLog,
+  "id" | "created_at" | "updated_at"
+>;

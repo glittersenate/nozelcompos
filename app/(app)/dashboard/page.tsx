@@ -28,7 +28,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { BarChart3, FileText, AlertTriangle, TrendingUp } from "lucide-react";
+import {
+  BarChart3,
+  FileText,
+  AlertTriangle,
+  TrendingUp,
+  BookOpen,
+} from "lucide-react";
 
 export default async function DashboardPage() {
   const { userId } = await auth();
@@ -78,7 +84,15 @@ export default async function DashboardPage() {
               OZEL
             </h1>
           </div>
-          <UserProfile />
+          <div className="flex items-center gap-4">
+            <Link href="/docs">
+              <Button variant="outline" size="sm" className="gap-2">
+                <BookOpen className="h-4 w-4" />
+                API Access
+              </Button>
+            </Link>
+            <UserProfile />
+          </div>
         </div>
       </header>
 

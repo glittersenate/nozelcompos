@@ -8,10 +8,15 @@ import {
 import type { EmployeeRecord } from "./csv-parser";
 import type { ViolationInsert } from "@/types/database";
 import { calculateComplianceScore } from "./db/utils";
+import { sendWebhookWithRetry } from "@/lib/webhook-sender";
+import type { WebhookPayload } from "@/types/api";
 import {
   checkMinWageViolation,
   checkOvertimeViolation,
   checkMealRestBreakViolation,
+  checkExemptClassification,
+  checkPieceRateCompliance,
+  checkPieceRateRestBreakCompliance,
   detectCommonLoopholes,
   normalizeState,
 } from "./state-rules";
@@ -107,8 +112,26 @@ export async function analyzeSingleEmployee(
   const mealBreakViolation = checkMealRestBreakViolation(employee, state);
   if (mealBreakViolation) preDetectedViolations.push(mealBreakViolation);
 
+  const exemptMisclassification = checkExemptClassification(
+    employee,
+    state,
+    2024
+  );
+  if (exemptMisclassification)
+    preDetectedViolations.push(exemptMisclassification);
+
+  const pieceRateViolation = checkPieceRateCompliance(employee, state, 2024);
+  if (pieceRateViolation) preDetectedViolations.push(pieceRateViolation);
+
+  const pieceRateRestBreakViolation = checkPieceRateRestBreakCompliance(
+    employee,
+    state
+  );
+  if (pieceRateRestBreakViolation)
+    preDetectedViolations.push(pieceRateRestBreakViolation);
+
   // Step 2: Loophole detection
-  const detectedLoopholes = detectCommonLoopholes(employee, state);
+  const detectedLoopholes = detectCommonLoopholes(employee, state, 2024);
 
   // Step 3: Industry context
   const industryContext = getIndustryContext(employee.industry || "", state);
@@ -148,6 +171,8 @@ EMPLOYEE DATA:
 - Hourly Rate: ${employee.hourly_rate ? `$${employee.hourly_rate}` : "N/A"}
 - Salary: ${employee.salary ? `$${employee.salary}` : "N/A"}
 - Classification: ${employee.classification || "Unknown"}
+- Job Title: ${employee.job_title || "Unknown"}
+- Pay Type: ${employee.pay_type || "hourly (assumed)"}
 
 TASK:
 1. Validate the pre-detected violations above
@@ -160,7 +185,7 @@ Return ONLY valid JSON in this exact format:
 {
   "violations": [
     {
-      "type": "minimum_wage" | "overtime" | "misclassification" | "meal_rest_break" | "wage_theft" | "tip_credit_abuse",
+      "type": "minimum_wage" | "overtime" | "misclassification" | "meal_rest_break" | "wage_theft" | "tip_credit_abuse" | "exempt_misclassification" | "piece_rate_minimum_wage" | "commission_below_minimum",
       "severity": "critical" | "high" | "medium" | "low",
       "description": "Clear explanation of the violation",
       "law_citation": "Specific law reference (e.g., CA Labor Code §510)",
@@ -308,7 +333,10 @@ IMPORTANT: Return ONLY the JSON object, no additional text.`;
 
 export async function analyzePayrollCompliance(
   checkId: string,
-  userId: string
+  userId: string,
+  webhookUrl?: string,
+  apiKeyId?: string,
+  apiKeySecret?: string
 ): Promise<AnalysisResult> {
   const startTime = Date.now();
 
@@ -411,6 +439,35 @@ export async function analyzePayrollCompliance(
       }, {} as Record<string, number>),
     },
   });
+
+  // Fire-and-forget webhook notification
+  if (webhookUrl && apiKeyId && apiKeySecret) {
+    const payload: WebhookPayload = {
+      event: "batch.completed",
+      batch_id: checkId,
+      timestamp: new Date().toISOString(),
+      data: {
+        total_employees: employees.length,
+        violations_found: violationsFound,
+        compliance_score: complianceScore,
+        processing_time_seconds: processingTimeSeconds,
+        status: "completed",
+      },
+    };
+
+    // Do not await; errors should not block
+    Promise.resolve()
+      .then(() =>
+        sendWebhookWithRetry(
+          webhookUrl,
+          payload,
+          apiKeySecret,
+          apiKeyId,
+          checkId
+        )
+      )
+      .catch(() => {});
+  }
 
   return {
     checkId,
