@@ -77,9 +77,7 @@ export async function incrementTrialChecks(userId: string): Promise<void> {
   if (updateError) handleError(updateError);
 }
 
-export async function getApiKeyUsageStats(
-  keyId: string
-): Promise<{
+export async function getApiKeyUsageStats(keyId: string): Promise<{
   callsToday: number;
   callsThisMonth: number;
   lastUsed: string | null;
