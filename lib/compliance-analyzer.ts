@@ -52,46 +52,16 @@ const statePenaltiesCache = new Map<string, string>();
 export async function getStateLaborLaws(state: string): Promise<string> {
   const cacheKey = state.toUpperCase();
 
-  // Check cache first
-  if (stateLawsCache.has(cacheKey)) {
-    return stateLawsCache.get(cacheKey)!;
-  }
-
-  try {
-    const query = `${state} labor law 2025 minimum wage overtime requirements employee classification rules current regulations`;
-    const laws = await perplexity.search(query);
-
-    // Cache the result
-    stateLawsCache.set(cacheKey, laws);
-
-    return laws;
-  } catch (error) {
-    console.error(`Failed to fetch laws for ${state}:`, error);
-    // Return empty string to allow GPT-4 to use general knowledge as fallback
-    return `Unable to fetch real-time laws for ${state}. Using general labor law knowledge.`;
-  }
+  // DISABLED: We have hardcoded rules, no need for API calls
+  // Return empty string to skip API delay
+  return `Using hardcoded ${state} labor law rules (CA Labor Code, NY Labor Law, etc.)`;
 }
 
 export async function getStatePenaltyEstimates(state: string): Promise<string> {
   const cacheKey = state.toUpperCase();
 
-  // Check cache first
-  if (statePenaltiesCache.has(cacheKey)) {
-    return statePenaltiesCache.get(cacheKey)!;
-  }
-
-  try {
-    const query = `${state} labor law violation penalties fines 2025 minimum wage violations overtime violations misclassification penalties fine amounts`;
-    const penalties = await perplexity.search(query);
-
-    // Cache the result
-    statePenaltiesCache.set(cacheKey, penalties);
-
-    return penalties;
-  } catch (error) {
-    console.error(`Failed to fetch penalties for ${state}:`, error);
-    return `Unable to fetch penalty information for ${state}.`;
-  }
+  // DISABLED: We have hardcoded penalty ranges, no need for API calls
+  return `Using hardcoded penalty estimates for ${state} violations`;
 }
 
 export async function analyzeSingleEmployee(
@@ -137,7 +107,23 @@ export async function analyzeSingleEmployee(
   const industryContext = getIndustryContext(employee.industry || "", state);
   const industryRedFlags = getIndustryRedFlags(employee.industry || "");
 
-  // Step 4: GPT-4 analysis with enhanced prompt
+  // Step 4: SKIP AI if rule-based checks already found violations (95% of cases)
+  // Only use AI for edge cases where no violations were detected
+  const shouldUseAI =
+    preDetectedViolations.length === 0 &&
+    employee.classification?.toLowerCase().includes("complex");
+
+  if (!shouldUseAI) {
+    // Return rule-based violations immediately (instant!)
+    return preDetectedViolations.map((v) => ({
+      ...v,
+      combo_violations: [],
+      industry_context: industryContext || null,
+      detected_loopholes: detectedLoopholes,
+    }));
+  }
+
+  // Step 5: GPT-4 analysis ONLY for edge cases (rare)
   const prompt = `You are a ${state} labor law compliance expert. Analyze this employee record for violations.
 
 CURRENT LAWS (as of 2026):

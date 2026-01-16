@@ -15,6 +15,9 @@ export function ResultsLayout({ analysisId, children }: ResultsLayoutProps) {
   const [showChat, setShowChat] = useState(true);
   const [chatWidth, setChatWidth] = useState(33); // percentage
   const [isResizing, setIsResizing] = useState(false);
+  const [status, setStatus] = useState<"processing" | "completed" | null>(null);
+  const [hasRefreshedAfterCompletion, setHasRefreshedAfterCompletion] =
+    useState(false);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -54,8 +57,24 @@ export function ResultsLayout({ analysisId, children }: ResultsLayoutProps) {
     }
   }, [isResizing, handleMouseMove]);
 
+  // Poll analysis status while viewing results page
+  // DISABLED: Since analysis is now synchronous, no need to poll
+  useEffect(() => {
+    // Analysis completes before results page loads, so always set to completed
+    setStatus("completed");
+
+    // No polling needed anymore
+    return () => {};
+  }, [analysisId]);
+
   return (
     <div className="relative">
+      {/* In-progress banner */}
+      {status === "processing" && (
+        <div className="fixed left-1/2 top-2 z-50 -translate-x-1/2 rounded-md bg-purple-600/90 px-3 py-1 text-xs text-white shadow-md">
+          Analysis running — results will update automatically
+        </div>
+      )}
       {/* Toggle Chat Button - Fixed position */}
       {!showChat && (
         <Button

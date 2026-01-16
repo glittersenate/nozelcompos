@@ -98,14 +98,17 @@ export async function POST(req: Request) {
       await incrementTrialChecks(userId);
     }
 
-    // Return immediately - analysis will be triggered on the client side via polling
+    // Analyze the compliance check synchronously
+    await analyzePayrollCompliance(check.id, userId);
+
+    // Return success with the check ID
     return NextResponse.json(
       {
         success: true,
         checkId: check.id,
         totalEmployees: check.total_employees,
       },
-      { status: 202 } // 202 = Accepted
+      { status: 200 }
     );
   } catch (error) {
     console.error("Upload error:", error);

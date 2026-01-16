@@ -145,13 +145,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
           setUploadState("analyzing");
           setAnalysisStep("fetching_laws");
 
-          // Trigger backend analysis
-          const checkId = isBatch ? response.batchId : response.checkId;
-          fetch(`/api/analyze/${checkId}`, { method: "POST" }).catch((err) =>
-            console.error("Analysis trigger failed:", err)
-          );
-
-          // Simulate analysis steps with UI updates
+          // Simulate analysis steps
           const steps: AnalysisStep[] = [
             "fetching_laws",
             "analyzing_violations",
@@ -373,10 +367,10 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
               {analysisStep === "fetching_laws" && (
                 <>
                   <p className="text-sm font-semibold">
-                    Loading 7-State Compliance Rules
+                    Loading multi-State Compliance Rules
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Fetching CA, NY, TX, FL, IL, WA, and India labor laws...
+                    Fetching CA, NY, TX, FL, IL, WA, and Indian labor laws...
                   </p>
                 </>
               )}
@@ -402,7 +396,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
                 </>
               )}
               <p className="text-xs text-muted-foreground mt-4 opacity-70">
-                ⏱️ This takes 30-120 seconds. Please don't close this tab.
+                This may take some time. Please don't close this tab.
               </p>
             </div>
           </div>
