@@ -121,7 +121,7 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">
-                    Compliance Score
+                    Compliance Status
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -131,7 +131,11 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
                         check.compliance_score
                       )}`}
                     >
-                      {check.compliance_score}%
+                      {check.compliance_score > 50
+                        ? `${check.compliance_score}% Compliant`
+                        : check.compliance_score > 0
+                        ? "At-Risk Profile"
+                        : "High Risk Profile"}
                     </div>
                   ) : (
                     <div className="text-2xl font-bold text-muted-foreground">

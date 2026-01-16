@@ -421,12 +421,17 @@ export function checkMinWageViolation(
   }
 
   // Detect city names for regional minimum wages
+  // NOTE: Texas preempts all city minimum wages - do NOT use Austin/Dallas/Houston wages
   const locationLower = employee.location.toLowerCase();
   if (state === "IL" && locationLower.includes("chicago")) {
     region = "Chicago";
   }
   if (state === "WA" && locationLower.includes("seattle")) {
     region = "Seattle";
+  }
+  // Texas: Never use city wages - only state/federal minimum applies
+  if (state === "TX") {
+    region = undefined; // Ignore any city wage override
   }
 
   const minWage = getMinWageForState(state, year, region);
@@ -465,6 +470,14 @@ export function checkOvertimeViolation(
   employee: EmployeeRecord,
   state: string
 ): ViolationResult | null {
+  // Skip piece rate or commission workers; they're paid based on output, not hours
+  if (
+    employee.pay_type === "piece_rate" ||
+    employee.pay_type === "commission"
+  ) {
+    return null;
+  }
+
   const overtimeRules = getOvertimeRules(state);
   if (!overtimeRules) return null;
 
@@ -551,7 +564,7 @@ export function checkOvertimeViolation(
         totalOwed =
           overtimeRules.weeklyThreshold * hourlyRate +
           weeklyOT * hourlyRate * overtimeRules.weeklyMultiplier;
-        description = `Employee worked ${hoursWorked} hours/week (${weeklyOT} weekly overtime) but not paid overtime premium`;
+        description = `Employee reported ${hoursWorked} hours, exceeding typical weekly thresholds of ${overtimeRules.weeklyThreshold} hours. Overtime premium not paid.`;
         detailedCalc = `${
           overtimeRules.weeklyThreshold
         }hrs @ $${hourlyRate.toFixed(2)} + ${weeklyOT}hrs @ $${(
@@ -742,6 +755,14 @@ export function checkMealRestBreakViolation(
   employee: EmployeeRecord,
   state: string
 ): ViolationResult | null {
+  // Skip piece rate or commission workers; they may have flexible schedules
+  if (
+    employee.pay_type === "piece_rate" ||
+    employee.pay_type === "commission"
+  ) {
+    return null;
+  }
+
   const mealBreakRules = getMealRestBreakRules(state);
   if (!mealBreakRules) return null;
 
