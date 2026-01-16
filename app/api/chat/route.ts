@@ -95,12 +95,52 @@ export async function POST(req: NextRequest) {
         .eq("id", analysisId)
         .single();
 
-      if (analysis) {
-        contextInfo = `\n\nPayroll Analysis Context:
-- Total Employees: ${analysis.total_employees}
-- Violations Found: ${analysis.violations_found}
-- Compliance Score: ${analysis.compliance_score}%
-- Recent Violations: ${JSON.stringify(analysis.violations?.slice(0, 3) || [])}`;
+      if (analysis && analysis.violations && analysis.violations.length > 0) {
+        // Build detailed violation context for the LLM
+        const violationsByType: Record<string, any[]> = {};
+        const violationsBySeverity: Record<string, any[]> = {};
+
+        for (const v of analysis.violations) {
+          if (!violationsByType[v.violation_type])
+            violationsByType[v.violation_type] = [];
+          violationsByType[v.violation_type].push(v);
+
+          if (!violationsBySeverity[v.severity])
+            violationsBySeverity[v.severity] = [];
+          violationsBySeverity[v.severity].push(v);
+        }
+
+        let violationSummary = "COMPLIANCE VIOLATIONS FOUND:\n";
+        violationSummary += `Total Violations: ${analysis.violations_found}\n`;
+        violationSummary += `Compliance Score: ${analysis.compliance_score}%\n\n`;
+
+        // By severity
+        violationSummary += "By Severity:\n";
+        for (const [severity, viols] of Object.entries(violationsBySeverity)) {
+          violationSummary += `- ${severity.toUpperCase()}: ${
+            viols.length
+          } violations\n`;
+        }
+
+        violationSummary += "\nViolation Types:\n";
+        for (const [type, viols] of Object.entries(violationsByType)) {
+          violationSummary += `- ${type.replace(/_/g, " ").toUpperCase()}: ${
+            viols.length
+          } violations\n`;
+
+          // Show details for each violation type
+          for (const v of viols.slice(0, 2)) {
+            violationSummary += `  • ${v.employee_name}: ${v.description}\n`;
+            if (v.penalty_estimate) {
+              violationSummary += `    Penalty: ${v.penalty_estimate}\n`;
+            }
+          }
+          if (viols.length > 2) {
+            violationSummary += `  ... and ${viols.length - 2} more\n`;
+          }
+        }
+
+        contextInfo = `\n\n${violationSummary}`;
       }
     }
 
