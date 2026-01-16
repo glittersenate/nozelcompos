@@ -365,18 +365,38 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
 
             <div className="text-center space-y-3">
               {analysisStep === "fetching_laws" && (
-                <p className="text-sm font-medium">Fetching labor laws (CA)</p>
+                <>
+                  <p className="text-sm font-semibold">
+                    Loading 7-State Compliance Rules
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Fetching CA, NY, TX, FL, IL, WA, and India labor laws...
+                  </p>
+                </>
               )}
               {analysisStep === "analyzing_violations" && (
-                <p className="text-sm font-medium">Analyzing payroll data</p>
+                <>
+                  <p className="text-sm font-semibold">
+                    Checking 500+ Wage & Hour Patterns
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Analyzing overtime, minimum wage, rest breaks, piece-rate,
+                    and loopholes...
+                  </p>
+                </>
               )}
               {analysisStep === "generating_report" && (
-                <p className="text-sm font-medium">
-                  Generating compliance report
-                </p>
+                <>
+                  <p className="text-sm font-semibold">
+                    Generating Your Compliance Report
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Calculating penalties and recommendations...
+                  </p>
+                </>
               )}
-              <p className="text-xs text-muted-foreground">
-                This may take a moment...
+              <p className="text-xs text-muted-foreground mt-4 opacity-70">
+                ⏱️ This takes 30-120 seconds. Please don't close this tab.
               </p>
             </div>
           </div>

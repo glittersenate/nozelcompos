@@ -98,19 +98,21 @@ export async function POST(req: Request) {
       await incrementTrialChecks(userId);
     }
 
-    // Automatically trigger AI compliance analysis
-    try {
-      await analyzePayrollCompliance(check.id, userId);
-    } catch (analysisError) {
-      console.error("Analysis error:", analysisError);
-      // Continue even if analysis fails - user can retry later
-    }
-
-    return NextResponse.json({
-      success: true,
-      checkId: check.id,
-      totalEmployees: check.total_employees,
+    // Trigger analysis in the background (don't wait for it)
+    analyzePayrollCompliance(check.id, userId).catch((error) => {
+      console.error("Background analysis error:", error);
+      // Error is logged but doesn't block the response
     });
+
+    // Return immediately with 202 Accepted
+    return NextResponse.json(
+      {
+        success: true,
+        checkId: check.id,
+        totalEmployees: check.total_employees,
+      },
+      { status: 202 } // 202 = Accepted, processing in background
+    );
   } catch (error) {
     console.error("Upload error:", error);
     return NextResponse.json(
