@@ -125,7 +125,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
       });
 
       xhr.addEventListener("load", () => {
-        if (xhr.status === 200) {
+        if (xhr.status === 200 || xhr.status === 202) {
           const response = JSON.parse(xhr.responseText);
 
           // Update batch progress for all uploaded files
@@ -145,7 +145,13 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
           setUploadState("analyzing");
           setAnalysisStep("fetching_laws");
 
-          // Simulate analysis steps
+          // Trigger backend analysis
+          const checkId = isBatch ? response.batchId : response.checkId;
+          fetch(`/api/analyze/${checkId}`, { method: "POST" }).catch((err) =>
+            console.error("Analysis trigger failed:", err)
+          );
+
+          // Simulate analysis steps with UI updates
           const steps: AnalysisStep[] = [
             "fetching_laws",
             "analyzing_violations",

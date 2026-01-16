@@ -98,20 +98,14 @@ export async function POST(req: Request) {
       await incrementTrialChecks(userId);
     }
 
-    // Trigger analysis in the background (don't wait for it)
-    analyzePayrollCompliance(check.id, userId).catch((error) => {
-      console.error("Background analysis error:", error);
-      // Error is logged but doesn't block the response
-    });
-
-    // Return immediately with 202 Accepted
+    // Return immediately - analysis will be triggered on the client side via polling
     return NextResponse.json(
       {
         success: true,
         checkId: check.id,
         totalEmployees: check.total_employees,
       },
-      { status: 202 } // 202 = Accepted, processing in background
+      { status: 202 } // 202 = Accepted
     );
   } catch (error) {
     console.error("Upload error:", error);
