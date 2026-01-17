@@ -1,0 +1,2098 @@
+%PDF-1.3
+%ºß¬à
+3 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 4 0 R
+>>
+endobj
+4 0 obj
+<<
+/Length 4612
+>>
+stream
+0.5670000000000001 w
+0 G
+BT
+/F2 24 Tf
+27.5999999999999979 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 799.3703149606299121 Td
+(Nozel) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+42.5196850393700814 776.69314960629913 Td
+(AI Payroll Compliance Report) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+42.5196850393700814 754.0159842519684616 Td
+(Date: January 16, 2026) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+42.5196850393700814 739.8427559055118081 Td
+(User: srijan@nozel.in) Tj
+ET
+0.98 0.8 0.08 RG
+42.5196850393700814 717.1655905511810261 m
+552.7603149606298985 717.1655905511810261 l
+S
+BT
+/F2 14 Tf
+16.0999999999999979 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 688.819133858267719 Td
+(Summary) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+42.5196850393700814 666.1419685039369369 Td
+(File Name: hardcsvcheck.csv) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+42.5196850393700814 649.1340944881889072 Td
+(Total Employees: 20) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+42.5196850393700814 632.1262204724408775 Td
+(Violations Found: 29) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+42.5196850393700814 615.1183464566928478 Td
+(Compliance Score: 0%) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+42.5196850393700814 598.1104724409448181 Td
+(Processing Time: 350.13s) Tj
+ET
+BT
+/F2 14 Tf
+16.0999999999999979 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 558.42543307086612 Td
+(Violations Breakdown) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+42.5196850393700814 535.748267716535338 Td
+(Critical: 20) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+42.5196850393700814 518.7403937007873083 Td
+(High: 7) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+42.5196850393700814 501.7325196850393354 Td
+(Medium: 2) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+42.5196850393700814 484.7246456692913057 Td
+(Low: 0) Tj
+ET
+BT
+/F2 14 Tf
+16.0999999999999979 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 433.7010236220471597 Td
+(Detailed Violations) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 411.0238582677164914 Td
+(1. John Smith) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 394.0159842519684616 Td
+(Type: minimum_wage) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 379.8427559055117513 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 365.6695275590550409 Td
+(Description: Employee is paid below the Los Angeles city minimum wage of $17.87 per hour.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 351.4962992125983874 Td
+(Citation: Los Angeles Minimum Wage Ordinance, effective July 1, 2025) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 337.323070866141677 Td
+(Penalty Estimate: $100-$120 per employee per pay period) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 323.1498425196849666 Td
+(Current: Paid $15/hr | Required: Minimum wage $17.87/hr) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 308.9766141732283131 Td
+(Fix: Increase hourly wage to at least $17.87 and provide back pay for the difference.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 277.7955118110235162 Td
+(2. John Smith) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 260.7876377952754865 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 246.614409448818833 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 232.4411811023621794 Td
+(Description: Employee worked 92 hours in a pay period without proper overtime compensation.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 218.2679527559054122 Td
+(Citation: CA Labor Code §510) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 204.0947244094487587 Td
+(Penalty Estimate: $100 per employee per pay period) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 189.9214960629919915 Td
+(Current: 92 hours worked, paid at regular rate | Required: 1.5x regular rate for hours over 8 per day or 40 per week, 2x for hours over 12 per day) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 175.748267716535338 Td
+(Fix: Calculate and pay 1.5x for hours over 40 in a week and 2x for hours over 12 in a day, including back pay.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 6 0 R
+>>
+endobj
+6 0 obj
+<<
+/Length 7160
+>>
+stream
+0.5670000000000001 w
+0.98 0.8 0.08 RG
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 799.3703149606299121 Td
+(3. Rachel Green) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 782.3624409448818824 Td
+(Type: minimum_wage) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 768.1892125984252289 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 754.0159842519684616 Td
+(Description: Employee's effective hourly rate is below the Los Angeles minimum wage of $17.87 per hour.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 739.8427559055118081 Td
+(Citation: Los Angeles Minimum Wage Ordinance, effective July 1, 2025) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 725.6695275590550409 Td
+(Penalty Estimate: $100-$120 per pay period per employee) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 711.4962992125983874 Td
+(Current: Effective hourly rate is $27.27 \($3000/110 hours\) | Required: Minimum wage $17.87 per hour) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 697.3230708661417339 Td
+(Fix: Adjust salary to ensure the effective hourly rate meets or exceeds $17.87 per hour for all hours worked.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 666.1419685039369369 Td
+(4. Rachel Green) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 649.1340944881889072 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 634.9608661417322537 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 620.7876377952754865 Td
+(Description: Employee worked 110 hours in a pay period, potentially exceeding 40 hours per week without overtime compensation.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 606.614409448818833 Td
+(Citation: CA Labor Code §510) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 592.4411811023621794 Td
+(Penalty Estimate: $100 per pay period per employee) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 578.2679527559055259 Td
+(Current: No overtime pay calculated | Required: 1.5x regular rate for hours over 40 per week) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 564.0947244094487587 Td
+(Fix: Calculate and pay overtime for hours worked over 40 per week at 1.5 times the regular rate.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 532.9136220472440755 Td
+(5. Maria Garcia) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 515.9057480314959321 Td
+(Type: minimum_wage) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 501.7325196850393354 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 487.559291338582625 Td
+(Description: Employee is paid below the San Diego minimum wage of $17.75 per hour.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 473.3860629921259147 Td
+(Citation: San Diego Municipal Code §39.0101 et seq.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 459.2128346456692611 Td
+(Penalty Estimate: Penalties can include back wages and potential fines as determined by the San Diego Office of Labor Standards Enforcement.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 445.0396062992125508 Td
+(Current: Paid $14.5/hr | Required: San Diego minimum wage $17.75/hr) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 430.8663779527558404 Td
+(Fix: Increase hourly wage to at least $17.75 and provide back pay for the difference in wages for all hours worked.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 399.6852755905511003 Td
+(6. Alex Johnson) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 382.6774015748030706 Td
+(Type: exempt_misclassification) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 368.5041732283464171 Td
+(Severity: HIGH) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 354.3309448818897067 Td
+(Description: The employee's salary of $6,200 per month \($74,400 annually\) meets the minimum salary threshold for exempt status \($70,304 annually\). However, without information on job duties, it's unclear if the duties test for exemption is met. Misclassification could occur if duties do not align with exempt criteria.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 340.1577165354329964 Td
+(Citation: California Labor Code §515) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 325.9844881889763428 Td
+(Penalty Estimate: $5,000-$25,000 per violation for misclassification) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 311.8112598425195756 Td
+(Current: Salary: $6,200/month, Duties: Unknown | Required: Exempt duties must meet executive, administrative, or professional criteria) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 297.6380314960629221 Td
+(Fix: Review job duties to ensure they meet the criteria for exempt status under California law. If not, reclassify as non-exempt and pay overtime as required.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 266.4569291338582389 Td
+(7. Mark Turner) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 249.4490551181102092 Td
+(Type: minimum_wage) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 235.2758267716534419 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 221.1025984251967884 Td
+(Description: Employee's effective hourly rate is below the San Jose minimum wage.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 206.9293700787401349 Td
+(Citation: San Jose Minimum Wage Ordinance, $18.45/hour) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 192.7561417322833677 Td
+(Penalty Estimate: Unpaid wages plus waiting time penalties up to 30 days' wages) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 178.5829133858267141 Td
+(Current: Effective hourly rate $16.11/hour | Required: San Jose minimum wage $18.45/hour) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 164.4096850393699469 Td
+(Fix: Calculate the difference between the paid amount and the required minimum wage for all hours worked, and pay the employee the difference. Ensure future payments meet or exceed the minimum wage.) Tj
+ET
+endstream
+endobj
+7 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 8 0 R
+>>
+endobj
+8 0 obj
+<<
+/Length 7041
+>>
+stream
+0.5670000000000001 w
+0.98 0.8 0.08 RG
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 799.3703149606299121 Td
+(8. Sarah Kim) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 782.3624409448818824 Td
+(Type: minimum_wage) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 768.1892125984252289 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 754.0159842519684616 Td
+(Description: Employee is paid below the minimum wage for New York City, which is $17.00 per hour.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 739.8427559055118081 Td
+(Citation: New York Labor Law §652\(1\)) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 725.6695275590550409 Td
+(Penalty Estimate: $1,000-$5,000 per violation) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 711.4962992125983874 Td
+(Current: Paid $16/hr | Required: NYC minimum wage $17.00/hr) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 697.3230708661417339 Td
+(Fix: Increase hourly wage to at least $17.00 and provide back pay for the difference.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 666.1419685039369369 Td
+(9. Sarah Kim) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 649.1340944881889072 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 634.9608661417322537 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 620.7876377952754865 Td
+(Description: Employee worked 105 hours in a week but was not paid overtime for hours worked over 40.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 606.614409448818833 Td
+(Citation: Fair Labor Standards Act \(FLSA\) §207\(a\)\(1\)) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 592.4411811023621794 Td
+(Penalty Estimate: $1,000-$5,000 per violation plus back wages and liquidated damages) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 578.2679527559055259 Td
+(Current: Paid $16/hr for all hours | Required: 1.5 times regular rate for hours over 40) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 564.0947244094487587 Td
+(Fix: Calculate overtime pay at $24/hr for 65 hours and provide back pay for the difference.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 532.9136220472440755 Td
+(10. Olivia Thomas) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 515.9057480314959321 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 501.7325196850393354 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 487.559291338582625 Td
+(Description: Employee worked 82 hours in a week but was only paid at the regular hourly rate for all hours. Overtime pay is required for hours worked over 40 in a workweek.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 473.3860629921259147 Td
+(Citation: Fair Labor Standards Act \(FLSA\) and New York Labor Law § 650 et seq.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 459.2128346456692611 Td
+(Penalty Estimate: $1,000-$5,000 per violation, plus back wages and liquidated damages of 100% of unpaid wages) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 445.0396062992125508 Td
+(Current: Paid $17/hr for all 82 hours | Required: 40 hours at $17/hr and 42 hours at $25.50/hr \(1.5 times the regular rate\)) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 430.8663779527558404 Td
+(Fix: Calculate and pay the employee the additional overtime wages owed for the 42 hours worked over 40, at the rate of $25.50/hr.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 399.6852755905511003 Td
+(11. Chris Evans) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 382.6774015748030706 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 368.5041732283464171 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 354.3309448818897067 Td
+(Description: Employee worked 95 hours in a week but was not compensated at the overtime rate for hours worked over 40.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 340.1577165354329964 Td
+(Citation: Fair Labor Standards Act \(FLSA\) and New York Labor Law § 650 et seq.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 325.9844881889763428 Td
+(Penalty Estimate: $1,000-$5,000 per violation, plus back wages and liquidated damages of 100% of unpaid wages) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 311.8112598425195756 Td
+(Current: Paid $2100 for 95 hours | Required: Overtime pay required for 55 hours at 1.5 times the regular rate) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 297.6380314960629221 Td
+(Fix: Calculate the regular hourly rate from the salary, pay 1.5 times this rate for 55 overtime hours, and adjust future payroll to ensure compliance.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 266.4569291338582389 Td
+(12. Chris Evans) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 249.4490551181102092 Td
+(Type: minimum_wage) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 235.2758267716534419 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 221.1025984251967884 Td
+(Description: Employee's effective hourly rate is below the New York City minimum wage of $17.00 per hour.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 206.9293700787401349 Td
+(Citation: New York Labor Law § 652) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 192.7561417322833677 Td
+(Penalty Estimate: $1,000-$5,000 per violation, plus back wages and liquidated damages of 100% of unpaid wages) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 178.5829133858267141 Td
+(Current: Effective hourly rate is $22.11 \($2100/95 hours\) | Required: Minimum wage of $17.00 per hour) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 164.4096850393699469 Td
+(Fix: Ensure that the salary covers at least the minimum wage for all hours worked, and adjust the salary or hours accordingly.) Tj
+ET
+endstream
+endobj
+9 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 10 0 R
+>>
+endobj
+10 0 obj
+<<
+/Length 6998
+>>
+stream
+0.5670000000000001 w
+0.98 0.8 0.08 RG
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 799.3703149606299121 Td
+(13. Robert Lee) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 782.3624409448818824 Td
+(Type: minimum_wage) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 768.1892125984252289 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 754.0159842519684616 Td
+(Description: Employee is paid below the minimum wage requirement for Buffalo, NY.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 739.8427559055118081 Td
+(Citation: New York State Minimum Wage Order for Miscellaneous Industries and Occupations, 12 NYCRR Part 142) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 725.6695275590550409 Td
+(Penalty Estimate: Liquidated damages up to 100% of unpaid wages, plus interest and civil penalties) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 711.4962992125983874 Td
+(Current: Paid $13.5/hr | Required: Buffalo minimum wage $16.00/hr) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 697.3230708661417339 Td
+(Fix: Increase hourly wage to at least $16.00 and compensate for past underpayments.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 666.1419685039369369 Td
+(14. Robert Lee) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 649.1340944881889072 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 634.9608661417322537 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 620.7876377952754865 Td
+(Description: Employee worked 76 hours, indicating potential overtime violations if paid only straight time.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 606.614409448818833 Td
+(Citation: Fair Labor Standards Act \(FLSA\) and New York State Labor Law, 12 NYCRR Part 142-2.2) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 592.4411811023621794 Td
+(Penalty Estimate: Liquidated damages up to 100% of unpaid overtime wages, plus interest and civil penalties) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 578.2679527559055259 Td
+(Current: 76 hours worked with gross pay $1026 | Required: Overtime pay required for hours worked over 40 in a week at 1.5 times the regular rate) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 564.0947244094487587 Td
+(Fix: Calculate and pay overtime for hours worked over 40 at 1.5 times the regular rate.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 532.9136220472440755 Td
+(15. Emily Davis) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 515.9057480314959321 Td
+(Type: minimum_wage) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 501.7325196850393354 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 487.559291338582625 Td
+(Description: Employee is paid below the Austin minimum wage of $15.00 per hour.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 473.3860629921259147 Td
+(Citation: Austin Minimum Wage Law [1]) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 459.2128346456692611 Td
+(Penalty Estimate: Fine of not less than $200, confinement for not more than 60 days, or both.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 445.0396062992125508 Td
+(Current: Paid $7.25/hr | Required: Austin minimum wage $15.00/hr) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 430.8663779527558404 Td
+(Fix: Increase hourly wage to at least $15.00 and provide back pay for the difference.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 399.6852755905511003 Td
+(16. Emily Davis) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 382.6774015748030706 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 368.5041732283464171 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 354.3309448818897067 Td
+(Description: Employee worked 84 hours in a week but was not paid overtime at 1.5 times the regular rate for hours over 40.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 340.1577165354329964 Td
+(Citation: Fair Labor Standards Act \(FLSA\) Overtime Requirements) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 325.9844881889763428 Td
+(Penalty Estimate: Not specified; consult Texas Workforce Commission for guidance.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 311.8112598425195756 Td
+(Current: Paid regular rate for 84 hours | Required: Overtime pay required for 44 hours at 1.5 times the regular rate) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 297.6380314960629221 Td
+(Fix: Calculate and pay overtime for 44 hours at 1.5 times the regular rate.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 266.4569291338582389 Td
+(17. Michael Brown) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 249.4490551181102092 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 235.2758267716534419 Td
+(Severity: HIGH) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 221.1025984251967884 Td
+(Description: Employee worked 200 hours in a month, which likely includes overtime hours beyond 40 per week. Without specific weekly breakdown, assume potential overtime violation.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 206.9293700787401349 Td
+(Citation: Fair Labor Standards Act \(FLSA\), 29 U.S.C. § 207) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 192.7561417322833677 Td
+(Penalty Estimate: $2,515 per violation for willful or repeated violations) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 178.5829133858267141 Td
+(Current: 200 hours worked with $4800 salary, no overtime pay details | Required: Overtime pay at 1.5 times regular rate for hours over 40 per week) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 164.4096850393699469 Td
+(Fix: Calculate weekly hours to determine overtime owed, pay 1.5 times regular rate for hours over 40 per week.) Tj
+ET
+endstream
+endobj
+11 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 12 0 R
+>>
+endobj
+12 0 obj
+<<
+/Length 6835
+>>
+stream
+0.5670000000000001 w
+0.98 0.8 0.08 RG
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 799.3703149606299121 Td
+(18. Michael Brown) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 782.3624409448818824 Td
+(Type: exempt_misclassification) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 768.1892125984252289 Td
+(Severity: MEDIUM) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 754.0159842519684616 Td
+(Description: Employee classified as salaried without clear exempt status. Salary of $4800/month \($57,600/year\) meets 2024 threshold but duties test unknown.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 739.8427559055118081 Td
+(Citation: Fair Labor Standards Act \(FLSA\), 29 C.F.R. Part 541) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 725.6695275590550409 Td
+(Penalty Estimate: $2,515 per violation for willful or repeated violations) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 711.4962992125983874 Td
+(Current: Salary $4800/month, classification unknown | Required: Exempt status requires meeting both salary and duties tests) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 697.3230708661417339 Td
+(Fix: Review job duties to ensure they meet FLSA exempt criteria; reclassify if necessary and pay any owed overtime.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 666.1419685039369369 Td
+(19. Linda Martinez) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 649.1340944881889072 Td
+(Type: minimum_wage) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 634.9608661417322537 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 620.7876377952754865 Td
+(Description: Employee is paid below the California minimum wage.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 606.614409448818833 Td
+(Citation: CA Labor Code §1182.12) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 592.4411811023621794 Td
+(Penalty Estimate: $100-$200 per employee per pay period) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 578.2679527559055259 Td
+(Current: Paid $12/hr | Required: CA minimum wage $16.90/hr) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 564.0947244094487587 Td
+(Fix: Increase hourly wage to at least $16.90 and pay back wages owed for the difference.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 532.9136220472440755 Td
+(20. Jessica Taylor) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 515.9057480314959321 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 501.7325196850393354 Td
+(Severity: HIGH) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 487.559291338582625 Td
+(Description: Employee worked 168 hours in a month, which averages to 42 hours per week. This exceeds the 40-hour weekly limit for regular pay, requiring overtime pay for the additional hours.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 473.3860629921259147 Td
+(Citation: CA Labor Code §510) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 459.2128346456692611 Td
+(Penalty Estimate: $100-$500 per violation) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 445.0396062992125508 Td
+(Current: Paid regular rate for all hours worked | Required: 1.5 times regular rate for hours over 40 per week) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 430.8663779527558404 Td
+(Fix: Calculate overtime pay for 8 hours \(2 hours per week over 4 weeks\) at 1.5 times the regular rate and pay the difference.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 399.6852755905511003 Td
+(21. Daniel Anderson) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 382.6774015748030706 Td
+(Type: minimum_wage) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 368.5041732283464171 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 354.3309448818897067 Td
+(Description: Employee is paid $7 per hour, which is below the federal minimum wage of $7.25 per hour applicable in Dallas, TX.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 340.1577165354329964 Td
+(Citation: Fair Labor Standards Act \(FLSA\), 29 U.S.C. § 206) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 325.9844881889763428 Td
+(Penalty Estimate: Up to $2,000 per willful violation) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 311.8112598425195756 Td
+(Current: Paid $7/hr | Required: Minimum wage $7.25/hr) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 297.6380314960629221 Td
+(Fix: Increase hourly wage to at least $7.25 and provide back pay for the difference for all hours worked.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 266.4569291338582389 Td
+(22. Daniel Anderson) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 249.4490551181102092 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 235.2758267716534419 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 221.1025984251967884 Td
+(Description: Employee worked 80 hours in a pay period without receiving overtime pay for hours worked over 40 in a week.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 206.9293700787401349 Td
+(Citation: Fair Labor Standards Act \(FLSA\), 29 U.S.C. § 207) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 192.7561417322833677 Td
+(Penalty Estimate: Up to $2,000 per willful violation) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 178.5829133858267141 Td
+(Current: No overtime pay | Required: 1.5 times regular rate for hours over 40 per week) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 164.4096850393699469 Td
+(Fix: Calculate and pay 1.5 times the regular hourly rate for 40 hours of overtime worked \(80 total hours - 40 regular hours\).) Tj
+ET
+endstream
+endobj
+13 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 14 0 R
+>>
+endobj
+14 0 obj
+<<
+/Length 7171
+>>
+stream
+0.5670000000000001 w
+0.98 0.8 0.08 RG
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 799.3703149606299121 Td
+(23. Kevin Moore) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 782.3624409448818824 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 768.1892125984252289 Td
+(Severity: HIGH) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 754.0159842519684616 Td
+(Description: Employee worked 175 hours in a month, which averages to more than 40 hours per week. Overtime pay is required for hours worked over 40 in a workweek.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 739.8427559055118081 Td
+(Citation: Fair Labor Standards Act \(FLSA\), 29 U.S.C. § 207) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 725.6695275590550409 Td
+(Penalty Estimate: Up to $2,000 per willful violation) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 711.4962992125983874 Td
+(Current: Paid $2,600 for 175 hours | Required: 1.5 times regular rate for hours over 40 per week) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 697.3230708661417339 Td
+(Fix: Calculate the regular hourly rate from the salary, determine overtime hours per week, and pay 1.5 times the regular rate for those hours.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 666.1419685039369369 Td
+(24. James White) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 649.1340944881889072 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 634.9608661417322537 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 620.7876377952754865 Td
+(Description: Employee worked 70 hours in a week, exceeding the 40-hour threshold for overtime pay. Overtime pay at 1.5x the regular rate is required for hours over 40 per week, and 2x for hours over 12 in a day.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 606.614409448818833 Td
+(Citation: CA Labor Code §510) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 592.4411811023621794 Td
+(Penalty Estimate: $100-$200 per employee per pay period) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 578.2679527559055259 Td
+(Current: Paid $2400 for 70 hours without overtime calculation | Required: Overtime pay required for 30 hours \(1.5x for 28 hours, 2x for 2 hours\)) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 564.0947244094487587 Td
+(Fix: Recalculate pay to include overtime: 40 hours at regular rate, 28 hours at 1.5x, and 2 hours at 2x the regular rate. Adjust future payroll to comply with overtime laws.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 532.9136220472440755 Td
+(25. James White) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 515.9057480314959321 Td
+(Type: exempt_misclassification) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 501.7325196850393354 Td
+(Severity: HIGH) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 487.559291338582625 Td
+(Description: Employee classified as salaried but does not meet the minimum salary threshold for exempt status, which is $66,560/year in 2025.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 473.3860629921259147 Td
+(Citation: CA Labor Code §515) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 459.2128346456692611 Td
+(Penalty Estimate: $100-$200 per employee per pay period) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 445.0396062992125508 Td
+(Current: Paid $2400 for the pay period | Required: Minimum salary for exempt status is $66,560/year or approximately $5,547/month) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 430.8663779527558404 Td
+(Fix: Reclassify employee as non-exempt and pay overtime as required, or increase salary to meet the exempt threshold.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 399.6852755905511003 Td
+(26. Amanda Clark) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 382.6774015748030706 Td
+(Type: minimum_wage) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 368.5041732283464171 Td
+(Severity: CRITICAL) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 354.3309448818897067 Td
+(Description: Employee is paid $7.25 per hour, which is the minimum wage in Texas. However, there is no violation as this meets the state and federal minimum wage requirement.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 340.1577165354329964 Td
+(Citation: Fair Labor Standards Act \(FLSA\); Texas Labor Code §62.051) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 325.9844881889763428 Td
+(Penalty Estimate: N/A) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 311.8112598425195756 Td
+(Current: Paid $7.25/hr | Required: Texas minimum wage $7.25/hr) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 297.6380314960629221 Td
+(Fix: Ensure continued compliance with state and federal minimum wage laws.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 266.4569291338582389 Td
+(27. Sophia Patel) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 249.4490551181102092 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 235.2758267716534419 Td
+(Severity: HIGH) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 221.1025984251967884 Td
+(Description: Employee worked 165 hours in a month, which exceeds 40 hours per week. Overtime pay is required for hours worked over 40 per week.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 206.9293700787401349 Td
+(Citation: NY Labor Law Articles 6/19) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 192.7561417322833677 Td
+(Penalty Estimate: Unpaid overtime plus up to 100% liquidated damages) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 178.5829133858267141 Td
+(Current: Paid $3200 for 165 hours | Required: Overtime pay required for hours over 40 per week at 1.5x regular rate) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 164.4096850393699469 Td
+(Fix: Calculate overtime hours for each week worked over 40 hours, pay 1.5 times the regular rate for those hours, and adjust future payroll to comply with overtime laws.) Tj
+ET
+endstream
+endobj
+15 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 16 0 R
+>>
+endobj
+16 0 obj
+<<
+/Length 3031
+>>
+stream
+0.5670000000000001 w
+0.98 0.8 0.08 RG
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 799.3703149606299121 Td
+(28. Sophia Patel) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 782.3624409448818824 Td
+(Type: exempt_misclassification) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 768.1892125984252289 Td
+(Severity: MEDIUM) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 754.0159842519684616 Td
+(Description: Employee's salary of $3200 per month does not meet the exempt salary threshold of $1,237.50 per week, indicating potential misclassification as exempt.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 739.8427559055118081 Td
+(Citation: NYC exempt salary threshold $1,237.50/week) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 725.6695275590550409 Td
+(Penalty Estimate: Back pay for overtime plus up to 100% liquidated damages) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 711.4962992125983874 Td
+(Current: Paid $3200/month | Required: Minimum $1,237.50/week for exempt status) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 697.3230708661417339 Td
+(Fix: Reclassify employee as non-exempt, calculate and pay any owed overtime, and ensure future compliance with salary thresholds for exempt status.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.545 0.361 0.965 rg
+42.5196850393700814 666.1419685039369369 Td
+(29. Laura Chen) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 649.1340944881889072 Td
+(Type: overtime) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 634.9608661417322537 Td
+(Severity: HIGH) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 620.7876377952754865 Td
+(Description: Employee worked 60 hours in a week but was not paid overtime for hours worked over 40.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 606.614409448818833 Td
+(Citation: CA Labor Code §510) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 592.4411811023621794 Td
+(Penalty Estimate: Back wages plus interest, potential civil penalties) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 578.2679527559055259 Td
+(Current: Paid $22/hr for all hours | Required: 1.5 times regular rate for hours over 40 per week) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+56.6929133858267775 564.0947244094487587 Td
+(Fix: Calculate and pay 1.5 times the regular hourly rate for 20 overtime hours.) Tj
+ET
+0.98 0.8 0.08 RG
+42.5196850393700814 70.8661417322834666 m
+552.7603149606298985 70.8661417322834666 l
+S
+BT
+/F3 8 Tf
+9.1999999999999993 TL
+0.98 0.8 0.082 rg
+203.7199999999999704 36.8503937007874356 Td
+(Generated by Nozel - AI Payroll Compliance Checker) Tj
+ET
+endstream
+endobj
+1 0 obj
+<</Type /Pages
+/Kids [3 0 R 5 0 R 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R ]
+/Count 7
+>>
+endobj
+17 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+18 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+19 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+20 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+21 0 obj
+<<
+/Type /Font
+/BaseFont /Courier
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+22 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+23 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+24 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+25 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Roman
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+26 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+27 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Italic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+28 0 obj
+<<
+/Type /Font
+/BaseFont /Times-BoldItalic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+29 0 obj
+<<
+/Type /Font
+/BaseFont /ZapfDingbats
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+30 0 obj
+<<
+/Type /Font
+/BaseFont /Symbol
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+2 0 obj
+<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Font <<
+/F1 17 0 R
+/F2 18 0 R
+/F3 19 0 R
+/F4 20 0 R
+/F5 21 0 R
+/F6 22 0 R
+/F7 23 0 R
+/F8 24 0 R
+/F9 25 0 R
+/F10 26 0 R
+/F11 27 0 R
+/F12 28 0 R
+/F13 29 0 R
+/F14 30 0 R
+>>
+/XObject <<
+>>
+>>
+endobj
+31 0 obj
+<<
+/Producer (jsPDF 4.0.0)
+/CreationDate (D:20260116155229+05'30')
+>>
+endobj
+32 0 obj
+<<
+/Type /Catalog
+/Pages 1 0 R
+/OpenAction [3 0 R /FitH null]
+/PageLayout /OneColumn
+>>
+endobj
+xref
+0 33
+0000000000 65535 f 
+0000044197 00000 n 
+0000046058 00000 n 
+0000000015 00000 n 
+0000000152 00000 n 
+0000004816 00000 n 
+0000004953 00000 n 
+0000012165 00000 n 
+0000012302 00000 n 
+0000019395 00000 n 
+0000019533 00000 n 
+0000026584 00000 n 
+0000026723 00000 n 
+0000033611 00000 n 
+0000033750 00000 n 
+0000040974 00000 n 
+0000041113 00000 n 
+0000044293 00000 n 
+0000044419 00000 n 
+0000044550 00000 n 
+0000044684 00000 n 
+0000044822 00000 n 
+0000044946 00000 n 
+0000045075 00000 n 
+0000045207 00000 n 
+0000045343 00000 n 
+0000045471 00000 n 
+0000045598 00000 n 
+0000045727 00000 n 
+0000045860 00000 n 
+0000045962 00000 n 
+0000046311 00000 n 
+0000046397 00000 n 
+trailer
+<<
+/Size 33
+/Root 32 0 R
+/Info 31 0 R
+/ID [ <F9DE59C831EEBF0A86EE6D98E1633818> <F9DE59C831EEBF0A86EE6D98E1633818> ]
+>>
+startxref
+46501
+%%EOF

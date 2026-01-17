@@ -24,7 +24,12 @@ export interface ApiBatchResponse {
   total_employees: number;
   estimated_completion_seconds?: number;
   status_url?: string;
+  poll_interval_seconds?: number;
   webhook_enabled?: boolean;
+  progress_percentage?: number;
+  current_phase?: string;
+  employees_processed?: number;
+  estimated_time_remaining_seconds?: number;
 }
 
 export interface ApiErrorResponse {
@@ -34,15 +39,19 @@ export interface ApiErrorResponse {
 }
 
 export interface WebhookPayload {
-  event: "batch.completed" | "batch.failed";
+  event: "batch.completed" | "batch.failed" | "batch.progress";
   batch_id: string;
   timestamp: string;
   data: {
     total_employees: number;
-    violations_found: number;
-    compliance_score: number;
-    processing_time_seconds: number;
-    status: "completed" | "failed";
+    violations_found?: number;
+    compliance_score?: number;
+    processing_time_seconds?: number;
+    status?: "completed" | "failed";
     error?: string;
+    // Progress-specific fields
+    progress_percentage?: number;
+    current_phase?: string;
+    employees_processed?: number;
   };
 }

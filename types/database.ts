@@ -25,6 +25,10 @@ export interface ComplianceCheck {
   raw_data: Record<string, any> | null;
   violations: Record<string, any> | null;
   batch_id: string | null;
+  progress_percentage: number;
+  current_employee_index: number;
+  current_phase: string | null;
+  phase_details: Record<string, any> | null;
   created_at: string;
 }
 
@@ -66,7 +70,20 @@ export interface ChatMessage {
 }
 
 export type UserInsert = Omit<User, "created_at" | "updated_at">;
-export type ComplianceCheckInsert = Omit<ComplianceCheck, "id" | "created_at">;
+export type ComplianceCheckInsert = Omit<
+  ComplianceCheck,
+  | "id"
+  | "created_at"
+  | "progress_percentage"
+  | "current_employee_index"
+  | "current_phase"
+  | "phase_details"
+> & {
+  progress_percentage?: number;
+  current_employee_index?: number;
+  current_phase?: string | null;
+  phase_details?: Record<string, any> | null;
+};
 export type ViolationInsert = Omit<Violation, "id" | "created_at">;
 export type ChatSessionInsert = Omit<
   ChatSession,
@@ -125,5 +142,50 @@ export interface WebhookLog {
 
 export type WebhookLogInsert = Omit<
   WebhookLog,
+  "id" | "created_at" | "updated_at"
+>;
+
+export interface AnalysisCache {
+  id: string;
+  user_id: string;
+  employee_fingerprint: string;
+  employee_name: string;
+  violations_detected: number;
+  violation_types: string[];
+  violation_severities: Record<string, ViolationSeverity>;
+  severity_breakdown: Record<ViolationSeverity, number>;
+  checked_by: "rules" | "ai";
+  confidence_score: number;
+  expires_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type AnalysisCacheInsert = Omit<
+  AnalysisCache,
+  "id" | "created_at" | "updated_at"
+>;
+export interface CompliancePattern {
+  id: string;
+  user_id: string;
+  pattern_signature: string;
+  state: string;
+  hours_range: string;
+  pay_range: string;
+  classification: string;
+  pay_type: string;
+  violation_types: string[];
+  severity_breakdown: Record<ViolationSeverity, number>;
+  occurrence_count: number;
+  accuracy_rate: number;
+  total_predictions: number;
+  correct_predictions: number;
+  last_seen_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type CompliancePatternInsert = Omit<
+  CompliancePattern,
   "id" | "created_at" | "updated_at"
 >;

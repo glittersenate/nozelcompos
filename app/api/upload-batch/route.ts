@@ -104,7 +104,13 @@ export async function POST(req: Request) {
         // Trigger analysis
         await analyzePayrollCompliance(check.id, userId);
 
-        return { success: true, checkId: check.id, fileName: file.name };
+        return {
+          success: true,
+          checkId: check.id,
+          fileName: file.name,
+          status_url: `/api/v1/batch/${check.id}/status`,
+          poll_interval_seconds: 2,
+        };
       } catch (error) {
         console.error(`Error processing ${file.name}:`, error);
         return {
@@ -139,6 +145,7 @@ export async function POST(req: Request) {
       totalFiles: files.length,
       successCount,
       failedCount,
+      poll_interval_seconds: 2,
       results,
     });
   } catch (error) {

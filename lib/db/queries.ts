@@ -15,6 +15,10 @@ import type {
   RateLimitTier,
   WebhookLog,
   WebhookLogInsert,
+  AnalysisCache,
+  AnalysisCacheInsert,
+  CompliancePattern,
+  CompliancePatternInsert,
 } from "@/types/database";
 import crypto from "crypto";
 
@@ -616,4 +620,210 @@ export async function getWebhookLogsByApiKey(
     .limit(limit);
   if (error) handleError(error);
   return (data ?? []) as WebhookLog[];
+}
+
+// Analysis Cache Functions
+
+export async function getCachedAnalysis(
+  userId: string,
+  fingerprint: string
+): Promise<AnalysisCache | null> {
+  const { data, error } = await supabaseAdmin
+    .from("analysis_cache")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("employee_fingerprint", fingerprint)
+    .single();
+
+  if (error) {
+    if (error.code === "PGRST116") return null;
+    handleError(error);
+  }
+
+  return data as AnalysisCache;
+}
+
+export async function setCachedAnalysis(
+  data: AnalysisCacheInsert
+): Promise<AnalysisCache> {
+  const { data: row, error } = await supabaseAdmin
+    .from("analysis_cache")
+    .insert(data)
+    .select()
+    .single();
+
+  if (error) {
+    // Handle unique constraint violation by updating existing entry
+    if (error.code === "23505") {
+      const { data: updated, error: updateError } = await supabaseAdmin
+        .from("analysis_cache")
+        .update(data)
+        .eq("user_id", data.user_id)
+        .eq("employee_fingerprint", data.employee_fingerprint)
+        .select()
+        .single();
+
+      if (updateError) handleError(updateError);
+      return updated as AnalysisCache;
+    }
+    handleError(error);
+  }
+
+  return row as AnalysisCache;
+}
+
+export async function invalidateCacheForEmployee(
+  userId: string,
+  fingerprint: string
+): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from("analysis_cache")
+    .delete()
+    .eq("user_id", userId)
+    .eq("employee_fingerprint", fingerprint);
+
+  if (error) handleError(error);
+}
+
+export async function getCacheStats(userId: string): Promise<{
+  totalEntries: number;
+  rulesBased: number;
+  aiBased: number;
+}> {
+  const { data, error } = await supabaseAdmin
+    .from("analysis_cache")
+    .select("checked_by")
+    .eq("user_id", userId);
+
+  if (error) handleError(error);
+
+  const entries = (data ?? []) as Pick<AnalysisCache, "checked_by">[];
+  const rulesBased = entries.filter((e) => e.checked_by === "rules").length;
+  const aiBased = entries.filter((e) => e.checked_by === "ai").length;
+
+  return {
+    totalEntries: entries.length,
+    rulesBased,
+    aiBased,
+  };
+}
+// ===== COMPLIANCE PATTERNS =====
+
+export async function createCompliancePattern(
+  data: CompliancePatternInsert
+): Promise<CompliancePattern> {
+  const { data: row, error } = await supabaseAdmin
+    .from("compliance_patterns")
+    .upsert(
+      {
+        ...data,
+        updated_at: new Date().toISOString(),
+      },
+      {
+        onConflict: "user_id,pattern_signature",
+      }
+    )
+    .select()
+    .single();
+
+  if (error) handleError(error);
+  return row as CompliancePattern;
+}
+
+export async function getCompliancePattern(
+  userId: string,
+  signature: string
+): Promise<CompliancePattern | null> {
+  const { data, error } = await supabaseAdmin
+    .from("compliance_patterns")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("pattern_signature", signature)
+    .single();
+
+  if (error) {
+    if (error.code === "PGRST116") return null;
+    handleError(error);
+  }
+  return data as CompliancePattern;
+}
+
+export async function updateCompliancePattern(
+  userId: string,
+  signature: string,
+  data: Partial<CompliancePattern>
+): Promise<CompliancePattern> {
+  const { data: row, error } = await supabaseAdmin
+    .from("compliance_patterns")
+    .update({
+      ...data,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("user_id", userId)
+    .eq("pattern_signature", signature)
+    .select()
+    .single();
+
+  if (error) handleError(error);
+  return row as CompliancePattern;
+}
+
+export async function getHighConfidencePatternsQuery(
+  userId: string,
+  minAccuracy: number = 95,
+  minOccurrences: number = 50
+): Promise<CompliancePattern[]> {
+  const { data, error } = await supabaseAdmin
+    .from("compliance_patterns")
+    .select("*")
+    .eq("user_id", userId)
+    .gte("accuracy_rate", minAccuracy)
+    .gte("occurrence_count", minOccurrences)
+    .order("accuracy_rate", { ascending: false })
+    .order("occurrence_count", { ascending: false })
+    .limit(1000);
+
+  if (error) handleError(error);
+  return (data ?? []) as CompliancePattern[];
+}
+
+export async function getPatternStats(userId: string): Promise<{
+  totalPatterns: number;
+  highConfidencePatterns: number;
+  avgAccuracy: number;
+}> {
+  // Get total patterns
+  const { data: allPatterns, error: allError } = await supabaseAdmin
+    .from("compliance_patterns")
+    .select("accuracy_rate", { count: "exact" })
+    .eq("user_id", userId);
+
+  if (allError) handleError(allError);
+
+  const totalPatterns = allPatterns?.length ?? 0;
+
+  // Get high confidence patterns
+  const { data: highConfidenceData, error: highError } = await supabaseAdmin
+    .from("compliance_patterns")
+    .select("*", { count: "exact" })
+    .eq("user_id", userId)
+    .gte("accuracy_rate", 95)
+    .gte("occurrence_count", 50);
+
+  if (highError) handleError(highError);
+
+  const highConfidencePatterns = highConfidenceData?.length ?? 0;
+
+  // Calculate average accuracy
+  const avgAccuracy =
+    totalPatterns > 0
+      ? (allPatterns ?? []).reduce((sum, p) => sum + p.accuracy_rate, 0) /
+        totalPatterns
+      : 0;
+
+  return {
+    totalPatterns,
+    highConfidencePatterns,
+    avgAccuracy: Number(avgAccuracy.toFixed(2)),
+  };
 }

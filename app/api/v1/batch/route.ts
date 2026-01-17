@@ -123,6 +123,8 @@ export async function POST(req: Request) {
         Math.ceil(employees.length / 2)
       ),
       webhook_enabled: !!apiKey.webhook_url,
+      status_url: `/api/v1/batch/${check.id}/status`,
+      poll_interval_seconds: 2,
     };
 
     // Background processing

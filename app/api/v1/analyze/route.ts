@@ -102,7 +102,12 @@ export async function POST(req: Request) {
       getStateLaborLaws(state),
       getStatePenaltyEstimates(state),
     ]);
-    const violations = await analyzeSingleEmployee(employee, laws, penalties);
+    const analysisResult = await analyzeSingleEmployee(
+      employee,
+      apiKey.user_id,
+      laws,
+      penalties
+    );
 
     // 6) Response
     const analysisTimeMs = Date.now() - start;
@@ -111,7 +116,7 @@ export async function POST(req: Request) {
     const response: ApiAnalyzeResponse = {
       success: true,
       employee: { name: employee.name, location: state },
-      violations: violations.map((v: any) => ({
+      violations: analysisResult.violations.map((v: any) => ({
         type: v.violation_type,
         severity: v.severity,
         description: v.description,
@@ -119,7 +124,10 @@ export async function POST(req: Request) {
         penalty_estimate: v.penalty_estimate,
         suggested_fix: v.suggested_fix,
       })),
-      compliance_score: calculateComplianceScore(1, violations.length),
+      compliance_score: calculateComplianceScore(
+        1,
+        analysisResult.violations.length
+      ),
       analysis_time_ms: analysisTimeMs,
     };
 
