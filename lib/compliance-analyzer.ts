@@ -289,9 +289,10 @@ async function analyzeBatchWithAI(
   // Build employee data for prompt using fingerprints as identifiers
   const employeesData = batch.map((employee) => {
     const fingerprint = generateEmployeeFingerprint(employee);
-    const preDetected = preDetectedViolationsMap.get(employee.name) || [];
-    const industryContext = industryContextMap.get(employee.name) || "";
-    const loopholes = loopholesMap.get(employee.name) || [];
+    const employeeName = employee.name || "Unknown";
+    const preDetected = preDetectedViolationsMap.get(employeeName) || [];
+    const industryContext = industryContextMap.get(employeeName) || "";
+    const loopholes = loopholesMap.get(employeeName) || [];
 
     return {
       employee_id: fingerprint, // Use fingerprint as stable identifier
