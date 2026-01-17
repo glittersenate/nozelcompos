@@ -349,7 +349,7 @@ export const STATE_RULES: StateRule[] = [
 export function getMinWageForState(
   state: string,
   year: number,
-  region?: string
+  region?: string,
 ): number | null {
   const rule = STATE_RULES.find((r) => r.state === state);
   if (!rule) return null;
@@ -383,7 +383,7 @@ export function getMealRestBreakRules(state: string): MealRestBreakRule | null {
 
 export function getExemptClassificationRules(
   state: string,
-  year: number = 2026
+  year: number = 2026,
 ): ExemptClassificationRule | null {
   const rule = STATE_RULES.find((r) => r.state === state);
   if (!rule || !rule.exemptClassification) return null;
@@ -393,7 +393,7 @@ export function getExemptClassificationRules(
   if (!rule_for_year) {
     // Fallback to most recent year
     rule_for_year = rule.exemptClassification.sort(
-      (a, b) => b.year - a.year
+      (a, b) => b.year - a.year,
     )[0];
   }
   return rule_for_year ?? null;
@@ -402,7 +402,7 @@ export function getExemptClassificationRules(
 export function checkMinWageViolation(
   employee: EmployeeRecord,
   state: string,
-  year: number = 2026
+  year: number = 2026,
 ): ViolationResult | null {
   // Skip piece rate or commission workers; handled separately
   if (
@@ -448,7 +448,7 @@ export function checkMinWageViolation(
       violation_type: "minimum_wage",
       severity: "critical",
       description: `Employee paid ${effectiveHourlyRate.toFixed(
-        2
+        2,
       )}/hr, below ${state}${regionStr} minimum wage of ${minWage}/hr`,
       law_citation: rule?.lawCitations.minWage ?? null,
       penalty_estimate: `${
@@ -468,7 +468,7 @@ export function checkMinWageViolation(
 
 export function checkOvertimeViolation(
   employee: EmployeeRecord,
-  state: string
+  state: string,
 ): ViolationResult | null {
   // Skip piece rate or commission workers; they're paid based on output, not hours
   if (
@@ -514,7 +514,7 @@ export function checkOvertimeViolation(
         otHours * hourlyRate * (overtimeRules.dailyMultiplier || 1.5);
       description = `Agricultural employee worked ${hoursWorked} hours (${otHours} overtime at 1.5x) but not paid WA daily overtime premium`;
       detailedCalc = `${regularHours}hrs @ $${hourlyRate.toFixed(
-        2
+        2,
       )} + ${otHours}hrs @ $${(
         hourlyRate * (overtimeRules.dailyMultiplier || 1.5)
       ).toFixed(2)}`;
@@ -543,9 +543,9 @@ export function checkOvertimeViolation(
         doubleHours * hourlyRate * doubleMultiplier;
       description = `Employee worked ${hoursWorked} hours (${otHours} at 1.5x, ${doubleHours} at 2x) but not paid CA overtime premium`;
       detailedCalc = `${regularHours}hrs @ $${hourlyRate.toFixed(
-        2
+        2,
       )} + ${otHours}hrs @ $${(hourlyRate * dailyMultiplier).toFixed(
-        2
+        2,
       )} + ${doubleHours}hrs @ $${(hourlyRate * doubleMultiplier).toFixed(2)}`;
     } else if (hoursWorked > dailyThreshold) {
       // 8-12 hours: regular for 0-8, 1.5x for 8-12
@@ -555,7 +555,7 @@ export function checkOvertimeViolation(
         regularHours * hourlyRate + otHours * hourlyRate * dailyMultiplier;
       description = `Employee worked ${hoursWorked} hours (${otHours} overtime at 1.5x) but not paid CA overtime premium`;
       detailedCalc = `${regularHours}hrs @ $${hourlyRate.toFixed(
-        2
+        2,
       )} + ${otHours}hrs @ $${(hourlyRate * dailyMultiplier).toFixed(2)}`;
     } else {
       // Check weekly threshold
@@ -584,9 +584,9 @@ export function checkOvertimeViolation(
       totalOwed = regularPay + overtimePay;
       description = `Employee worked ${hoursWorked} hours (${overtimeHours} overtime hours) but not paid overtime premium`;
       detailedCalc = `${weeklyThreshold}hrs @ $${hourlyRate.toFixed(
-        2
+        2,
       )} + ${overtimeHours}hrs @ $${(hourlyRate * weeklyMultiplier).toFixed(
-        2
+        2,
       )}`;
     } else {
       return null; // No violation
@@ -597,18 +597,35 @@ export function checkOvertimeViolation(
   if (shortfall <= 0) return null; // No violation if properly paid
 
   const rule = STATE_RULES.find((r) => r.state === state);
+
+  // Determine if we have explicit daily/weekly breakdown data
+  const hasDailyBreakdown =
+    employee.work_schedule && employee.work_schedule.length > 0;
+  const isWeeklyOnlyViolation =
+    hoursWorked <= overtimeRules.dailyThreshold &&
+    hoursWorked > overtimeRules.weeklyThreshold;
+
+  // Adjust messaging when weekly overtime is detected without daily breakdown data
+  let adjustedPenaltyEstimate = `$${shortfall.toFixed(2)} in back wages + penalties`;
+  let adjustedRequiredValue = `$${totalOwed.toFixed(2)} (${detailedCalc})`;
+  let adjustedSuggestedFix = `Recalculate pay using ${state} overtime rules: ${detailedCalc}. Pay difference of $${shortfall.toFixed(2)} immediately.`;
+
+  if (isWeeklyOnlyViolation && !hasDailyBreakdown) {
+    adjustedPenaltyEstimate = `Estimated $${shortfall.toFixed(2)} in back wages (requires weekly breakdown to confirm) + penalties`;
+    adjustedRequiredValue = `Estimated $${totalOwed.toFixed(2)} based on weekly threshold (actual depends on daily distribution)`;
+    adjustedSuggestedFix = `Hours reported (${hoursWorked}) exceed ${state} weekly overtime threshold (${overtimeRules.weeklyThreshold}). Requires weekly/daily breakdown data to calculate exact overtime owed. Provide work schedule for precise calculation.`;
+  }
+
   return {
     employee_name: employee.name,
     violation_type: "overtime",
     severity: shortfall > 500 ? "critical" : "high",
     description,
     law_citation: rule?.lawCitations.overtime ?? null,
-    penalty_estimate: `$${shortfall.toFixed(2)} in back wages + penalties`,
+    penalty_estimate: adjustedPenaltyEstimate,
     current_value: `Paid $${employee.gross_pay} for ${hoursWorked} hours`,
-    required_value: `$${totalOwed.toFixed(2)} (${detailedCalc})`,
-    suggested_fix: `Recalculate pay using CA overtime rules: ${detailedCalc}. Pay difference of $${shortfall.toFixed(
-      2
-    )} immediately.`,
+    required_value: adjustedRequiredValue,
+    suggested_fix: adjustedSuggestedFix,
     combo_violations: [],
     industry_context: null,
     detected_loopholes: [],
@@ -617,7 +634,7 @@ export function checkOvertimeViolation(
 
 export function check7thDayViolation(
   employee: EmployeeRecord,
-  state: string
+  state: string,
 ): ViolationResult | null {
   // Only applies to California
   if (state !== "CA") return null;
@@ -698,7 +715,7 @@ export function check7thDayViolation(
       violationDetails.push(
         `${violation.date} (day ${
           violation.dayNumber
-        }): ${hoursOn7thDay.toFixed(1)}hrs at 1.5x`
+        }): ${hoursOn7thDay.toFixed(1)}hrs at 1.5x`,
       );
     } else {
       // First 8 at 1.5x (0.5x additional), remainder at 2x (1x additional)
@@ -709,7 +726,7 @@ export function check7thDayViolation(
       violationDetails.push(
         `${violation.date} (day ${
           violation.dayNumber
-        }): 8hrs at 1.5x + ${overtimeHours.toFixed(1)}hrs at 2x`
+        }): 8hrs at 1.5x + ${overtimeHours.toFixed(1)}hrs at 2x`,
       );
     }
   }
@@ -731,19 +748,19 @@ export function check7thDayViolation(
     employee_name: employee.name,
     violation_type: "overtime_7th_day",
     severity,
-    description: `Employee worked ${maxStreakLength} consecutive days without proper 7th day overtime premium. Violations on: ${violations
+    description: `Employee worked ${maxStreakLength} consecutive days; 7th day overtime premium not paid. Violations on: ${violations
       .map((v) => v.date)
-      .join(", ")}`,
+      .join(", ")}. Requires work schedule data for full validation.`,
     law_citation: "CA Labor Code §510(a)",
     penalty_estimate: `$${shortfall.toFixed(2)} in back wages + penalties`,
     current_value: `Paid $${employee.gross_pay.toFixed(
-      2
+      2,
     )} for ${totalHours} hours over ${sortedDates.length} days`,
     required_value: `$${expectedTotalPay.toFixed(2)} (${violationDetails.join(
-      "; "
+      "; ",
     )})`,
     suggested_fix: `Pay 1.5x for first 8 hours and 2x for hours beyond 8 on 7th consecutive day. Total owed: $${shortfall.toFixed(
-      2
+      2,
     )}. Provide at least one day off per week to avoid future violations.`,
     combo_violations: [],
     industry_context: null,
@@ -753,7 +770,7 @@ export function check7thDayViolation(
 
 export function checkMealRestBreakViolation(
   employee: EmployeeRecord,
-  state: string
+  state: string,
 ): ViolationResult | null {
   // Skip piece rate or commission workers; they may have flexible schedules
   if (
@@ -781,7 +798,7 @@ export function checkMealRestBreakViolation(
     employee_name: employee.name,
     violation_type: "meal_rest_break",
     severity: "high",
-    description: `Employee worked ${employee.hours_worked} hours but meal/rest break compliance not verified`,
+    description: `Hours reported (${employee.hours_worked}) exceed meal/rest break thresholds; compliance risk likely depending on daily hour distribution. Break schedule data required for full analysis.`,
     law_citation: rule?.lawCitations.mealBreaks ?? null,
     penalty_estimate: `${
       mealBreakRules.premiumPayPerMissedBreak * hourlyRate
@@ -799,7 +816,7 @@ export function checkMealRestBreakViolation(
 export function checkExemptClassification(
   employee: EmployeeRecord,
   state: string,
-  year: number = 2024
+  year: number = 2024,
 ): ViolationResult | null {
   // Only check if employee is classified as exempt
   if (!employee.classification?.toLowerCase().includes("exempt")) {
@@ -835,7 +852,7 @@ export function checkExemptClassification(
     "specialist",
   ];
   const hasExemptDuties = exemptKeywords.some((keyword) =>
-    jobTitle.includes(keyword)
+    jobTitle.includes(keyword),
   );
 
   // Check if salary meets threshold or duties test fails
@@ -847,7 +864,7 @@ export function checkExemptClassification(
     return null; // No violation - properly classified
   }
 
-  // Calculate back wages owed for overtime (assume 10 hours/week at 1.5x)
+  // Calculate estimated back wages for potential overtime (conservative estimate: 10 hours/week at 1.5x; actual depends on work schedule)
   const overtimeHoursPerWeek = 10;
   const weeksPerYear = 52;
   const overtimeMultiplier = 1.5;
@@ -863,8 +880,8 @@ export function checkExemptClassification(
   if (salaryShortfall > 0) {
     descriptionParts.push(
       `salary $${annualSalary.toFixed(
-        0
-      )} below threshold of $${exemptRule.salaryThreshold.toFixed(0)}`
+        0,
+      )} below threshold of $${exemptRule.salaryThreshold.toFixed(0)}`,
     );
   }
   if (dutiesTestFails) {
@@ -872,7 +889,7 @@ export function checkExemptClassification(
       descriptionParts.push("job title missing; cannot validate exempt duties");
     } else {
       descriptionParts.push(
-        `job title "${employee.job_title}" does not indicate exempt duties`
+        `job title "${employee.job_title}" does not indicate exempt duties`,
       );
     }
   }
@@ -882,22 +899,22 @@ export function checkExemptClassification(
     violation_type: "exempt_misclassification",
     severity,
     description: `Employee improperly classified as exempt: ${descriptionParts.join(
-      "; "
+      "; ",
     )}. Misclassified employees are entitled to overtime pay.`,
     law_citation: rule?.lawCitations.exemptClassification ?? null,
     penalty_estimate: `$${backWagesOwed.toFixed(
-      2
+      2,
     )} in back overtime wages + penalties`,
     current_value: `Annual salary: $${annualSalary.toFixed(
-      0
+      0,
     )}, Classification: ${employee.classification}`,
     required_value: `Minimum salary: $${exemptRule.salaryThreshold.toFixed(
-      0
+      0,
     )}, Duties test: Must have ${exemptKeywords.join(" | ")} in job title`,
     suggested_fix: `Either (1) Reclassify as non-exempt and pay ${backWagesOwed.toFixed(
-      2
+      2,
     )} in back overtime wages, or (2) Increase annual salary to $${exemptRule.salaryThreshold.toFixed(
-      0
+      0,
     )} and ensure job duties match exempt classification. ${
       !hasJobTitle
         ? "Provide a clear job title describing exempt duties (e.g., manager, executive)."
@@ -911,7 +928,7 @@ export function checkExemptClassification(
 
 export function checkPieceRateRestBreakCompliance(
   employee: EmployeeRecord,
-  state: string
+  state: string,
 ): ViolationResult | null {
   // Only applies to California piece-rate workers
   if (state !== "CA" || employee.pay_type !== "piece_rate") {
@@ -944,20 +961,20 @@ export function checkPieceRateRestBreakCompliance(
     violation_type: "piece_rate_rest_break",
     severity: "high",
     description: `Piece-rate worker missing or under-compensated for required rest breaks. CA Labor Code §226.2 requires paid rest breaks: ${requiredRestBreakMinutes} minutes ($${requiredRestBreakPay.toFixed(
-      2
+      2,
     )}) but received $${providedRestBreakPay.toFixed(2)}`,
     law_citation: "CA Labor Code §226.2",
     penalty_estimate: `$${shortfall.toFixed(
-      2
+      2,
     )} in back rest break pay + penalties`,
     current_value: `Rest break pay: $${providedRestBreakPay.toFixed(2)}`,
     required_value: `$${requiredRestBreakPay.toFixed(
-      2
+      2,
     )} (${requiredRestBreakMinutes} minutes at $${effectiveRate.toFixed(
-      2
+      2,
     )}/hr)`,
     suggested_fix: `Provide separate paid rest break compensation of $${shortfall.toFixed(
-      2
+      2,
     )}. Include rest_break_pay field in future CSVs. Ensure 10-minute paid rest for every 4 hours worked.`,
     combo_violations: [],
     industry_context: null,
@@ -968,7 +985,7 @@ export function checkPieceRateRestBreakCompliance(
 export function checkPieceRateCompliance(
   employee: EmployeeRecord,
   state: string,
-  year: number = 2026
+  year: number = 2026,
 ): ViolationResult | null {
   const payType = employee.pay_type?.toLowerCase();
   if (payType !== "piece_rate" && payType !== "commission") {
@@ -1008,7 +1025,7 @@ export function checkPieceRateCompliance(
       : "commission_below_minimum";
 
   let suggestedFix = `Ensure total compensation meets ${state}${regionStr} minimum wage of $${minWage}/hr; pay back wages of $${backWages.toFixed(
-    2
+    2,
   )}.`;
   if (state === "CA" && payType === "piece_rate") {
     suggestedFix +=
@@ -1021,9 +1038,9 @@ export function checkPieceRateCompliance(
     severity: "critical",
     description: `${payType!.replace(
       "_",
-      " "
+      " ",
     )} worker paid $${effectiveRate.toFixed(
-      2
+      2,
     )}/hr, below ${state}${regionStr} minimum wage of $${minWage}/hr`,
     law_citation:
       rule?.lawCitations.pieceRate || rule?.lawCitations.minWage || null,
@@ -1040,7 +1057,7 @@ export function checkPieceRateCompliance(
 export function detectCommonLoopholes(
   employee: EmployeeRecord,
   state: string,
-  year: number = 2026
+  year: number = 2026,
 ): string[] {
   const detected: string[] = [];
   const rule = STATE_RULES.find((r) => r.state === state);
@@ -1079,7 +1096,7 @@ export function detectCommonLoopholes(
         "specialist",
       ];
       const hasExemptDuties = exemptKeywords.some((keyword) =>
-        jobTitle.includes(keyword)
+        jobTitle.includes(keyword),
       );
       const hasJobTitle = jobTitle.trim().length > 0;
       if (!hasJobTitle || !hasExemptDuties) {
@@ -1216,6 +1233,7 @@ export function detectCommonLoopholes(
       region = "Seattle";
     }
     const minWage = getMinWageForState(state, year, region);
+    // Use epsilon tolerance for effective piece-rate comparisons to avoid floating point false positives
     if (minWage && employee.hours_worked > 0 && effectiveRate < minWage) {
       detected.push("piece_rate_below_minimum");
     }

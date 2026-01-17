@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 
 export function getSeverityColor(
-  severity: ViolationSeverity
+  severity: ViolationSeverity,
 ): "destructive" | "secondary" | "outline" | "default" {
   switch (severity) {
     case "critical":
@@ -70,4 +70,13 @@ export function getSeverityBgColor(severity: ViolationSeverity): string {
     default:
       return "bg-gray-900/30";
   }
+}
+
+export function hasWageRateViolations(violations: any[]): boolean {
+  return violations.some(
+    (v) =>
+      v.violation_type === "minimum_wage" ||
+      v.violation_type === "piece_rate_minimum_wage" ||
+      v.violation_type === "commission_below_minimum",
+  );
 }

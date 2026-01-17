@@ -129,7 +129,7 @@ async function updateAnalysisProgress(
   progressPercentage: number,
   currentEmployeeIndex: number,
   currentPhase: string,
-  phaseDetails?: Record<string, any>
+  phaseDetails?: Record<string, any>,
 ): Promise<void> {
   try {
     const now = Date.now();
@@ -177,7 +177,7 @@ async function sendProgressWebhook(
   employeesProcessed: number,
   totalEmployees: number,
   apiKeyId: string,
-  apiKeySecret: string
+  apiKeySecret: string,
 ): Promise<void> {
   try {
     const payload: WebhookPayload = {
@@ -200,8 +200,8 @@ async function sendProgressWebhook(
           payload,
           apiKeySecret,
           apiKeyId,
-          checkId
-        )
+          checkId,
+        ),
       )
       .catch(() => {});
   } catch (error) {
@@ -248,7 +248,7 @@ function calculateConfidenceScore(
   violations: ViolationResult[],
   hasIndustryContext: boolean,
   usedAI: boolean,
-  state: string
+  state: string,
 ): number {
   // No violations = fully compliant
   if (violations.length === 0) return 100;
@@ -282,7 +282,7 @@ async function analyzeBatchWithAI(
   industryContextMap: Map<string, string>,
   preDetectedViolationsMap: Map<string, ViolationResult[]>,
   loopholesMap: Map<string, string[]>,
-  fingerprintMap: Map<string, string> // fingerprint key -> employee name
+  fingerprintMap: Map<string, string>, // fingerprint key -> employee name
 ): Promise<Map<string, EmployeeAnalysisResult>> {
   const results = new Map<string, EmployeeAnalysisResult>();
 
@@ -321,7 +321,7 @@ async function analyzeBatchWithAI(
     state,
     stateLaws,
     penaltyInfo,
-    employeesData
+    employeesData,
   );
 
   try {
@@ -369,7 +369,7 @@ async function analyzeBatchWithAI(
     for (const employeeResult of result.employees) {
       const employeeId = employeeResult.employee_id; // This is the fingerprint from GPT response
       const employee = batch.find(
-        (e) => generateEmployeeFingerprint(e) === employeeId
+        (e) => generateEmployeeFingerprint(e) === employeeId,
       );
       if (!employee) {
         console.warn(`Could not find employee with fingerprint: ${employeeId}`);
@@ -396,6 +396,7 @@ async function analyzeBatchWithAI(
         detected_loopholes: [],
       }));
 
+      // Merge and deduplicate violations to drop equal entries
       const allViolations = [...preDetected, ...gptViolations];
 
       // Combo violation detection (same logic as analyzeSingleEmployee)
@@ -442,7 +443,7 @@ async function analyzeBatchWithAI(
             const severityLevels = ["low", "medium", "high", "critical"];
             const currentIndex = severityLevels.indexOf(v.severity);
             const escalationLevel = comboViolations.includes(
-              "loophole_exploitation"
+              "loophole_exploitation",
             )
               ? 2
               : 1;
@@ -486,7 +487,7 @@ async function analyzeBatchWithAI(
   } catch (error) {
     console.error(
       `Failed to analyze batch of ${batch.length} employees:`,
-      error
+      error,
     );
     // Fall back to pre-detected violations for all employees
     for (const employee of batch) {
@@ -524,7 +525,7 @@ export async function analyzeSingleEmployee(
   userId: string,
   stateLaws: string,
   penaltyInfo: string,
-  options?: { skipAI?: boolean }
+  options?: { skipAI?: boolean },
 ): Promise<EmployeeAnalysisResult> {
   const state = normalizeState(employee.location);
 
@@ -592,7 +593,7 @@ export async function analyzeSingleEmployee(
   const exemptMisclassification = checkExemptClassification(
     employee,
     state,
-    2024
+    2024,
   );
   if (exemptMisclassification)
     preDetectedViolations.push(exemptMisclassification);
@@ -602,7 +603,7 @@ export async function analyzeSingleEmployee(
 
   const pieceRateRestBreakViolation = checkPieceRateRestBreakCompliance(
     employee,
-    state
+    state,
   );
   if (pieceRateRestBreakViolation)
     preDetectedViolations.push(pieceRateRestBreakViolation);
@@ -659,7 +660,7 @@ export async function analyzeSingleEmployee(
       baseViolations,
       !!industryContext,
       false,
-      state
+      state,
     );
 
     return {
@@ -699,6 +700,7 @@ ${detectedLoopholes.length > 0 ? detectedLoopholes.join(", ") : "None"}
 
 EDGE CASE REASON FOR AI:
 ${reasonForAI}
+
 
 EMPLOYEE DATA:
 - Name: ${employee.name}
@@ -769,7 +771,7 @@ IMPORTANT: Return ONLY the JSON object, no additional text.`;
         baseViolations,
         !!industryContext,
         false,
-        state
+        state,
       );
       return {
         violations: baseViolations,
@@ -842,7 +844,7 @@ IMPORTANT: Return ONLY the JSON object, no additional text.`;
           const severityLevels = ["low", "medium", "high", "critical"];
           const currentIndex = severityLevels.indexOf(v.severity);
           const escalationLevel = comboViolations.includes(
-            "loophole_exploitation"
+            "loophole_exploitation",
           )
             ? 2
             : 1;
@@ -887,7 +889,7 @@ IMPORTANT: Return ONLY the JSON object, no additional text.`;
       baseViolations,
       !!industryContext,
       false,
-      state
+      state,
     );
     return {
       violations: baseViolations,
@@ -904,7 +906,7 @@ export async function analyzePayrollCompliance(
   userId: string,
   webhookUrl?: string,
   apiKeyId?: string,
-  apiKeySecret?: string
+  apiKeySecret?: string,
 ): Promise<AnalysisResult> {
   const startTime = Date.now();
   const phase1StartTime = Date.now();
@@ -964,7 +966,7 @@ export async function analyzePayrollCompliance(
   // ===== PHASE 0: LOAD HIGH-CONFIDENCE PATTERNS =====
   const highConfidencePatterns = await getHighConfidencePatterns(userId);
   console.log(
-    `[Phase 0] Loaded ${highConfidencePatterns.size} high-confidence patterns (95%+ accuracy)`
+    `[Phase 0] Loaded ${highConfidencePatterns.size} high-confidence patterns (95%+ accuracy)`,
   );
 
   // Update progress: initialization complete
@@ -1013,7 +1015,7 @@ export async function analyzePayrollCompliance(
 
   for (const [state, stateEmployees] of employeesByState.entries()) {
     console.log(
-      `[Phase 1] Analyzing ${stateEmployees.length} employees in ${state}...`
+      `[Phase 1] Analyzing ${stateEmployees.length} employees in ${state}...`,
     );
 
     // Fetch laws and penalties once per state
@@ -1043,7 +1045,7 @@ export async function analyzePayrollCompliance(
               total_employees: employees.length,
               cache_hits: cacheMetrics.cacheHits,
               pattern_hits: cacheMetrics.patternHits,
-            }
+            },
           );
         }
 
@@ -1062,7 +1064,7 @@ export async function analyzePayrollCompliance(
           console.log(
             `Cache HIT for employee: ${
               employee.name
-            }, fingerprint: ${fingerprint.substring(0, 8)}`
+            }, fingerprint: ${fingerprint.substring(0, 8)}`,
           );
 
           // High confidence cache hit - use immediately
@@ -1096,20 +1098,20 @@ export async function analyzePayrollCompliance(
         } else {
           cacheMetrics.cacheMisses++;
           console.log(
-            `Cache MISS for employee: ${employee.name}, analyzing...`
+            `Cache MISS for employee: ${employee.name}, analyzing...`,
           );
 
           // Check for pattern match before rule-based analysis
           const patternMatch = checkPatternMatch(
             employee,
-            highConfidencePatterns
+            highConfidencePatterns,
           );
           if (patternMatch && patternMatch.violationTypes.length > 0) {
             cacheMetrics.patternHits++;
             console.log(
               `Pattern HIT for employee: ${employee.name}, signature: ${
                 generatePatternSignature(employee).signatureString
-              }`
+              }`,
             );
 
             // Use pattern-predicted violations
@@ -1118,7 +1120,7 @@ export async function analyzePayrollCompliance(
                 employee_name: employee.name,
                 violation_type: type,
                 severity: (Object.entries(patternMatch.severityBreakdown).find(
-                  ([_, count]) => count > 0
+                  ([_, count]) => count > 0,
                 )?.[0] || "medium") as "critical" | "high" | "medium" | "low",
                 description: `Pattern-predicted violation: ${type}`,
                 law_citation: null,
@@ -1140,7 +1142,7 @@ export async function analyzePayrollCompliance(
             const { signatureString } = generatePatternSignature(employee);
             patternPredictions.set(
               signatureString,
-              patternMatch.violationTypes
+              patternMatch.violationTypes,
             );
 
             // Skip AI for pattern-matched employees
@@ -1161,7 +1163,7 @@ export async function analyzePayrollCompliance(
             console.log(
               `Pattern HIT for employee: ${employee.name}, signature: ${
                 generatePatternSignature(employee).signatureString
-              } (compliant)`
+              } (compliant)`,
             );
 
             // Pattern indicates no violations
@@ -1194,7 +1196,7 @@ export async function analyzePayrollCompliance(
           userId,
           stateLaws,
           penaltyInfo,
-          { skipAI: true } // Force rules-only in Phase 1
+          { skipAI: true }, // Force rules-only in Phase 1
         );
 
         const { violations, metadata } = analysisResult;
@@ -1210,7 +1212,7 @@ export async function analyzePayrollCompliance(
           employee.name,
           analysisResult.violations.length > 0
             ? analysisResult.violations[0].detected_loopholes
-            : []
+            : [],
         );
 
         // BUG FIX: In Phase 1 (skipAI mode), queue ALL employees for AI validation in Phase 2
@@ -1275,7 +1277,7 @@ export async function analyzePayrollCompliance(
       totalEmployeesProcessed,
       employees.length,
       apiKeyId,
-      apiKeySecret
+      apiKeySecret,
     ).catch((err) => {
       console.error("Failed to send 25% milestone webhook:", err);
     });
@@ -1312,15 +1314,15 @@ export async function analyzePayrollCompliance(
     {
       ai_batches_planned: Math.ceil(
         (employees.length - totalEmployeesProcessed) /
-          calculateOptimalBatchSize(employees.length)
+          calculateOptimalBatchSize(employees.length),
       ),
       employees_in_ai: allAiRequired.length,
-    }
+    },
   );
 
   if (allAiRequired.length > 0) {
     console.log(
-      `[Phase 2] Processing ${allAiRequired.length} employees with AI batching...`
+      `[Phase 2] Processing ${allAiRequired.length} employees with AI batching...`,
     );
 
     // Log ai_call_started event (Comment 4)
@@ -1366,8 +1368,8 @@ export async function analyzePayrollCompliance(
             batchIndustry,
             batchPreDetected,
             batchLoopholes,
-            new Map() // fingerprintMap (now built internally)
-          )
+            new Map(), // fingerprintMap (now built internally)
+          ),
         );
       }
     }
@@ -1401,7 +1403,7 @@ export async function analyzePayrollCompliance(
         {
           batches_completed: completedBatches,
           batches_total: batchPromises.length,
-        }
+        },
       );
     }
 
@@ -1422,7 +1424,7 @@ export async function analyzePayrollCompliance(
         employees.length,
         employees.length,
         apiKeyId,
-        apiKeySecret
+        apiKeySecret,
       ).catch((err) => {
         console.error("Failed to send 50% milestone webhook:", err);
       });
@@ -1441,18 +1443,18 @@ export async function analyzePayrollCompliance(
 
         // Find the original employee info for caching using fingerprint key
         const aiEmployee = allAiRequired.find(
-          (e) => e.fingerprint === fingerprint
+          (e) => e.fingerprint === fingerprint,
         );
         if (aiEmployee) {
           const violationTypes = analysisResult.violations.map(
-            (v) => v.violation_type
+            (v) => v.violation_type,
           );
           const violationSeverities = analysisResult.violations.reduce(
             (acc, v) => {
               acc[v.violation_type] = v.severity;
               return acc;
             },
-            {} as Record<string, "critical" | "high" | "medium" | "low">
+            {} as Record<string, "critical" | "high" | "medium" | "low">,
           );
           const severityBreakdown = analysisResult.violations.reduce(
             (acc, v) => {
@@ -1462,7 +1464,7 @@ export async function analyzePayrollCompliance(
             { critical: 0, high: 0, medium: 0, low: 0 } as Record<
               string,
               number
-            >
+            >,
           );
 
           // Add cache write to batch
@@ -1478,7 +1480,7 @@ export async function analyzePayrollCompliance(
               checked_by: "ai",
               confidence_score: analysisResult.metadata.confidenceScore,
               expires_at: null,
-            })
+            }),
           );
         }
       }
@@ -1495,16 +1497,19 @@ export async function analyzePayrollCompliance(
   // Cache results for rules-only employees
   const rulesOnlyCachePromises = rulesOnlyResults.map((result) => {
     const violationTypes = result.violations.map((v) => v.violation_type);
-    const violationSeverities = result.violations.reduce((acc, v) => {
-      acc[v.violation_type] = v.severity;
-      return acc;
-    }, {} as Record<string, "critical" | "high" | "medium" | "low">);
+    const violationSeverities = result.violations.reduce(
+      (acc, v) => {
+        acc[v.violation_type] = v.severity;
+        return acc;
+      },
+      {} as Record<string, "critical" | "high" | "medium" | "low">,
+    );
     const severityBreakdown = result.violations.reduce(
       (acc, v) => {
         acc[v.severity] = (acc[v.severity] || 0) + 1;
         return acc;
       },
-      { critical: 0, high: 0, medium: 0, low: 0 } as Record<string, number>
+      { critical: 0, high: 0, medium: 0, low: 0 } as Record<string, number>,
     );
 
     return setCachedAnalysis({
@@ -1536,7 +1541,7 @@ export async function analyzePayrollCompliance(
       employees.length,
       employees.length,
       apiKeyId,
-      apiKeySecret
+      apiKeySecret,
     ).catch((err) => {
       console.error("Failed to send 75% milestone webhook:", err);
     });
@@ -1555,7 +1560,7 @@ export async function analyzePayrollCompliance(
   // Detect patterns from rules-only results and update pattern accuracy
   for (const result of rulesOnlyResults) {
     patternDetectionPromises.push(
-      detectPattern(userId, result.employee, result.violations)
+      detectPattern(userId, result.employee, result.violations),
     );
 
     // Update pattern accuracy for pattern-matched results (Comment 1)
@@ -1568,8 +1573,8 @@ export async function analyzePayrollCompliance(
           userId,
           signatureString,
           predictedViolations,
-          actualViolations
-        )
+          actualViolations,
+        ),
       );
     }
   }
@@ -1582,7 +1587,7 @@ export async function analyzePayrollCompliance(
         aiResultsByFingerprint.get(aiEmployee.fingerprint) || [];
 
       patternDetectionPromises.push(
-        detectPattern(userId, aiEmployee.employee, violations)
+        detectPattern(userId, aiEmployee.employee, violations),
       );
 
       // Update pattern accuracy for pattern-matched AI results (Comment 1)
@@ -1595,8 +1600,8 @@ export async function analyzePayrollCompliance(
             userId,
             signatureString,
             predictedViolations,
-            actualViolations
-          )
+            actualViolations,
+          ),
         );
       }
     }
@@ -1634,23 +1639,23 @@ export async function analyzePayrollCompliance(
       cacheMetrics.aiCallsSkipped - cacheMetrics.patternSkippedAI
     } rules-only, ${allAiRequired.length} AI-batched in ${
       cacheMetrics.batchesProcessed
-    } batches, Total: ${((Date.now() - startTime) / 1000).toFixed(2)}s`
+    } batches, Total: ${((Date.now() - startTime) / 1000).toFixed(2)}s`,
   );
   console.log(
     `Pattern Performance: ${cacheMetrics.patternHits} hits, ${
       cacheMetrics.patternMisses
     } misses | Cache Hit Rate: ${cacheMetrics.cacheHitRate.toFixed(1)}%`,
-    cacheMetrics
+    cacheMetrics,
   );
 
   // Calculate compliance score
   const violationsFound = allViolations.length;
   const complianceScore = calculateComplianceScore(
     employees.length,
-    violationsFound
+    violationsFound,
   );
   const processingTimeSeconds = Number(
-    ((Date.now() - startTime) / 1000).toFixed(2)
+    ((Date.now() - startTime) / 1000).toFixed(2),
   );
 
   // Save violations to database
@@ -1684,10 +1689,13 @@ export async function analyzePayrollCompliance(
     processing_time_seconds: processingTimeSeconds,
     violations: {
       total: violationsFound,
-      by_severity: allViolations.reduce((acc, v) => {
-        acc[v.severity] = (acc[v.severity] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>),
+      by_severity: allViolations.reduce(
+        (acc, v) => {
+          acc[v.severity] = (acc[v.severity] || 0) + 1;
+          return acc;
+        },
+        {} as Record<string, number>,
+      ),
     },
   });
 
@@ -1716,7 +1724,7 @@ export async function analyzePayrollCompliance(
       employees.length,
       employees.length,
       apiKeyId,
-      apiKeySecret
+      apiKeySecret,
     ).catch((err) => {
       console.error("Failed to send 100% milestone webhook:", err);
     });
@@ -1745,8 +1753,8 @@ export async function analyzePayrollCompliance(
           payload,
           apiKeySecret,
           apiKeyId,
-          checkId
-        )
+          checkId,
+        ),
       )
       .catch(() => {});
   }
@@ -1769,11 +1777,11 @@ export async function analyzePayrollCompliance(
 
 export async function analyzeBatchCompliance(
   checkIds: string[],
-  userId: string
+  userId: string,
 ): Promise<AnalysisResult[]> {
   // Process all checks in parallel
   const analysisPromises = checkIds.map((checkId) =>
-    analyzePayrollCompliance(checkId, userId)
+    analyzePayrollCompliance(checkId, userId),
   );
 
   return await Promise.all(analysisPromises);

@@ -36,7 +36,7 @@ export function buildBatchCompliancePrompt(
     }>;
     industryContext: string;
     loopholes: string[];
-  }>
+  }>,
 ): string {
   const employeesSection = employeesData
     .map((emp) => {
@@ -49,7 +49,7 @@ export function buildBatchCompliancePrompt(
                 description: v.description,
               })),
               null,
-              2
+              2,
             )
           : "None";
 
@@ -84,6 +84,7 @@ ${penaltyInfo}
 
 EMPLOYEES TO ANALYZE:
 ${employeesSection}
+
 
 TASK:
 For EACH employee above:
@@ -130,7 +131,7 @@ export function buildDataCorrectionPrompt(
     invalidHoursRows: number[];
     partialRows: number[];
     anomalies: string[];
-  }
+  },
 ): string {
   return `You are a payroll data correction assistant. Fix the following employee records based on detected data quality issues.
 

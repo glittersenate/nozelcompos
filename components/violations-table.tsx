@@ -15,7 +15,9 @@ import {
   getSeverityIcon,
   getSeverityLabel,
   getSeverityTextColor,
+  hasWageRateViolations,
 } from "@/lib/severity-utils";
+import { Info } from "lucide-react";
 
 interface ViolationsTableProps {
   violations: Violation[];
@@ -62,7 +64,7 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
                     <div className="flex items-center gap-2">
                       <SeverityIcon
                         className={`h-4 w-4 ${getSeverityTextColor(
-                          violation.severity
+                          violation.severity,
                         )}`}
                       />
                       <Badge variant={getSeverityColor(violation.severity)}>
@@ -98,6 +100,14 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
           </TableBody>
         </Table>
       </div>
+      {hasWageRateViolations(violations) && (
+        <div className="mt-4 flex gap-2 rounded-md border border-border bg-muted/50 p-3">
+          <Info className="h-4 w-4 flex-shrink-0 text-muted-foreground mt-0.5" />
+          <p className="text-xs text-muted-foreground italic">
+            Rates based on latest publicly available ordinances. Verify locally.
+          </p>
+        </div>
+      )}
     </TooltipProvider>
   );
 }
