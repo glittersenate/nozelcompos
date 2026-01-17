@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     if (!trialStatus.canPerformCheck) {
       return NextResponse.json(
         { error: "Trial expired. Please upgrade to continue." },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     if (files.length > MAX_BATCH_FILES) {
       return NextResponse.json(
         { error: `Maximum ${MAX_BATCH_FILES} files allowed per batch` },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -54,13 +54,13 @@ export async function POST(req: Request) {
       if (file.size > MAX_FILE_SIZE) {
         return NextResponse.json(
           { error: `File ${file.name} exceeds 10MB limit` },
-          { status: 400 }
+          { status: 400 },
         );
       }
       if (!file.name.toLowerCase().endsWith(".csv")) {
         return NextResponse.json(
           { error: `File ${file.name} is not a CSV file` },
-          { status: 400 }
+          { status: 400 },
         );
       }
     }
@@ -99,7 +99,13 @@ export async function POST(req: Request) {
             file_name: file.name,
             raw_csv_content: fileContent,
             parsed_data: result.data,
-            data_issues: result.dataIssues || {},
+            data_issues: result.dataIssues || {
+              negativePayRows: [],
+              missingNameRows: [],
+              invalidHoursRows: [],
+              partialRows: [],
+              anomalies: [],
+            },
             suggested_mappings: result.suggestedMappings || {},
             warnings: result.warnings || [],
             status: "pending",
@@ -188,7 +194,7 @@ export async function POST(req: Request) {
     console.error("Batch upload error:", error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Batch upload failed" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

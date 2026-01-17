@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     if (!trialStatus.canPerformCheck) {
       return NextResponse.json(
         { error: "Trial expired. Please upgrade to continue." },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
         { error: "File size exceeds 10MB limit" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
     if (!file.name.toLowerCase().endsWith(".csv")) {
       return NextResponse.json(
         { error: "Only CSV files are accepted" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -84,7 +84,13 @@ export async function POST(req: Request) {
         file_name: file.name,
         raw_csv_content: fileContent,
         parsed_data: result.data,
-        data_issues: result.dataIssues || {},
+        data_issues: result.dataIssues || {
+          negativePayRows: [],
+          missingNameRows: [],
+          invalidHoursRows: [],
+          partialRows: [],
+          anomalies: [],
+        },
         suggested_mappings: result.suggestedMappings || {},
         warnings: result.warnings || [],
         status: "pending",
@@ -101,7 +107,7 @@ export async function POST(req: Request) {
           dataIssues: result.dataIssues,
           suggestedMappings: result.suggestedMappings,
         },
-        { status: 200 }
+        { status: 200 },
       );
     }
 
@@ -109,7 +115,7 @@ export async function POST(req: Request) {
     if (!result.success) {
       return NextResponse.json(
         { error: result.errors.join(". ") },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -118,7 +124,7 @@ export async function POST(req: Request) {
     if (employeeRecords.length === 0) {
       return NextResponse.json(
         { error: "CSV file contains no valid employee records" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -132,7 +138,13 @@ export async function POST(req: Request) {
         file_name: file.name,
         raw_csv_content: fileContent,
         parsed_data: employeeRecords,
-        data_issues: result.dataIssues || {},
+        data_issues: result.dataIssues || {
+          negativePayRows: [],
+          missingNameRows: [],
+          invalidHoursRows: [],
+          partialRows: [],
+          anomalies: [],
+        },
         suggested_mappings: result.suggestedMappings || {},
         warnings: result.warnings || [],
         status: "pending",
@@ -150,7 +162,7 @@ export async function POST(req: Request) {
           dataIssues: result.dataIssues,
           suggestedMappings: result.suggestedMappings,
         },
-        { status: 200 }
+        { status: 200 },
       );
     }
     const check = await createComplianceCheck({
@@ -180,7 +192,7 @@ export async function POST(req: Request) {
         checkId: check.id,
         totalEmployees: check.total_employees,
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
     console.error("Upload error:", error);
@@ -191,7 +203,7 @@ export async function POST(req: Request) {
             ? error.message
             : "An unexpected error occurred during upload",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
