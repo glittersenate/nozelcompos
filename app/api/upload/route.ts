@@ -4,6 +4,7 @@ import {
   getUser,
   createComplianceCheck,
   incrementTrialChecks,
+  createTempUpload,
 } from "@/lib/db/queries";
 import { getTrialStatus } from "@/lib/auth-utils";
 import { parseCSVFromString } from "@/lib/csv-parser";
@@ -61,9 +62,50 @@ export async function POST(req: Request) {
     // Read file content as text
     const fileContent = await file.text();
 
-    // Parse CSV from string
-    const result = parseCSVFromString(fileContent);
+    // Parse CSV from string with strict validation for server-side
+    const result = parseCSVFromString(fileContent, true);
 
+    // Check for recovery paths: suggestions or data issues
+    const hasSuggestions =
+      Object.keys(result.suggestedMappings ?? {}).length > 0;
+    const hasDataIssues =
+      (result.dataIssues?.negativePayRows?.length ?? 0) > 0 ||
+      (result.dataIssues?.missingNameRows?.length ?? 0) > 0 ||
+      (result.dataIssues?.invalidHoursRows?.length ?? 0) > 0 ||
+      (result.dataIssues?.anomalies?.length ?? 0) > 0;
+
+    // If parse failed, check if we can recover with temp upload
+    if (!result.success && (hasSuggestions || hasDataIssues)) {
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + 60 * 60 * 1000); // 1 hour from now
+
+      const tempUpload = await createTempUpload({
+        user_id: userId,
+        file_name: file.name,
+        raw_csv_content: fileContent,
+        parsed_data: result.data,
+        data_issues: result.dataIssues || {},
+        suggested_mappings: result.suggestedMappings || {},
+        warnings: result.warnings || [],
+        status: "pending",
+        expires_at: expiresAt.toISOString(),
+      });
+
+      return NextResponse.json(
+        {
+          success: false,
+          requiresCorrection: true,
+          previewId: tempUpload.id,
+          message: result.errors.join(". "),
+          parsedData: result.data,
+          dataIssues: result.dataIssues,
+          suggestedMappings: result.suggestedMappings,
+        },
+        { status: 200 }
+      );
+    }
+
+    // Hard error if parse failed with no recovery path
     if (!result.success) {
       return NextResponse.json(
         { error: result.errors.join(". ") },
@@ -80,7 +122,37 @@ export async function POST(req: Request) {
       );
     }
 
-    // Create compliance check record
+    // If parse succeeded but has data issues, create temp upload for correction
+    if (hasDataIssues) {
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + 60 * 60 * 1000); // 1 hour from now
+
+      const tempUpload = await createTempUpload({
+        user_id: userId,
+        file_name: file.name,
+        raw_csv_content: fileContent,
+        parsed_data: employeeRecords,
+        data_issues: result.dataIssues || {},
+        suggested_mappings: result.suggestedMappings || {},
+        warnings: result.warnings || [],
+        status: "pending",
+        expires_at: expiresAt.toISOString(),
+      });
+
+      return NextResponse.json(
+        {
+          success: false,
+          requiresCorrection: true,
+          previewId: tempUpload.id,
+          message:
+            "CSV has data quality issues. Please review and fix them before proceeding.",
+          parsedData: employeeRecords,
+          dataIssues: result.dataIssues,
+          suggestedMappings: result.suggestedMappings,
+        },
+        { status: 200 }
+      );
+    }
     const check = await createComplianceCheck({
       user_id: userId,
       file_name: file.name,

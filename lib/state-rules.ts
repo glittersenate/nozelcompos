@@ -541,7 +541,7 @@ export function checkOvertimeViolation(
         regularHours * hourlyRate +
         otHours * hourlyRate * dailyMultiplier +
         doubleHours * hourlyRate * doubleMultiplier;
-      description = `Employee reported ${hoursWorked} hours. Based on daily thresholds, potential overtime owed (${otHours} at 1.5x, ${doubleHours} at 2x). Verify actual weekly distribution for precise calculation.`;
+      description = `Employee worked ${hoursWorked} hours (${otHours} at 1.5x, ${doubleHours} at 2x) but not paid CA overtime premium`;
       detailedCalc = `${regularHours}hrs @ $${hourlyRate.toFixed(
         2
       )} + ${otHours}hrs @ $${(hourlyRate * dailyMultiplier).toFixed(
@@ -553,7 +553,7 @@ export function checkOvertimeViolation(
       const otHours = hoursWorked - dailyThreshold;
       totalOwed =
         regularHours * hourlyRate + otHours * hourlyRate * dailyMultiplier;
-      description = `Employee reported ${hoursWorked} hours. Based on daily thresholds, potential overtime owed (${otHours} hours at 1.5x). Verify actual weekly distribution for precise calculation.`;
+      description = `Employee worked ${hoursWorked} hours (${otHours} overtime at 1.5x) but not paid CA overtime premium`;
       detailedCalc = `${regularHours}hrs @ $${hourlyRate.toFixed(
         2
       )} + ${otHours}hrs @ $${(hourlyRate * dailyMultiplier).toFixed(2)}`;
@@ -564,7 +564,7 @@ export function checkOvertimeViolation(
         totalOwed =
           overtimeRules.weeklyThreshold * hourlyRate +
           weeklyOT * hourlyRate * overtimeRules.weeklyMultiplier;
-        description = `Employee reported ${hoursWorked} total hours, exceeding typical weekly thresholds of ${overtimeRules.weeklyThreshold} hours per week. Potential overtime owed depending on actual weekly distribution (verify weekly breakdown to confirm).`;
+        description = `Employee reported ${hoursWorked} hours, exceeding typical weekly thresholds of ${overtimeRules.weeklyThreshold} hours. Overtime premium not paid.`;
         detailedCalc = `${
           overtimeRules.weeklyThreshold
         }hrs @ $${hourlyRate.toFixed(2)} + ${weeklyOT}hrs @ $${(
@@ -582,7 +582,7 @@ export function checkOvertimeViolation(
       const overtimePay = overtimeHours * hourlyRate * weeklyMultiplier;
       const regularPay = weeklyThreshold * hourlyRate;
       totalOwed = regularPay + overtimePay;
-      description = `Employee reported ${hoursWorked} total hours. Based on federal thresholds (40 hrs/week), potential overtime owed for ${overtimeHours} hours at ${weeklyMultiplier}x rate. Verify actual weekly distribution to confirm.`;
+      description = `Employee worked ${hoursWorked} hours (${overtimeHours} overtime hours) but not paid overtime premium`;
       detailedCalc = `${weeklyThreshold}hrs @ $${hourlyRate.toFixed(
         2
       )} + ${overtimeHours}hrs @ $${(hourlyRate * weeklyMultiplier).toFixed(

@@ -1,0 +1,719 @@
+"use client";
+
+import Papa from "papaparse";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
+import {
+  type ParsedCSVResult,
+  type EmployeeRecord,
+  applyColumnMappings,
+  normalizeColumnName,
+} from "@/lib/csv-parser";
+import { useToast } from "@/hooks/use-toast";
+
+interface CSVMappingPreviewProps {
+  file: File;
+  parseResult: ParsedCSVResult;
+  onMappingsApplied: (data: File | EmployeeRecord[]) => void;
+  onCancel: () => void;
+}
+
+const CANONICAL_FIELDS = [
+  "name",
+  "location",
+  "hours_worked",
+  "gross_pay",
+  "hourly_rate",
+  "salary",
+  "classification",
+  "industry",
+  "region",
+  "job_title",
+  "pay_type",
+  "rest_break_pay",
+];
+
+const PREVIEW_ROW_LIMIT = 10;
+
+const canonicalFromHeader = (
+  header: string,
+  mapping: Record<string, string>
+): string => {
+  const mapped = mapping[header];
+  if (mapped) return mapped;
+  return normalizeColumnName(header);
+};
+
+export function CSVMappingPreview({
+  file,
+  parseResult,
+  onMappingsApplied,
+  onCancel,
+}: CSVMappingPreviewProps) {
+  const { toast } = useToast();
+  const [mappings, setMappings] = useState<Record<string, string>>(
+    parseResult.suggestedMappings || {}
+  );
+  const [isApplying, setIsApplying] = useState(false);
+  const [previewHeaders, setPreviewHeaders] = useState<string[]>([]);
+  const [previewRows, setPreviewRows] = useState<Record<string, any>[]>([]);
+  const [rowLimit, setRowLimit] = useState(PREVIEW_ROW_LIMIT);
+  const [showAIFix, setShowAIFix] = useState(false);
+  const [correctedData, setCorrectedData] = useState<
+    Record<string, any>[] | null
+  >(null);
+  const [corrections, setCorrections] = useState<any[]>([]);
+  const [isFixing, setIsFixing] = useState(false);
+
+  const hasSuggestedMappings =
+    Object.keys(parseResult.suggestedMappings ?? {}).length > 0;
+  const hasDataIssues = useMemo(() => {
+    const issues = parseResult.dataIssues;
+    return (
+      (issues?.missingNameRows?.length ?? 0) > 0 ||
+      (issues?.negativePayRows?.length ?? 0) > 0 ||
+      (issues?.invalidHoursRows?.length ?? 0) > 0 ||
+      (issues?.anomalies?.length ?? 0) > 0
+    );
+  }, [parseResult.dataIssues]);
+
+  const missingNameSet = useMemo(
+    () => new Set(parseResult.dataIssues?.missingNameRows ?? []),
+    [parseResult.dataIssues?.missingNameRows]
+  );
+  const negativePaySet = useMemo(
+    () => new Set(parseResult.dataIssues?.negativePayRows ?? []),
+    [parseResult.dataIssues?.negativePayRows]
+  );
+  const invalidHoursSet = useMemo(
+    () => new Set(parseResult.dataIssues?.invalidHoursRows ?? []),
+    [parseResult.dataIssues?.invalidHoursRows]
+  );
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadPreview = async () => {
+      try {
+        const text = await file.text();
+        Papa.parse(text, {
+          header: true,
+          skipEmptyLines: true,
+          dynamicTyping: true,
+          preview: PREVIEW_ROW_LIMIT,
+          complete: (results) => {
+            if (!isMounted) return;
+            setPreviewRows(
+              (results.data as Record<string, any>[]).slice(
+                0,
+                PREVIEW_ROW_LIMIT
+              )
+            );
+            setPreviewHeaders(results.meta.fields || []);
+          },
+          error: (err: any) => {
+            if (!isMounted) return;
+            toast({
+              title: "Preview failed",
+              description: err.message,
+              variant: "destructive",
+            });
+          },
+        });
+      } catch (err) {
+        if (!isMounted) return;
+        toast({
+          title: "Preview failed",
+          description:
+            err instanceof Error ? err.message : "Could not read CSV file",
+          variant: "destructive",
+        });
+      }
+    };
+
+    loadPreview();
+    return () => {
+      isMounted = false;
+    };
+  }, [file, toast]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mql = window.matchMedia("(max-width: 640px)");
+    const updateLimit = () => setRowLimit(mql.matches ? 5 : PREVIEW_ROW_LIMIT);
+    updateLimit();
+    mql.addEventListener("change", updateLimit);
+    return () => mql.removeEventListener("change", updateLimit);
+  }, []);
+
+  const issueBadges = useMemo(() => {
+    const badges: { label: string; variant?: "destructive" | "outline" }[] = [];
+    if (hasSuggestedMappings) {
+      badges.push({ label: "⚠️ Column Mapping Needed", variant: "outline" });
+    }
+    const missingCount = parseResult.dataIssues?.missingNameRows?.length ?? 0;
+    if (missingCount > 0) {
+      badges.push({
+        label: `❌ ${missingCount} Missing Names`,
+        variant: "destructive",
+      });
+    }
+    const negPay = parseResult.dataIssues?.negativePayRows?.length ?? 0;
+    if (negPay > 0) {
+      badges.push({
+        label: `⚠️ ${negPay} Negative Pay Values`,
+        variant: "outline",
+      });
+    }
+    const anomalies = parseResult.dataIssues?.anomalies?.length ?? 0;
+    if (anomalies > 0) {
+      badges.push({ label: "⚠️ Data Quality Risks", variant: "outline" });
+    }
+    return badges;
+  }, [hasSuggestedMappings, parseResult.dataIssues]);
+
+  const hasMissingNames =
+    (parseResult.dataIssues?.missingNameRows?.length ?? 0) > 0;
+  const hasNegativePay =
+    (parseResult.dataIssues?.negativePayRows?.length ?? 0) > 0;
+  const hasAnomalies = (parseResult.dataIssues?.anomalies?.length ?? 0) > 0;
+  const shouldShowAIFix = hasMissingNames || hasNegativePay || hasAnomalies;
+
+  const handleAIAutoFix = async () => {
+    setIsFixing(true);
+    try {
+      const response = await fetch("/api/csv/preview-corrections", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          employeeRecords: parseResult.data,
+          dataIssues: parseResult.dataIssues,
+        }),
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        setCorrectedData(result.corrected_data);
+        setCorrections(result.corrections_applied);
+        setShowAIFix(true);
+        toast({
+          title: "AI corrections ready",
+          description: `${result.total_corrections} fixes applied`,
+        });
+      } else {
+        toast({
+          title: "AI fix failed",
+          description: result.error || "Unknown error",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "AI fix failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    } finally {
+      setIsFixing(false);
+    }
+  };
+
+  const handleAutoMap = () => {
+    const count = Object.keys(parseResult.suggestedMappings ?? {}).length;
+    setMappings(parseResult.suggestedMappings ?? {});
+    toast({
+      title: "Auto-mapped columns",
+      description: `${count} column${
+        count === 1 ? "" : "s"
+      } mapped successfully`,
+    });
+  };
+
+  const handleApplyAndContinue = async () => {
+    setIsApplying(true);
+    try {
+      if (showAIFix && correctedData) {
+        // Use corrected data instead of remapped file
+        onMappingsApplied(correctedData as any);
+      } else {
+        // Existing mapping logic
+        const applicableMappings = Object.fromEntries(
+          Object.entries(mappings).filter(
+            ([, target]) => target && target !== ""
+          )
+        );
+        const remappedFile = await applyColumnMappings(
+          file,
+          applicableMappings
+        );
+        toast({
+          title: "Mappings applied",
+          description: "CSV reparsed successfully",
+        });
+        onMappingsApplied(remappedFile);
+      }
+    } catch (error) {
+      toast({
+        title: "Mapping failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  return (
+    <Dialog open={true}>
+      <DialogContent className="max-w-7xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-semibold">
+            Review Data Quality
+          </DialogTitle>
+          <DialogDescription className="text-muted-foreground">
+            {file.name} · {parseResult.data.length} rows detected
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-6">
+          {/* Issue badges */}
+          {issueBadges.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-foreground">
+                  Data Quality Issues
+                </h3>
+                <span className="text-xs text-muted-foreground">
+                  {issueBadges.length} issue{issueBadges.length !== 1 ? "s" : ""} found
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {issueBadges.map((badge) => (
+                  <Badge
+                    key={badge.label}
+                    variant={badge.variant ?? "secondary"}
+                    className="flex items-center gap-1.5 px-3 py-1"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5" />
+                    {badge.label}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Column Mapping Section */}
+          {hasSuggestedMappings && (
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <h3 className="text-sm font-semibold">
+                  Map unrecognized columns
+                </h3>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleAutoMap}
+                    disabled={isApplying}
+                  >
+                    Auto-map & Fix
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={handleApplyAndContinue}
+                    disabled={isApplying}
+                  >
+                    {isApplying ? "Applying..." : "Apply & Continue"}
+                  </Button>
+                </div>
+              </div>
+              <div className="space-y-3 max-h-64 overflow-y-auto">
+                {Object.entries(parseResult.suggestedMappings ?? {}).map(
+                  ([originalCol, suggested]) => (
+                    <div
+                      key={originalCol}
+                      className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-md border border-muted p-3 bg-purple-50/50"
+                    >
+                      <div className="flex items-center gap-2 min-w-[180px]">
+                        <span className="text-sm font-medium truncate">
+                          {originalCol}
+                        </span>
+                        <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm text-muted-foreground truncate">
+                          {suggested}
+                        </span>
+                      </div>
+                      <Select
+                        value={mappings[originalCol] || ""}
+                        onValueChange={(value) => {
+                          setMappings((prev) => ({
+                            ...prev,
+                            [originalCol]: value,
+                          }));
+                        }}
+                      >
+                        <SelectTrigger
+                          className="w-full sm:w-60"
+                          aria-label={`Map ${originalCol} to canonical field`}
+                        >
+                          <SelectValue placeholder="Select target column" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">Skip this column</SelectItem>
+                          {CANONICAL_FIELDS.map((field) => (
+                            <SelectItem key={field} value={field}>
+                              {field}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Data Preview Table */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-600" />
+              <h4 className="text-sm font-semibold">
+                Preview ({Math.min(previewRows.length, rowLimit)} of {previewRows.length} rows)
+              </h4>
+            </div>
+            <div className="rounded-lg border bg-card">
+              <ScrollArea className="w-full">
+                <div className="min-w-full">
+                  <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="w-12 text-xs font-medium text-muted-foreground">
+                        #
+                      </TableHead>
+                      {previewHeaders.map((header) => (
+                        <TableHead
+                          key={header}
+                          className="text-xs align-top font-medium"
+                        >
+                          <div className="flex flex-col gap-1">
+                            <span className="font-semibold text-sm">
+                              {header}
+                            </span>
+                            {mappings[header] && (
+                              <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                <ArrowRight className="h-3 w-3" />{" "}
+                                {mappings[header]}
+                              </span>
+                            )}
+                          </div>
+                        </TableHead>
+                      ))}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {previewRows.slice(0, rowLimit).map((row, idx) => {
+                      const rowNumber = idx + 1;
+                      return (
+                        <TableRow key={idx} className="hover:bg-muted/50">
+                          <TableCell className="text-xs font-mono text-muted-foreground">
+                            {rowNumber}
+                          </TableCell>
+                          {previewHeaders.map((header) => {
+                            const value = (row as Record<string, any>)[header];
+                            const canonical = canonicalFromHeader(
+                              header,
+                              mappings
+                            );
+                            const isMissingName =
+                              canonical === "name" &&
+                              missingNameSet.has(rowNumber);
+                            const isNegativePay =
+                              canonical === "gross_pay" &&
+                              negativePaySet.has(rowNumber);
+                            const hasInvalidHours =
+                              canonical === "hours_worked" &&
+                              invalidHoursSet.has(rowNumber);
+                            const cellClasses = [
+                              isMissingName ? "border border-red-400" : "",
+                              isNegativePay ? "bg-amber-50" : "",
+                              hasInvalidHours ? "border border-amber-300" : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" ");
+                            return (
+                              <TableCell key={header} className={cellClasses}>
+                                <span className="text-sm">{value ?? ""}</span>
+                              </TableCell>
+                            );
+                          })}
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </ScrollArea>
+          </div>
+
+          <Separator />
+
+          {/* AI Auto-Fix Section */}
+          {hasDataIssues && shouldShowAIFix && !showAIFix && (
+            <div className="rounded-lg border bg-card p-4">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="rounded-full bg-primary/10 p-2">
+                    <Sparkles className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="text-sm font-medium">
+                      AI-Powered Correction Available
+                    </h4>
+                    <p className="text-xs text-muted-foreground">
+                      Automatically fix data quality issues using intelligent analysis
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={handleAIAutoFix}
+                  disabled={isFixing}
+                  className="shrink-0"
+                >
+                  {isFixing ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Analyzing...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4 mr-2" />
+                      Fix with AI
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Corrections Display */}
+          {showAIFix && correctedData && correctedData.length > 0 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="rounded-full bg-green-100 dark:bg-green-900/20 p-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-500" />
+                  </div>
+                  <h4 className="text-sm font-semibold">
+                    AI Corrections Applied
+                  </h4>
+                </div>
+                <Badge variant="secondary" className="font-mono">
+                  {corrections.length} fixed
+                </Badge>
+              </div>
+              
+              <div className="rounded-lg border bg-card">
+                <ScrollArea className="w-full">
+                  <div className="min-w-full">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="hover:bg-transparent border-b">
+                          <TableHead className="w-16 font-medium">Row</TableHead>
+                          <TableHead className="font-medium">Field</TableHead>
+                          <TableHead className="font-medium">Original</TableHead>
+                          <TableHead className="font-medium">Corrected</TableHead>
+                          <TableHead className="font-medium">Reason</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {corrections.map((correction, idx) => (
+                          <TableRow key={idx} className="hover:bg-muted/50">
+                            <TableCell className="font-mono text-xs text-muted-foreground">
+                              {correction.employee_index + 1}
+                            </TableCell>
+                            <TableCell className="font-medium text-xs">
+                              {correction.field}
+                            </TableCell>
+                            <TableCell>
+                              <span className="line-through text-xs text-muted-foreground">
+                                {String(correction.before)}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <span className="text-xs font-medium text-green-600 dark:text-green-500">
+                                {String(correction.after)}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
+                              {correction.reason}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </ScrollArea>
+              </div>
+
+              {/* Action buttons after corrections */}
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowAIFix(false);
+                    setCorrectedData(null);
+                    setCorrections([]);
+                  }}
+                  disabled={isApplying}
+                >
+                  Discard Changes
+                </Button>
+                <Button
+                  onClick={handleApplyAndContinue}
+                  disabled={isApplying}
+                >
+                  {isApplying ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    "Apply & Continue"
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Data Issues Detail Section */}
+          {hasDataIssues && (
+            <div className="space-y-2">
+              <h4 className="text-sm font-semibold">Data quality details</h4>
+              <div className="space-y-1 text-sm text-muted-foreground">
+                {(parseResult.dataIssues?.anomalies?.length ?? 0) > 0 && (
+                  <div>
+                    <span className="font-medium text-foreground">
+                      Anomalies:
+                    </span>
+                    <ul className="list-disc list-inside">
+                      {parseResult.dataIssues?.anomalies?.map((item, i) => (
+                        <li key={i}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {(parseResult.dataIssues?.missingNameRows?.length ?? 0) > 0 && (
+                  <div>
+                    <span className="font-medium text-foreground">
+                      Missing names:
+                    </span>
+                    <span className="ml-1">
+                      {parseResult.dataIssues?.missingNameRows?.join(", ")}
+                    </span>
+                  </div>
+                )}
+                {(parseResult.dataIssues?.negativePayRows?.length ?? 0) > 0 && (
+                  <div>
+                    <span className="font-medium text-foreground">
+                      Negative pay rows:
+                    </span>
+                    <span className="ml-1">
+                      {parseResult.dataIssues?.negativePayRows?.join(", ")}
+                    </span>
+                  </div>
+                )}
+                {(parseResult.dataIssues?.invalidHoursRows?.length ?? 0) >
+                  0 && (
+                  <div>
+                    <span className="font-medium text-foreground">
+                      Invalid hours:
+                    </span>
+                    <span className="ml-1">
+                      {parseResult.dataIssues?.invalidHoursRows?.join(", ")}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Success info for partial data */}
+          {parseResult.data.length > 0 && !showAIFix && (
+            <div className="rounded-lg border border-green-200 bg-green-50 dark:bg-green-900/20 p-4">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-500" />
+                <span className="text-sm text-green-800 dark:text-green-200">
+                  Successfully parsed {parseResult.data.length} employee record
+                  {parseResult.data.length !== 1 ? "s" : ""}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer - only show if not in AI correction mode */}
+        {!showAIFix && (
+          <DialogFooter className="flex flex-col sm:flex-row sm:justify-end gap-2 border-t pt-4">
+            <Button variant="ghost" onClick={onCancel} disabled={isApplying}>
+              Cancel
+            </Button>
+            {hasSuggestedMappings && (
+              <Button
+                variant="outline"
+                onClick={handleAutoMap}
+                disabled={isApplying}
+              >
+                Auto-map Columns
+              </Button>
+            )}
+            <Button onClick={handleApplyAndContinue} disabled={isApplying}>
+              {isApplying ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                "Continue"
+              )}
+            </Button>
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

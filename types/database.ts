@@ -1,5 +1,32 @@
 export type SubscriptionStatus = "trial" | "active" | "expired";
 export type ViolationSeverity = "critical" | "high" | "medium" | "low";
+export type TempUploadStatus = "pending" | "corrected" | "uploaded" | "expired";
+
+export interface TempUpload {
+  id: string;
+  user_id: string;
+  file_name: string;
+  raw_csv_content: string;
+  parsed_data: Record<string, any>[]; // EmployeeRecord[]
+  data_issues: {
+    negativePayRows: number[];
+    missingNameRows: number[];
+    invalidHoursRows: number[];
+    partialRows: number[];
+    anomalies: string[];
+  };
+  suggested_mappings: Record<string, string>;
+  warnings: string[];
+  status: TempUploadStatus;
+  expires_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type TempUploadInsert = Omit<
+  TempUpload,
+  "id" | "created_at" | "updated_at"
+>;
 
 export interface User {
   id: string;

@@ -87,12 +87,11 @@ ${employeesSection}
 
 TASK:
 For EACH employee above:
-1. Validate pre-detected violations - DISCARD any where current_value == required_value (not a violation)
+1. Validate pre-detected violations
 2. Find additional violations not caught by rule-based checks
 3. Identify any loophole exploitation patterns
 4. For each violation, provide exact law citations from ${state} law
 5. Estimate penalties based on the penalty information provided
-6. LANGUAGE: Never say "worked X hours in a week" unless you have actual weekly data breakdown. Instead use: "reported hours suggest potential overtime depending on weekly distribution"
 
 Return ONLY valid JSON in this exact format:
 {
@@ -112,10 +111,62 @@ Return ONLY valid JSON in this exact format:
         }
       ]
     }
-  ],
-  "compliance_note": "Wage rates based on latest publicly available ordinances as of 2026. Rates may vary by jurisdiction and effective date. Users should verify all wage requirements locally with official sources before taking compliance action."
+  ]
 }
 
-If an employee has no violations, return: {"employee_id": "...", "violations": [], "compliance_note": "See main compliance_note"}
-IMPORTANT: Return ONLY the JSON object, no additional text. CRITICAL: Each object must include the employee_id field. CRITICAL: Filter out violations where current_value == required_value.`;
+If an employee has no violations, return: {"employee_id": "...", "violations": []}
+IMPORTANT: Return ONLY the JSON object, no additional text. CRITICAL: Each object must include the employee_id field.`;
+}
+
+/**
+ * Build prompt for AI data correction of employee records with quality issues.
+ * Handles negative pay, missing names/locations, and ambiguous pay types.
+ */
+export function buildDataCorrectionPrompt(
+  employeeRecords: Array<Record<string, any>>,
+  dataIssues: {
+    negativePayRows: number[];
+    missingNameRows: number[];
+    invalidHoursRows: number[];
+    partialRows: number[];
+    anomalies: string[];
+  }
+): string {
+  return `You are a payroll data correction assistant. Fix the following employee records based on detected data quality issues.
+
+ISSUES DETECTED:
+- Rows with negative gross_pay (correct to 0): ${
+    dataIssues.negativePayRows.join(", ") || "none"
+  }
+- Rows missing employee names: ${
+    dataIssues.missingNameRows.join(", ") || "none"
+  }
+- Rows with invalid hours_worked: ${
+    dataIssues.invalidHoursRows.join(", ") || "none"
+  }
+- Anomalies: ${dataIssues.anomalies.join("; ") || "none"}
+
+CORRECTION RULES:
+1. Negative gross_pay → Set to 0
+2. Missing/empty name → Infer from other fields if available, otherwise use "Unknown Employee" (with index as identifier)
+3. Missing/empty location → Infer from context or use "Unknown"
+4. Ambiguous pay_type → Infer from hourly_rate/salary presence (has hourly_rate = "hourly", has salary = "salary", both = "salary", neither = infer from gross_pay/hours ratio or "hourly")
+5. Invalid hours_worked → Set to 0
+6. Preserve all other fields unchanged
+
+EMPLOYEE DATA:
+${JSON.stringify(employeeRecords, null, 2)}
+
+Return ONLY valid JSON in this exact format (no markdown, no extra text):
+{
+  "corrected_employees": [
+    {
+      "original_index": 0,
+      "corrections": {
+        "field_name": "new_value"
+      },
+      "corrected_record": { complete EmployeeRecord with all fixes applied }
+    }
+  ]
+}`;
 }

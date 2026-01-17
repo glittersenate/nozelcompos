@@ -8,7 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { parseCSV } from "@/lib/csv-parser";
+import { parseCSV, type ParsedCSVResult } from "@/lib/csv-parser";
+import { CSVMappingPreview } from "@/components/csv-mapping-preview";
 import { cn } from "@/lib/utils";
 
 interface CSVUploadProps {
@@ -39,9 +40,14 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
   const [analysisStep, setAnalysisStep] =
     useState<AnalysisStep>("fetching_laws");
   const [batchProgress, setBatchProgress] = useState<Map<string, number>>(
-    new Map()
+    new Map(),
   );
   const [completedFiles, setCompletedFiles] = useState(0);
+  const [showMappingPreview, setShowMappingPreview] = useState(false);
+  const [currentParseResult, setCurrentParseResult] =
+    useState<ParsedCSVResult | null>(null);
+  const [currentFile, setCurrentFile] = useState<File | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
 
   const resetUpload = useCallback(() => {
     setUploadState("idle");
@@ -52,6 +58,10 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
     setAnalysisStep("fetching_laws");
     setBatchProgress(new Map());
     setCompletedFiles(0);
+    setShowMappingPreview(false);
+    setCurrentParseResult(null);
+    setCurrentFile(null);
+    setPreviewId(null);
   }, []);
 
   const removeFile = useCallback((index: number) => {
@@ -71,6 +81,95 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
       try {
         for (const file of acceptedFiles) {
           const result = await parseCSV(file);
+
+          // If validation fails but we have suggestions or data issues, open mapping preview instead of hard error.
+          const hasSuggestions =
+            Object.keys(result.suggestedMappings ?? {}).length > 0;
+          const hasMappingWarnings = result.warnings?.some(
+            (w) => w.includes("mapping") || w.includes("column"),
+          );
+          const hasDataIssues =
+            (result.dataIssues?.missingNameRows?.length ?? 0) > 0 ||
+            (result.dataIssues?.negativePayRows?.length ?? 0) > 0 ||
+            (result.dataIssues?.invalidHoursRows?.length ?? 0) > 0 ||
+            (result.dataIssues?.anomalies?.length ?? 0) > 0;
+
+          if (
+            !result.success &&
+            (hasSuggestions || hasMappingWarnings || hasDataIssues)
+          ) {
+            if (acceptedFiles.length > 1) {
+              setUploadState("error");
+              setErrorMessage(
+                "Mapping preview is only supported for single-file uploads. Upload one file at a time to resolve column mappings.",
+              );
+              return;
+            }
+            setCurrentParseResult(result);
+            setCurrentFile(file);
+
+            // Create temp upload for the preview so we have a previewId
+            try {
+              const formData = new FormData();
+              formData.append("file", file);
+              const uploadResponse = await fetch("/api/upload", {
+                method: "POST",
+                body: formData,
+              });
+
+              if (uploadResponse.ok) {
+                const uploadData = await uploadResponse.json();
+                if (uploadData.previewId) {
+                  console.log(
+                    "Created temp upload with previewId:",
+                    uploadData.previewId,
+                  );
+                  setPreviewId(uploadData.previewId);
+                }
+              }
+            } catch (err) {
+              console.error("Error creating temp upload:", err);
+            }
+
+            setShowMappingPreview(true);
+            return;
+          }
+
+          // If successful but has warnings or data issues, show preview for confirmation
+          const hasWarnings = (result.warnings?.length ?? 0) > 0;
+
+          if (result.success && (hasWarnings || hasDataIssues)) {
+            setCurrentParseResult(result);
+            setCurrentFile(file);
+
+            // Create temp upload for the preview so we have a previewId
+            try {
+              const formData = new FormData();
+              formData.append("file", file);
+              const uploadResponse = await fetch("/api/upload", {
+                method: "POST",
+                body: formData,
+              });
+
+              if (uploadResponse.ok) {
+                const uploadData = await uploadResponse.json();
+                if (uploadData.previewId) {
+                  console.log(
+                    "Created temp upload with previewId:",
+                    uploadData.previewId,
+                  );
+                  setPreviewId(uploadData.previewId);
+                }
+              }
+            } catch (err) {
+              console.error("Error creating temp upload:", err);
+            }
+
+            setShowMappingPreview(true);
+            return;
+          }
+
+          // Hard error if no suggestions available
           if (!result.success) {
             setUploadState("error");
             setErrorMessage(`${file.name}: ${result.errors.join(". ")}`);
@@ -83,11 +182,11 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
       } catch (error) {
         setUploadState("error");
         setErrorMessage(
-          error instanceof Error ? error.message : "Failed to validate files"
+          error instanceof Error ? error.message : "Failed to validate files",
         );
       }
     },
-    [disabled]
+    [disabled],
   );
 
   const handleUpload = useCallback(async () => {
@@ -127,6 +226,28 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
       xhr.addEventListener("load", () => {
         if (xhr.status === 200 || xhr.status === 202) {
           const response = JSON.parse(xhr.responseText);
+          console.log("Upload response:", response);
+
+          // Handle requiresCorrection response - show mapping preview for AI fix
+          if (response.requiresCorrection && response.previewId) {
+            console.log("Setting previewId to:", response.previewId);
+            setUploadState("idle");
+            setPreviewId(response.previewId);
+            // Store the data for the correction workflow
+            setCurrentParseResult({
+              success: false,
+              data: response.parsedData || [],
+              errors: [],
+              totalRows: response.parsedData?.length || 0,
+              warnings: response.message ? [response.message] : [],
+              dataIssues: response.dataIssues,
+              suggestedMappings: response.suggestedMappings || {},
+            });
+            setCurrentFile(files[0] || null);
+            // Show mapping preview to allow AI corrections
+            setShowMappingPreview(true);
+            return;
+          }
 
           // Update batch progress for all uploaded files
           if (isBatch && response.results) {
@@ -172,7 +293,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
           const errorResponse = JSON.parse(xhr.responseText);
           setUploadState("error");
           setErrorMessage(
-            errorResponse.error || "Upload failed. Please try again."
+            errorResponse.error || "Upload failed. Please try again.",
           );
         }
       });
@@ -180,7 +301,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
       xhr.addEventListener("error", () => {
         setUploadState("error");
         setErrorMessage(
-          "Network error. Please check your connection and try again."
+          "Network error. Please check your connection and try again.",
         );
       });
 
@@ -189,7 +310,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
     } catch (error) {
       setUploadState("error");
       setErrorMessage(
-        error instanceof Error ? error.message : "Failed to upload files"
+        error instanceof Error ? error.message : "Failed to upload files",
       );
     }
   }, [files, router, batchProgress]);
@@ -238,14 +359,14 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
               isDragActive
                 ? "border-purple-500 bg-purple-500/10"
                 : "border-border hover:border-purple-500/50 hover:bg-accent/50",
-              disabled && "cursor-not-allowed opacity-50"
+              disabled && "cursor-not-allowed opacity-50",
             )}
           >
             <input {...getInputProps()} />
             <Upload
               className={cn(
                 "mb-4 h-12 w-12",
-                isDragActive ? "text-purple-400" : "text-muted-foreground"
+                isDragActive ? "text-purple-400" : "text-muted-foreground",
               )}
             />
             <h3 className="mb-2 text-lg font-semibold">
@@ -432,6 +553,12 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
                 <p className="mt-1 text-sm text-destructive/90">
                   {errorMessage}
                 </p>
+                {errorMessage.includes("Missing required columns") && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    💡 Tip: Your CSV might have different column names. Try
+                    uploading again to see mapping suggestions.
+                  </p>
+                )}
               </div>
               <Button
                 variant="ghost"
@@ -446,6 +573,111 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
               Try Again
             </Button>
           </div>
+        )}
+
+        {/* CSV Mapping Preview Modal */}
+        {showMappingPreview && currentParseResult && currentFile && (
+          <CSVMappingPreview
+            file={currentFile}
+            parseResult={currentParseResult}
+            previewId={previewId}
+            onMappingsApplied={async (
+              data: File | any[],
+              uploadPreviewId?: string | null,
+            ) => {
+              setShowMappingPreview(false);
+
+              // Check if data is an EmployeeRecord array (AI corrected) or File (remapped)
+              const isEmployeeArray = Array.isArray(data);
+
+              if (isEmployeeArray) {
+                // Send corrected data to confirm-upload API with previewId
+                console.log(
+                  "Received uploadPreviewId:",
+                  uploadPreviewId,
+                  "State previewId:",
+                  previewId,
+                );
+                setUploadState("uploading");
+                setUploadProgress(50);
+                setErrorMessage("");
+
+                try {
+                  const finalPreviewId = uploadPreviewId || previewId;
+                  console.log("Sending to API - previewId:", finalPreviewId);
+                  const response = await fetch("/api/csv/confirm-upload", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      previewId: finalPreviewId,
+                      correctedData: data,
+                    }),
+                  });
+
+                  const result = await response.json();
+
+                  if (!response.ok || !result.success) {
+                    throw new Error(
+                      result.error || "Upload confirmation failed",
+                    );
+                  }
+
+                  setUploadState("analyzing");
+                  setAnalysisStep("fetching_laws");
+
+                  // Simulate analysis steps
+                  const steps: AnalysisStep[] = [
+                    "fetching_laws",
+                    "analyzing_violations",
+                    "generating_report",
+                  ];
+                  let stepIndex = 0;
+
+                  const stepInterval = setInterval(() => {
+                    stepIndex++;
+                    if (stepIndex < steps.length) {
+                      setAnalysisStep(steps[stepIndex]);
+                    } else {
+                      clearInterval(stepInterval);
+                      setTimeout(() => {
+                        router.push(`/dashboard/results/${result.checkId}`);
+                      }, 1500);
+                    }
+                  }, 2000);
+                } catch (error) {
+                  setUploadState("error");
+                  setErrorMessage(
+                    error instanceof Error
+                      ? error.message
+                      : "Failed to confirm upload",
+                  );
+                }
+              } else {
+                // File - revalidate remapped file (existing logic)
+                const newResult = await parseCSV(data);
+                if (newResult.success) {
+                  setFiles([data]);
+                  setUploadState("idle");
+                  setErrorMessage("");
+                  // Trigger upload
+                  setTimeout(() => {
+                    const uploadEvent = new CustomEvent("triggerUpload");
+                    window.dispatchEvent(uploadEvent);
+                  }, 0);
+                } else {
+                  setUploadState("error");
+                  setErrorMessage(
+                    `Still invalid: ${newResult.errors.join(". ")}`,
+                  );
+                }
+              }
+            }}
+            onCancel={() => {
+              setShowMappingPreview(false);
+              setUploadState("error");
+              setErrorMessage(currentParseResult.errors.join(". "));
+            }}
+          />
         )}
       </CardContent>
     </Card>

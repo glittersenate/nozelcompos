@@ -19,6 +19,8 @@ import type {
   AnalysisCacheInsert,
   CompliancePattern,
   CompliancePatternInsert,
+  TempUpload,
+  TempUploadInsert,
 } from "@/types/database";
 import crypto from "crypto";
 
@@ -826,4 +828,69 @@ export async function getPatternStats(userId: string): Promise<{
     highConfidencePatterns,
     avgAccuracy: Number(avgAccuracy.toFixed(2)),
   };
+}
+
+// Temp Uploads Functions
+
+export async function createTempUpload(
+  data: TempUploadInsert
+): Promise<TempUpload> {
+  const { data: row, error } = await supabaseAdmin
+    .from("temp_uploads")
+    .insert(data)
+    .select()
+    .single();
+  if (error) handleError(error);
+  return row as TempUpload;
+}
+
+export async function getTempUpload(
+  uploadId: string,
+  userId: string
+): Promise<TempUpload | null> {
+  const { data, error } = await supabaseAdmin
+    .from("temp_uploads")
+    .select("*")
+    .eq("id", uploadId)
+    .eq("user_id", userId)
+    .single();
+  if (error) {
+    if (error.code === "PGRST116") return null;
+    handleError(error);
+  }
+  return data as TempUpload;
+}
+
+export async function updateTempUpload(
+  uploadId: string,
+  data: Partial<TempUploadInsert>
+): Promise<TempUpload> {
+  const { data: row, error } = await supabaseAdmin
+    .from("temp_uploads")
+    .update(data)
+    .eq("id", uploadId)
+    .select()
+    .single();
+  if (error) handleError(error);
+  return row as TempUpload;
+}
+
+export async function deleteTempUpload(
+  uploadId: string,
+  userId: string
+): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from("temp_uploads")
+    .delete()
+    .eq("id", uploadId)
+    .eq("user_id", userId);
+  if (error) handleError(error);
+}
+
+export async function cleanupExpiredTempUploads(): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from("temp_uploads")
+    .delete()
+    .lt("expires_at", new Date().toISOString());
+  if (error) handleError(error);
 }

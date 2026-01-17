@@ -1434,32 +1434,7 @@ export async function analyzePayrollCompliance(
 
     for (const resultMap of batchResultMaps) {
       for (const [fingerprint, analysisResult] of resultMap.entries()) {
-        // Filter out contradictory violations where Current == Required (legal validity check)
-        const validViolations = analysisResult.violations.filter(
-          (violation) => {
-            const current = violation.current_value?.toLowerCase() || "";
-            const required = violation.required_value?.toLowerCase() || "";
-
-            // Extract numeric values for comparison (e.g., $7.25/hr)
-            const currentMatch = current.match(/\$(\d+\.?\d*)/)?.[1];
-            const requiredMatch = required.match(/\$(\d+\.?\d*)/)?.[1];
-
-            // If both have extractable values and they match exactly, this is not a violation
-            if (
-              currentMatch &&
-              requiredMatch &&
-              currentMatch === requiredMatch
-            ) {
-              console.warn(
-                `[Validation] Filtered contradictory violation: ${violation.type} for ${fingerprint} - Current == Required ($${currentMatch})`
-              );
-              return false; // Exclude this violation
-            }
-            return true; // Keep valid violations
-          }
-        );
-
-        allViolations.push(...validViolations);
+        allViolations.push(...analysisResult.violations);
 
         // Track AI results by fingerprint for pattern learning (Comment 2)
         aiResultsByFingerprint.set(fingerprint, analysisResult.violations);

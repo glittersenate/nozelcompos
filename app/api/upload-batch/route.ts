@@ -6,6 +6,7 @@ import {
   createComplianceCheck,
   incrementTrialChecks,
   updateBatchUpload,
+  createTempUpload,
 } from "@/lib/db/queries";
 import { getTrialStatus } from "@/lib/auth-utils";
 import { parseCSVFromString } from "@/lib/csv-parser";
@@ -79,8 +80,43 @@ export async function POST(req: Request) {
         const fileContent = await file.text();
         const result = parseCSVFromString(fileContent);
 
-        if (!result.success) {
-          throw new Error(result.errors.join(". "));
+        // Check for data issues or suggestions
+        const hasSuggestions =
+          Object.keys(result.suggestedMappings ?? {}).length > 0;
+        const hasDataIssues =
+          (result.dataIssues?.negativePayRows?.length ?? 0) > 0 ||
+          (result.dataIssues?.missingNameRows?.length ?? 0) > 0 ||
+          (result.dataIssues?.invalidHoursRows?.length ?? 0) > 0 ||
+          (result.dataIssues?.anomalies?.length ?? 0) > 0;
+
+        // If parse failed or has issues, create temp upload instead of analyzing
+        if (!result.success || hasSuggestions || hasDataIssues) {
+          const now = new Date();
+          const expiresAt = new Date(now.getTime() + 60 * 60 * 1000); // 1 hour from now
+
+          const tempUpload = await createTempUpload({
+            user_id: userId,
+            file_name: file.name,
+            raw_csv_content: fileContent,
+            parsed_data: result.data,
+            data_issues: result.dataIssues || {},
+            suggested_mappings: result.suggestedMappings || {},
+            warnings: result.warnings || [],
+            status: "pending",
+            expires_at: expiresAt.toISOString(),
+          });
+
+          return {
+            fileName: file.name,
+            success: false,
+            requiresCorrection: true,
+            previewId: tempUpload.id,
+            message: !result.success
+              ? result.errors.join(". ")
+              : "Data quality issues detected",
+            dataIssues: result.dataIssues,
+            suggestedMappings: result.suggestedMappings,
+          };
         }
 
         const employeeRecords = result.data;
