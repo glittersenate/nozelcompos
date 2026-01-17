@@ -217,7 +217,7 @@ async function sendProgressWebhook(
 export function generateEmployeeFingerprint(employee: EmployeeRecord): string {
   const canonicalData = [
     (employee.name || "").trim().toLowerCase(),
-    normalizeState(employee.location),
+    normalizeState(employee.location || ""),
     employee.hours_worked.toFixed(2),
     employee.gross_pay.toFixed(2),
     (employee.classification || "").trim().toLowerCase(),
