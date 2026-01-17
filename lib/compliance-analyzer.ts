@@ -218,8 +218,8 @@ export function generateEmployeeFingerprint(employee: EmployeeRecord): string {
   const canonicalData = [
     (employee.name || "").trim().toLowerCase(),
     normalizeState(employee.location || ""),
-    employee.hours_worked.toFixed(2),
-    employee.gross_pay.toFixed(2),
+    (employee.hours_worked || 0).toFixed(2),
+    (employee.gross_pay || 0).toFixed(2),
     (employee.classification || "").trim().toLowerCase(),
     (employee.pay_type || "hourly").toLowerCase(),
     (employee.hourly_rate || employee.salary || 0).toFixed(2),
