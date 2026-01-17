@@ -290,17 +290,18 @@ async function analyzeBatchWithAI(
   const employeesData = batch.map((employee) => {
     const fingerprint = generateEmployeeFingerprint(employee);
     const employeeName = employee.name || "Unknown";
+    const employeeLocation = employee.location || "";
     const preDetected = preDetectedViolationsMap.get(employeeName) || [];
     const industryContext = industryContextMap.get(employeeName) || "";
     const loopholes = loopholesMap.get(employeeName) || [];
 
     return {
       employee_id: fingerprint, // Use fingerprint as stable identifier
-      name: employee.name,
-      location: employee.location,
+      name: employeeName,
+      location: employeeLocation,
       industry: employee.industry,
-      hours_worked: employee.hours_worked,
-      gross_pay: employee.gross_pay,
+      hours_worked: employee.hours_worked || 0,
+      gross_pay: employee.gross_pay || 0,
       hourly_rate: employee.hourly_rate,
       salary: employee.salary,
       classification: employee.classification,
