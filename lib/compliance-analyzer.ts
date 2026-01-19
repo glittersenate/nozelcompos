@@ -379,9 +379,10 @@ async function analyzeBatchWithAI(
         continue;
       }
 
-      const preDetected = preDetectedViolationsMap.get(employee.name) || [];
-      const industryContext = industryContextMap.get(employee.name) || "";
-      const loopholes = loopholesMap.get(employee.name) || [];
+      const employeeName = employee.name || "Unknown";
+      const preDetected = preDetectedViolationsMap.get(employeeName) || [];
+      const industryContext = industryContextMap.get(employeeName) || "";
+      const loopholes = loopholesMap.get(employeeName) || [];
 
       // Parse GPT violations
       const gptViolations = (employeeResult.violations || []).map((v: any) => ({
