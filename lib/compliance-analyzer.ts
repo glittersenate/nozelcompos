@@ -532,7 +532,7 @@ export async function analyzeSingleEmployee(
   penaltyInfo: string,
   options?: { skipAI?: boolean },
 ): Promise<EmployeeAnalysisResult> {
-  const state = normalizeState(employee.location);
+  const state = normalizeState(employee.location || "");
 
   // ===== TIER 1: CACHE FIRST =====
   // TEMPORARILY DISABLED to debug Phase 2 violations detection
