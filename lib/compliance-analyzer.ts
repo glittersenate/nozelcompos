@@ -961,7 +961,7 @@ export async function analyzePayrollCompliance(
   // Group employees by state
   const employeesByState = new Map<string, EmployeeRecord[]>();
   for (const employee of employees) {
-    const state = employee.location.toUpperCase();
+    const state = (employee.location || "").toUpperCase();
     if (!employeesByState.has(state)) {
       employeesByState.set(state, []);
     }
