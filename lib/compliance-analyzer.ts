@@ -496,7 +496,8 @@ async function analyzeBatchWithAI(
     // Fall back to pre-detected violations for all employees
     for (const employee of batch) {
       const fingerprint = generateEmployeeFingerprint(employee);
-      const preDetected = preDetectedViolationsMap.get(employee.name) || [];
+      const employeeName = employee.name || "Unknown";
+      const preDetected = preDetectedViolationsMap.get(employeeName) || [];
       results.set(fingerprint, {
         violations: preDetected,
         metadata: {
@@ -1030,6 +1031,7 @@ export async function analyzePayrollCompliance(
     for (const employee of stateEmployees) {
       try {
         // Generate fingerprint for cache lookup
+        const employeeName = employee.name || "Unknown";
         const fingerprint = generateEmployeeFingerprint(employee);
         cacheMetrics.totalLookups++;
 
@@ -1140,7 +1142,7 @@ export async function analyzePayrollCompliance(
             allViolations.push(...predictedViolations);
 
             // Store for later accuracy validation
-            preDetectedViolationsMap.set(employee.name, predictedViolations);
+            preDetectedViolationsMap.set(employeeName, predictedViolations);
 
             // Track pattern prediction for accuracy update (Comment 1)
             const { signatureString } = generatePatternSignature(employee);
@@ -1211,9 +1213,9 @@ export async function analyzePayrollCompliance(
         }
 
         // Store intermediate data for AI batch processing
-        preDetectedViolationsMap.set(employee.name, violations);
+        preDetectedViolationsMap.set(employeeName, violations);
         loopholesMap.set(
-          employee.name,
+          employeeName,
           analysisResult.violations.length > 0
             ? analysisResult.violations[0].detected_loopholes
             : [],
@@ -1231,7 +1233,7 @@ export async function analyzePayrollCompliance(
             analysisResult.violations.length > 0
               ? analysisResult.violations[0].industry_context
               : "";
-          industryContextMap.set(employee.name, industryContext || "");
+          industryContextMap.set(employeeName, industryContext || "");
 
           if (!aiRequiredByState.has(state)) {
             aiRequiredByState.set(state, []);
@@ -1241,7 +1243,7 @@ export async function analyzePayrollCompliance(
             violations,
             fingerprint,
             industryContext: industryContext || "",
-            loopholes: loopholesMap.get(employee.name) || [],
+            loopholes: loopholesMap.get(employeeName) || [],
           });
         }
 
@@ -1249,18 +1251,18 @@ export async function analyzePayrollCompliance(
         progressEvents.push({
           event: "employee_analyzed",
           timestamp: new Date().toISOString(),
-          details: employee.name,
+          details: employeeName,
         });
 
         // Increment employee counter
         totalEmployeesProcessed++;
       } catch (error) {
-        console.error(`Error analyzing employee ${employee.name}:`, error);
+        console.error(`Error analyzing employee ${employeeName}:`, error);
         // Log employee_analyzed event even on error (Comment 4)
         progressEvents.push({
           event: "employee_analyzed",
           timestamp: new Date().toISOString(),
-          details: `${employee.name} (error)`,
+          details: `${employeeName} (error)`,
         });
         totalEmployeesProcessed++;
         // Continue with other employees
