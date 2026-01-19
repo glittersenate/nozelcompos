@@ -355,7 +355,8 @@ async function analyzeBatchWithAI(
       // Fall back to pre-detected violations for all employees
       for (const employee of batch) {
         const fingerprint = generateEmployeeFingerprint(employee);
-        const preDetected = preDetectedViolationsMap.get(employee.name) || [];
+        const employeeName = employee.name || "Unknown";
+        const preDetected = preDetectedViolationsMap.get(employeeName) || [];
         results.set(fingerprint, {
           violations: preDetected,
           metadata: {

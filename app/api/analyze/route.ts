@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     if (!checkId) {
       return NextResponse.json(
         { error: "Missing checkId in request body" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     if (!check) {
       return NextResponse.json(
         { error: "Compliance check not found or access denied" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
             ? error.message
             : "An unexpected error occurred during analysis",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
