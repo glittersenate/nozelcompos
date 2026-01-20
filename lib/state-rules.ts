@@ -453,9 +453,7 @@ export function checkMinWageViolation(
         2,
       )}/hr, below ${state}${regionStr} minimum wage of ${minWage}/hr`,
       law_citation: rule?.lawCitations.minWage ?? null,
-      penalty_estimate: `${
-        (minWage - effectiveHourlyRate) * (employee.hours_worked || 1)
-      } in back wages + penalties`,
+      penalty_estimate: `$${Math.round((minWage - effectiveHourlyRate) * (employee.hours_worked || 1) * 100) / 100} in back wages + penalties`,
       current_value: `${effectiveHourlyRate.toFixed(2)}/hr`,
       required_value: `${minWage}/hr`,
       suggested_fix: `Increase hourly rate to ${minWage}/hr and pay back wages for all hours worked`,
@@ -596,7 +594,7 @@ export function checkOvertimeViolation(
     }
   }
 
-  const shortfall = totalOwed - (employee.gross_pay || 0);
+  const shortfall = Math.round((totalOwed - (employee.gross_pay || 0)) * 100) / 100;
   if (shortfall <= 0) return null; // No violation if properly paid
 
   const rule = STATE_RULES.find((r) => r.state === state);
@@ -739,7 +737,7 @@ export function check7thDayViolation(
   const expectedTotalPay = regularPay + totalPremiumOwed;
 
   // Check if employee was already paid correctly
-  const shortfall = expectedTotalPay - (employee.gross_pay || 0);
+  const shortfall = Math.round((expectedTotalPay - (employee.gross_pay || 0)) * 100) / 100;
 
   if (shortfall <= 0) {
     return null; // No violation - already paid correctly
@@ -806,9 +804,7 @@ export function checkMealRestBreakViolation(
     severity: "high",
     description: `Hours reported (${hoursWorked}) exceed meal/rest break thresholds; compliance risk likely depending on daily hour distribution. Break schedule data required for full analysis.`,
     law_citation: rule?.lawCitations.mealBreaks ?? null,
-    penalty_estimate: `${
-      mealBreakRules.premiumPayPerMissedBreak * hourlyRate
-    } per missed break`,
+    penalty_estimate: `$${(mealBreakRules.premiumPayPerMissedBreak * hourlyRate).toFixed(2)} per missed break`,
     current_value: "Meal/rest break schedule not provided",
     required_value: `${mealBreakRules.mealDurationMinutes}-minute meal after ${mealBreakRules.mealPeriodHours} hours; ${mealBreakRules.restBreakMinutes}-minute rest per 4 hours`,
     suggested_fix:
@@ -954,7 +950,7 @@ export function checkPieceRateRestBreakCompliance(
   const requiredRestBreakPay = requiredRestBreakHours * effectiveRate;
 
   const providedRestBreakPay = employee.rest_break_pay || 0;
-  const shortfall = requiredRestBreakPay - providedRestBreakPay;
+  const shortfall = Math.round((requiredRestBreakPay - providedRestBreakPay) * 100) / 100;
 
   if (shortfall <= 0.01) {
     // Sufficient or properly paid
@@ -1027,7 +1023,7 @@ export function checkPieceRateCompliance(
 
   const rule = STATE_RULES.find((r) => r.state === state);
   const regionStr = region ? ` (${region})` : "";
-  const backWages = (minWage - effectiveRate) * hoursWorked;
+  const backWages = Math.round((minWage - effectiveRate) * hoursWorked * 100) / 100;
   const violationType =
     payType === "piece_rate"
       ? "piece_rate_minimum_wage"
