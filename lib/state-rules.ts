@@ -414,15 +414,16 @@ export function checkMinWageViolation(
 
   // Extract region from employee record if available (e.g., "NY-NYC", "NYC")
   let region: string | undefined;
-  if (employee.location.includes("-")) {
-    region = employee.location.split("-")[1];
+  const employeeLocation = employee.location || "";
+  if (employeeLocation.includes("-")) {
+    region = employeeLocation.split("-")[1];
   } else if (employee.region) {
     region = employee.region;
   }
 
   // Detect city names for regional minimum wages
   // NOTE: Texas preempts all city minimum wages - do NOT use Austin/Dallas/Houston wages
-  const locationLower = employee.location.toLowerCase();
+  const locationLower = employeeLocation.toLowerCase();
   if (state === "IL" && locationLower.includes("chicago")) {
     region = "Chicago";
   }
@@ -438,13 +439,14 @@ export function checkMinWageViolation(
   if (!minWage) return null;
 
   const effectiveHourlyRate =
-    employee.hourly_rate || employee.gross_pay / employee.hours_worked;
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
 
   if (effectiveHourlyRate < minWage) {
     const rule = STATE_RULES.find((r) => r.state === state);
     const regionStr = region ? ` (${region})` : "";
     return {
-      employee_name: employee.name,
+      employee_name: employee.name || "Unknown",
       violation_type: "minimum_wage",
       severity: "critical",
       description: `Employee paid ${effectiveHourlyRate.toFixed(
@@ -452,7 +454,7 @@ export function checkMinWageViolation(
       )}/hr, below ${state}${regionStr} minimum wage of ${minWage}/hr`,
       law_citation: rule?.lawCitations.minWage ?? null,
       penalty_estimate: `${
-        (minWage - effectiveHourlyRate) * employee.hours_worked
+        (minWage - effectiveHourlyRate) * (employee.hours_worked || 1)
       } in back wages + penalties`,
       current_value: `${effectiveHourlyRate.toFixed(2)}/hr`,
       required_value: `${minWage}/hr`,
@@ -490,8 +492,9 @@ export function checkOvertimeViolation(
   }
 
   const hourlyRate =
-    employee.hourly_rate || employee.gross_pay / employee.hours_worked;
-  const hoursWorked = employee.hours_worked;
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+  const hoursWorked = employee.hours_worked || 0;
   let totalOwed = 0;
   let description = "";
   let detailedCalc = "";
@@ -593,7 +596,7 @@ export function checkOvertimeViolation(
     }
   }
 
-  const shortfall = totalOwed - employee.gross_pay;
+  const shortfall = totalOwed - (employee.gross_pay || 0);
   if (shortfall <= 0) return null; // No violation if properly paid
 
   const rule = STATE_RULES.find((r) => r.state === state);
@@ -602,8 +605,8 @@ export function checkOvertimeViolation(
   const hasDailyBreakdown =
     employee.work_schedule && employee.work_schedule.length > 0;
   const isWeeklyOnlyViolation =
-    hoursWorked <= overtimeRules.dailyThreshold &&
-    hoursWorked > overtimeRules.weeklyThreshold;
+    hoursWorked <= (overtimeRules.dailyThreshold ?? 8) &&
+    hoursWorked > (overtimeRules.weeklyThreshold ?? 40);
 
   // Adjust messaging when weekly overtime is detected without daily breakdown data
   let adjustedPenaltyEstimate = `$${shortfall.toFixed(2)} in back wages + penalties`;
@@ -613,11 +616,11 @@ export function checkOvertimeViolation(
   if (isWeeklyOnlyViolation && !hasDailyBreakdown) {
     adjustedPenaltyEstimate = `Estimated $${shortfall.toFixed(2)} in back wages (requires weekly breakdown to confirm) + penalties`;
     adjustedRequiredValue = `Estimated $${totalOwed.toFixed(2)} based on weekly threshold (actual depends on daily distribution)`;
-    adjustedSuggestedFix = `Hours reported (${hoursWorked}) exceed ${state} weekly overtime threshold (${overtimeRules.weeklyThreshold}). Requires weekly/daily breakdown data to calculate exact overtime owed. Provide work schedule for precise calculation.`;
+    adjustedSuggestedFix = `Hours reported (${hoursWorked}) exceed ${state} weekly overtime threshold (${overtimeRules.weeklyThreshold ?? 40}). Requires weekly/daily breakdown data to calculate exact overtime owed. Provide work schedule for precise calculation.`;
   }
 
   return {
-    employee_name: employee.name,
+    employee_name: employee.name || "Unknown",
     violation_type: "overtime",
     severity: shortfall > 500 ? "critical" : "high",
     description,
@@ -645,7 +648,8 @@ export function check7thDayViolation(
   }
 
   const hourlyRate =
-    employee.hourly_rate || employee.gross_pay / employee.hours_worked;
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
 
   // Sort dates chronologically
   const sortedDates = [...employee.work_schedule].sort();
@@ -680,7 +684,7 @@ export function check7thDayViolation(
         violations.push({
           date: sortedDates[i],
           dayNumber: consecutiveDays,
-          hoursWorked: employee.hours_worked / sortedDates.length, // Average hours per day
+          hoursWorked: (employee.hours_worked || 0) / sortedDates.length, // Average hours per day
         });
       }
     } else {
@@ -694,7 +698,7 @@ export function check7thDayViolation(
   }
 
   // Calculate total expected pay (regular pay for all days + 7th day premium)
-  const totalHours = employee.hours_worked;
+  const totalHours = employee.hours_worked || 0;
   const averageHoursPerDay = totalHours / sortedDates.length;
 
   // Regular pay for all hours
@@ -735,7 +739,7 @@ export function check7thDayViolation(
   const expectedTotalPay = regularPay + totalPremiumOwed;
 
   // Check if employee was already paid correctly
-  const shortfall = expectedTotalPay - employee.gross_pay;
+  const shortfall = expectedTotalPay - (employee.gross_pay || 0);
 
   if (shortfall <= 0) {
     return null; // No violation - already paid correctly
@@ -745,7 +749,7 @@ export function check7thDayViolation(
   const severity = shortfall > 500 ? "critical" : "high";
 
   return {
-    employee_name: employee.name,
+    employee_name: employee.name || "Unknown",
     violation_type: "overtime_7th_day",
     severity,
     description: `Employee worked ${maxStreakLength} consecutive days; 7th day overtime premium not paid. Violations on: ${violations
@@ -753,7 +757,7 @@ export function check7thDayViolation(
       .join(", ")}. Requires work schedule data for full validation.`,
     law_citation: "CA Labor Code §510(a)",
     penalty_estimate: `$${shortfall.toFixed(2)} in back wages + penalties`,
-    current_value: `Paid $${employee.gross_pay.toFixed(
+    current_value: `Paid $${(employee.gross_pay || 0).toFixed(
       2,
     )} for ${totalHours} hours over ${sortedDates.length} days`,
     required_value: `$${expectedTotalPay.toFixed(2)} (${violationDetails.join(
@@ -783,8 +787,10 @@ export function checkMealRestBreakViolation(
   const mealBreakRules = getMealRestBreakRules(state);
   if (!mealBreakRules) return null;
 
+  const hoursWorked = employee.hours_worked || 0;
+
   // Only check if hours exceed meal break threshold
-  if (employee.hours_worked <= mealBreakRules.mealPeriodHours) {
+  if (hoursWorked <= mealBreakRules.mealPeriodHours) {
     return null;
   }
 
@@ -792,13 +798,13 @@ export function checkMealRestBreakViolation(
   // based on actual break schedules if provided in CSV
   const rule = STATE_RULES.find((r) => r.state === state);
   const hourlyRate =
-    employee.hourly_rate || employee.gross_pay / employee.hours_worked;
+    employee.hourly_rate || (employee.gross_pay || 0) / (hoursWorked || 1);
 
   return {
-    employee_name: employee.name,
+    employee_name: employee.name || "Unknown",
     violation_type: "meal_rest_break",
     severity: "high",
-    description: `Hours reported (${employee.hours_worked}) exceed meal/rest break thresholds; compliance risk likely depending on daily hour distribution. Break schedule data required for full analysis.`,
+    description: `Hours reported (${hoursWorked}) exceed meal/rest break thresholds; compliance risk likely depending on daily hour distribution. Break schedule data required for full analysis.`,
     law_citation: rule?.lawCitations.mealBreaks ?? null,
     penalty_estimate: `${
       mealBreakRules.premiumPayPerMissedBreak * hourlyRate
@@ -895,7 +901,7 @@ export function checkExemptClassification(
   }
 
   return {
-    employee_name: employee.name,
+    employee_name: employee.name || "Unknown",
     violation_type: "exempt_misclassification",
     severity,
     description: `Employee improperly classified as exempt: ${descriptionParts.join(
@@ -935,15 +941,16 @@ export function checkPieceRateRestBreakCompliance(
     return null;
   }
 
-  if (employee.hours_worked <= 0) return null;
+  const hoursWorked = employee.hours_worked || 0;
+  if (hoursWorked <= 0) return null;
 
   // CA Labor Code §226.2: Rest breaks must be paid separately
   // 1 paid 10-minute rest break for every 4 hours worked
-  const requiredRestBreakMinutes = Math.ceil(employee.hours_worked / 4) * 10;
+  const requiredRestBreakMinutes = Math.ceil(hoursWorked / 4) * 10;
   const requiredRestBreakHours = requiredRestBreakMinutes / 60;
 
   // Calculate hourly rate from gross_pay (piece-rate compensation)
-  const effectiveRate = employee.gross_pay / employee.hours_worked;
+  const effectiveRate = (employee.gross_pay || 0) / (hoursWorked || 1);
   const requiredRestBreakPay = requiredRestBreakHours * effectiveRate;
 
   const providedRestBreakPay = employee.rest_break_pay || 0;
@@ -957,7 +964,7 @@ export function checkPieceRateRestBreakCompliance(
   const rule = STATE_RULES.find((r) => r.state === state);
 
   return {
-    employee_name: employee.name,
+    employee_name: employee.name || "Unknown",
     violation_type: "piece_rate_rest_break",
     severity: "high",
     description: `Piece-rate worker missing or under-compensated for required rest breaks. CA Labor Code §226.2 requires paid rest breaks: ${requiredRestBreakMinutes} minutes ($${requiredRestBreakPay.toFixed(
@@ -994,12 +1001,13 @@ export function checkPieceRateCompliance(
 
   // Determine region for min wage
   let region: string | undefined;
-  if (employee.location.includes("-")) {
-    region = employee.location.split("-")[1];
+  const employeeLocation = employee.location || "";
+  if (employeeLocation.includes("-")) {
+    region = employeeLocation.split("-")[1];
   } else if (employee.region) {
     region = employee.region;
   }
-  const locationLower = employee.location.toLowerCase();
+  const locationLower = employeeLocation.toLowerCase();
   if (state === "IL" && locationLower.includes("chicago")) {
     region = "Chicago";
   }
@@ -1008,9 +1016,10 @@ export function checkPieceRateCompliance(
   }
 
   const minWage = getMinWageForState(state, year, region);
-  if (!minWage || employee.hours_worked <= 0) return null;
+  const hoursWorked = employee.hours_worked || 0;
+  if (!minWage || hoursWorked <= 0) return null;
 
-  const effectiveRate = employee.gross_pay / employee.hours_worked;
+  const effectiveRate = (employee.gross_pay || 0) / (hoursWorked || 1);
   if (effectiveRate >= minWage) {
     // For CA piece rate, still add note via loophole detection elsewhere
     return null;
@@ -1018,7 +1027,7 @@ export function checkPieceRateCompliance(
 
   const rule = STATE_RULES.find((r) => r.state === state);
   const regionStr = region ? ` (${region})` : "";
-  const backWages = (minWage - effectiveRate) * employee.hours_worked;
+  const backWages = (minWage - effectiveRate) * hoursWorked;
   const violationType =
     payType === "piece_rate"
       ? "piece_rate_minimum_wage"
@@ -1033,7 +1042,7 @@ export function checkPieceRateCompliance(
   }
 
   return {
-    employee_name: employee.name,
+    employee_name: employee.name || "Unknown",
     violation_type: violationType,
     severity: "critical",
     description: `${payType!.replace(
@@ -1110,8 +1119,9 @@ export function detectCommonLoopholes(
   }
 
   // Off-the-clock work detection
-  const expectedPay = (employee.hourly_rate || 0) * employee.hours_worked;
-  if (employee.hourly_rate && employee.gross_pay < expectedPay * 0.8) {
+  const hoursWorked = employee.hours_worked || 0;
+  const expectedPay = (employee.hourly_rate || 0) * hoursWorked;
+  if (employee.hourly_rate && (employee.gross_pay || 0) < expectedPay * 0.8) {
     detected.push("off_the_clock_work");
   }
 
@@ -1186,7 +1196,7 @@ export function detectCommonLoopholes(
   }
 
   // Washington-specific: rest break violations
-  if (state === "WA" && employee.hours_worked > 4) {
+  if (state === "WA" && (employee.hours_worked || 0) > 4) {
     // Simplified check: more detailed analysis would need actual break data
     const locationLower = employee.location?.toLowerCase() || "";
     if (
@@ -1217,15 +1227,18 @@ export function detectCommonLoopholes(
     employee.pay_type === "piece_rate" ||
     employee.pay_type === "commission"
   ) {
-    const effectiveRate = employee.gross_pay / employee.hours_worked;
+    const hoursWorked = employee.hours_worked || 0;
+    const grossPay = employee.gross_pay || 0;
+    const effectiveRate = hoursWorked > 0 ? grossPay / hoursWorked : 0;
     // Derive region using same logic as checkPieceRateCompliance
     let region: string | undefined;
-    if (employee.location.includes("-")) {
-      region = employee.location.split("-")[1];
+    const empLocation = employee.location || "";
+    if (empLocation.includes("-")) {
+      region = empLocation.split("-")[1];
     } else if (employee.region) {
       region = employee.region;
     }
-    const locationLower = employee.location.toLowerCase();
+    const locationLower = empLocation.toLowerCase();
     if (state === "IL" && locationLower.includes("chicago")) {
       region = "Chicago";
     }
@@ -1234,7 +1247,7 @@ export function detectCommonLoopholes(
     }
     const minWage = getMinWageForState(state, year, region);
     // Use epsilon tolerance for effective piece-rate comparisons to avoid floating point false positives
-    if (minWage && employee.hours_worked > 0 && effectiveRate < minWage) {
+    if (minWage && hoursWorked > 0 && effectiveRate < minWage) {
       detected.push("piece_rate_below_minimum");
     }
   }

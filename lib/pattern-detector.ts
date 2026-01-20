@@ -34,7 +34,7 @@ export function generatePatternSignature(employee: EmployeeRecord): {
   signature: PatternSignature;
   signatureString: string;
 } {
-  const state = normalizeState(employee.location);
+  const state = normalizeState(employee.location || "");
 
   // Calculate hours range
   const hoursWorked = employee.hours_worked || 40;
@@ -77,7 +77,7 @@ export function generatePatternSignature(employee: EmployeeRecord): {
 export async function detectPattern(
   userId: string,
   employee: EmployeeRecord,
-  violations: ViolationResult[]
+  violations: ViolationResult[],
 ): Promise<void> {
   try {
     const { signature, signatureString } = generatePatternSignature(employee);
@@ -97,7 +97,7 @@ export async function detectPattern(
         high: 0,
         medium: 0,
         low: 0,
-      } as Record<string, number>
+      } as Record<string, number>,
     );
 
     // Check if pattern already exists
@@ -107,7 +107,7 @@ export async function detectPattern(
       // Update existing pattern - refresh violation_types and severity_breakdown (Comment 3)
       // Merge new violations into existing list and recompute from latest observation
       const updatedViolationTypes = Array.from(
-        new Set([...existingPattern.violation_types, ...violationTypes])
+        new Set([...existingPattern.violation_types, ...violationTypes]),
       );
 
       // Recalculate severity breakdown with updated violations
@@ -120,7 +120,7 @@ export async function detectPattern(
 
       // Add existing severity counts
       for (const [severity, count] of Object.entries(
-        existingPattern.severity_breakdown
+        existingPattern.severity_breakdown,
       )) {
         if (severity in updatedSeverityBreakdown) {
           updatedSeverityBreakdown[
@@ -166,7 +166,7 @@ export async function detectPattern(
   } catch (error) {
     console.error(
       `Failed to detect pattern for employee ${employee.name}:`,
-      error
+      error,
     );
     // Don't throw - pattern detection is auxiliary and shouldn't block analysis
   }
@@ -179,7 +179,7 @@ export async function updatePatternAccuracy(
   userId: string,
   patternSignature: string,
   predictedViolations: string[],
-  actualViolations: string[]
+  actualViolations: string[],
 ): Promise<void> {
   try {
     const pattern = await getCompliancePattern(userId, patternSignature);
@@ -190,7 +190,7 @@ export async function updatePatternAccuracy(
     const actualSet = new Set(actualViolations);
 
     const intersection = new Set(
-      [...predictedSet].filter((v) => actualSet.has(v))
+      [...predictedSet].filter((v) => actualSet.has(v)),
     );
     const union = new Set([...predictedSet, ...actualSet]);
 
@@ -214,7 +214,7 @@ export async function updatePatternAccuracy(
   } catch (error) {
     console.error(
       `Failed to update pattern accuracy for ${patternSignature}:`,
-      error
+      error,
     );
     // Don't throw - accuracy updates are auxiliary
   }
@@ -227,13 +227,13 @@ export async function updatePatternAccuracy(
 export async function getHighConfidencePatterns(
   userId: string,
   minAccuracy: number = 95,
-  minOccurrences: number = 50
+  minOccurrences: number = 50,
 ): Promise<Map<string, CompliancePattern>> {
   try {
     const patterns = await getHighConfidencePatternsQuery(
       userId,
       minAccuracy,
-      minOccurrences
+      minOccurrences,
     );
 
     const patternMap = new Map<string, CompliancePattern>();
@@ -265,7 +265,7 @@ export async function getHighConfidencePatterns(
  */
 export function checkPatternMatch(
   employee: EmployeeRecord,
-  highConfidencePatterns: Map<string, CompliancePattern>
+  highConfidencePatterns: Map<string, CompliancePattern>,
 ): CompliancePattern | null {
   const { signatureString } = generatePatternSignature(employee);
   return highConfidencePatterns.get(signatureString) || null;
@@ -278,7 +278,7 @@ export function checkPatternMatch(
  * cache entries via setCachedAnalysis() so future matching employees can hit cache.
  */
 export async function warmCacheFromPatterns(
-  userId: string
+  userId: string,
 ): Promise<{ entriesCreated: number; patternsProcessed: number }> {
   try {
     // Query top 100 high-confidence patterns (95%+ accuracy)
@@ -336,9 +336,9 @@ export async function warmCacheFromPatterns(
         }).catch((err) => {
           console.error(
             `Failed to warm cache for pattern ${dbPattern.pattern_signature}:`,
-            err
+            err,
           );
-        })
+        }),
       );
 
       entriesCreated++;
@@ -350,7 +350,7 @@ export async function warmCacheFromPatterns(
     }
 
     console.log(
-      `[Cache Warming] Created ${entriesCreated} cache entries from ${patterns.length} high-confidence patterns`
+      `[Cache Warming] Created ${entriesCreated} cache entries from ${patterns.length} high-confidence patterns`,
     );
 
     return {

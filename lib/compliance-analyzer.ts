@@ -1029,9 +1029,11 @@ export async function analyzePayrollCompliance(
 
     // Analyze each employee in this state
     for (const employee of stateEmployees) {
+      // Generate safe name early for use in try/catch
+      const employeeName = employee.name || "Unknown";
+
       try {
         // Generate fingerprint for cache lookup
-        const employeeName = employee.name || "Unknown";
         const fingerprint = generateEmployeeFingerprint(employee);
         cacheMetrics.totalLookups++;
 
@@ -1057,142 +1059,91 @@ export async function analyzePayrollCompliance(
 
         // TEMPORARILY DISABLED: Check cache first
         // TODO: Re-enable after verifying Phase 2 detects violations correctly
-        const cachedResult = null; // Bypass cache completely for debugging
-        if (false && cachedResult) {
-          // Never true - cache disabled
-          cacheMetrics.cacheHits++;
-          // Log cache_hit event (Comment 4)
-          progressEvents.push({
-            event: "cache_hit",
-            timestamp: new Date().toISOString(),
-            details: employee.name,
-          });
+        cacheMetrics.cacheMisses++;
+        console.log(`Cache MISS for employee: ${employee.name}, analyzing...`);
+
+        // Check for pattern match before rule-based analysis
+        const patternMatch = checkPatternMatch(
+          employee,
+          highConfidencePatterns,
+        );
+        if (patternMatch && patternMatch.violationTypes.length > 0) {
+          cacheMetrics.patternHits++;
           console.log(
-            `Cache HIT for employee: ${
-              employee.name
-            }, fingerprint: ${fingerprint.substring(0, 8)}`,
+            `Pattern HIT for employee: ${employee.name}, signature: ${
+              generatePatternSignature(employee).signatureString
+            }`,
           );
 
-          // High confidence cache hit - use immediately
-          if (cachedResult.confidence_score >= 90) {
-            cacheMetrics.highConfidenceCacheHits++;
-            const violationSeverities =
-              cachedResult.violation_severities as Record<
-                string,
-                "critical" | "high" | "medium" | "low"
-              >;
+          // Use pattern-predicted violations
+          const predictedViolations: ViolationResult[] =
+            patternMatch.violationTypes.map((type) => ({
+              employee_name: employeeName,
+              violation_type: type,
+              severity: (Object.entries(patternMatch.severityBreakdown).find(
+                ([_, count]) => count > 0,
+              )?.[0] || "medium") as "critical" | "high" | "medium" | "low",
+              description: `Pattern-predicted violation: ${type}`,
+              law_citation: null,
+              penalty_estimate: null,
+              current_value: null,
+              required_value: null,
+              suggested_fix: null,
+              combo_violations: [],
+              industry_context: null,
+              detected_loopholes: [],
+            }));
 
-            const cachedViolations: ViolationResult[] =
-              cachedResult.violation_types.map((violationType) => ({
-                employee_name: employee.name,
-                violation_type: violationType,
-                severity: violationSeverities[violationType] || "medium",
-                description: `Cached violation: ${violationType}`,
-                law_citation: null,
-                penalty_estimate: null,
-                current_value: null,
-                required_value: null,
-                suggested_fix: null,
-                combo_violations: [],
-                industry_context: null,
-                detected_loopholes: [],
-              }));
+          allViolations.push(...predictedViolations);
 
-            allViolations.push(...cachedViolations);
-            continue; // Skip to next employee
-          }
-        } else {
-          cacheMetrics.cacheMisses++;
-          console.log(
-            `Cache MISS for employee: ${employee.name}, analyzing...`,
-          );
+          // Store for later accuracy validation
+          preDetectedViolationsMap.set(employeeName, predictedViolations);
 
-          // Check for pattern match before rule-based analysis
-          const patternMatch = checkPatternMatch(
+          // Track pattern prediction for accuracy update (Comment 1)
+          const { signatureString } = generatePatternSignature(employee);
+          patternPredictions.set(signatureString, patternMatch.violationTypes);
+
+          // Skip AI for pattern-matched employees
+          cacheMetrics.patternSkippedAI++;
+          rulesOnlyResults.push({
             employee,
-            highConfidencePatterns,
+            violations: predictedViolations,
+            metadata: {
+              usedAI: false,
+              confidenceScore: 98,
+              requiresAI: false,
+            },
+            fingerprint,
+          });
+          continue; // Skip to next employee
+        } else if (patternMatch && patternMatch.violationTypes.length === 0) {
+          cacheMetrics.patternHits++;
+          console.log(
+            `Pattern HIT for employee: ${employee.name}, signature: ${
+              generatePatternSignature(employee).signatureString
+            } (compliant)`,
           );
-          if (patternMatch && patternMatch.violationTypes.length > 0) {
-            cacheMetrics.patternHits++;
-            console.log(
-              `Pattern HIT for employee: ${employee.name}, signature: ${
-                generatePatternSignature(employee).signatureString
-              }`,
-            );
 
-            // Use pattern-predicted violations
-            const predictedViolations: ViolationResult[] =
-              patternMatch.violationTypes.map((type) => ({
-                employee_name: employee.name,
-                violation_type: type,
-                severity: (Object.entries(patternMatch.severityBreakdown).find(
-                  ([_, count]) => count > 0,
-                )?.[0] || "medium") as "critical" | "high" | "medium" | "low",
-                description: `Pattern-predicted violation: ${type}`,
-                law_citation: null,
-                penalty_estimate: null,
-                current_value: null,
-                required_value: null,
-                suggested_fix: null,
-                combo_violations: [],
-                industry_context: null,
-                detected_loopholes: [],
-              }));
+          // Pattern indicates no violations
+          cacheMetrics.patternSkippedAI++;
 
-            allViolations.push(...predictedViolations);
+          // Track pattern prediction for accuracy update (Comment 1)
+          const { signatureString } = generatePatternSignature(employee);
+          patternPredictions.set(signatureString, []); // Predicted no violations
 
-            // Store for later accuracy validation
-            preDetectedViolationsMap.set(employeeName, predictedViolations);
-
-            // Track pattern prediction for accuracy update (Comment 1)
-            const { signatureString } = generatePatternSignature(employee);
-            patternPredictions.set(
-              signatureString,
-              patternMatch.violationTypes,
-            );
-
-            // Skip AI for pattern-matched employees
-            cacheMetrics.patternSkippedAI++;
-            rulesOnlyResults.push({
-              employee,
-              violations: predictedViolations,
-              metadata: {
-                usedAI: false,
-                confidenceScore: 98,
-                requiresAI: false,
-              },
-              fingerprint,
-            });
-            continue; // Skip to next employee
-          } else if (patternMatch && patternMatch.violationTypes.length === 0) {
-            cacheMetrics.patternHits++;
-            console.log(
-              `Pattern HIT for employee: ${employee.name}, signature: ${
-                generatePatternSignature(employee).signatureString
-              } (compliant)`,
-            );
-
-            // Pattern indicates no violations
-            cacheMetrics.patternSkippedAI++;
-
-            // Track pattern prediction for accuracy update (Comment 1)
-            const { signatureString } = generatePatternSignature(employee);
-            patternPredictions.set(signatureString, []); // Predicted no violations
-
-            rulesOnlyResults.push({
-              employee,
-              violations: [],
-              metadata: {
-                usedAI: false,
-                confidenceScore: 98,
-                requiresAI: false,
-              },
-              fingerprint,
-            });
-            continue; // Skip to next employee
-          } else {
-            cacheMetrics.patternMisses++;
-          }
+          rulesOnlyResults.push({
+            employee,
+            violations: [],
+            metadata: {
+              usedAI: false,
+              confidenceScore: 98,
+              requiresAI: false,
+            },
+            fingerprint,
+          });
+          continue; // Skip to next employee
+        } else {
+          cacheMetrics.patternMisses++;
         }
 
         // Run rule-based analysis with skipAI flag
@@ -1208,9 +1159,7 @@ export async function analyzePayrollCompliance(
         const { violations, metadata } = analysisResult;
 
         // Track metrics
-        if (!cachedResult || cachedResult.confidence_score < 90) {
-          cacheMetrics.lowConfidenceCacheMisses++;
-        }
+        cacheMetrics.lowConfidenceCacheMisses++;
 
         // Store intermediate data for AI batch processing
         preDetectedViolationsMap.set(employeeName, violations);
@@ -1357,9 +1306,10 @@ export async function analyzePayrollCompliance(
 
         for (const item of batch) {
           batchEmployees.push(item.employee);
-          batchPreDetected.set(item.employee.name, item.violations);
-          batchIndustry.set(item.employee.name, item.industryContext);
-          batchLoopholes.set(item.employee.name, item.loopholes);
+          const itemEmployeeName = item.employee.name || "Unknown";
+          batchPreDetected.set(itemEmployeeName, item.violations);
+          batchIndustry.set(itemEmployeeName, item.industryContext);
+          batchLoopholes.set(itemEmployeeName, item.loopholes);
         }
 
         // Create batch promise
@@ -1478,7 +1428,7 @@ export async function analyzePayrollCompliance(
             setCachedAnalysis({
               user_id: userId,
               employee_fingerprint: fingerprint,
-              employee_name: aiEmployee.employee.name,
+              employee_name: aiEmployee.employee.name || "Unknown",
               violations_detected: analysisResult.violations.length,
               violation_types: violationTypes,
               violation_severities: violationSeverities,
@@ -1521,7 +1471,7 @@ export async function analyzePayrollCompliance(
     return setCachedAnalysis({
       user_id: userId,
       employee_fingerprint: result.fingerprint,
-      employee_name: result.employee.name,
+      employee_name: result.employee.name || "Unknown",
       violations_detected: result.violations.length,
       violation_types: violationTypes,
       violation_severities: violationSeverities,

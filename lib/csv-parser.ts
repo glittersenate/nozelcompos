@@ -145,7 +145,7 @@ function combineLocationFields(data: any[]): any[] {
 
 export function parseCSVFromString(
   csvContent: string,
-  strict: boolean = false
+  strict: boolean = false,
 ): ParsedCSVResult {
   const results = Papa.parse(csvContent, {
     header: true,
@@ -280,7 +280,7 @@ export function parseCSVFromString(
 
 export function parseCSV(
   file: File,
-  strict: boolean = false
+  strict: boolean = false,
 ): Promise<ParsedCSVResult> {
   return new Promise((resolve) => {
     Papa.parse(file, {
@@ -430,6 +430,7 @@ export function parseCSV(
             negativePayRows: [],
             missingNameRows: [],
             invalidHoursRows: [],
+            partialRows: [],
             anomalies: [],
           },
           warnings: [],
@@ -481,7 +482,7 @@ export function validateCSVStructure(data: any[]): ValidationResult & {
   const hasPayType = columnNames.includes("pay_type");
   if (!hasHourlyRate && !hasSalary && !hasPayType) {
     warnings.push(
-      "No pay structure fields found (hourly_rate, salary, or pay_type). Analysis may be limited."
+      "No pay structure fields found (hourly_rate, salary, or pay_type). Analysis may be limited.",
     );
   }
 
@@ -614,7 +615,7 @@ export function transformToEmployeeRecords(data: any[]): {
       const normalizedType = rawType.replace(/[-\s]+/g, "_");
       if (
         ["hourly", "salary", "piece_rate", "commission"].includes(
-          normalizedType
+          normalizedType,
         )
       ) {
         record.pay_type = normalizedType as any;
@@ -657,7 +658,7 @@ export function transformToEmployeeRecords(data: any[]): {
           const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
           const validDates = scheduleData.filter(
             (date: string) =>
-              typeof date === "string" && dateRegex.test(date.trim())
+              typeof date === "string" && dateRegex.test(date.trim()),
           );
           if (validDates.length > 0) {
             record.work_schedule = validDates.map((d: string) => d.trim());
@@ -700,17 +701,17 @@ export function transformToEmployeeRecords(data: any[]): {
   const totalRows = processedData.length || 1; // prevent division by zero
   if (dataIssues.missingNameRows.length > totalRows * 0.5) {
     warnings.push(
-      `${dataIssues.missingNameRows.length} rows have missing employee names`
+      `${dataIssues.missingNameRows.length} rows have missing employee names`,
     );
   }
   if (dataIssues.invalidHoursRows.length > totalRows * 0.3) {
     warnings.push(
-      `${dataIssues.invalidHoursRows.length} rows have invalid hours_worked values`
+      `${dataIssues.invalidHoursRows.length} rows have invalid hours_worked values`,
     );
   }
   if (dataIssues.negativePayRows.length > 0) {
     warnings.push(
-      `${dataIssues.negativePayRows.length} rows have negative gross_pay values (clamped to 0)`
+      `${dataIssues.negativePayRows.length} rows have negative gross_pay values (clamped to 0)`,
     );
   }
 
@@ -731,7 +732,7 @@ export function transformToEmployeeRecords(data: any[]): {
  */
 export async function applyColumnMappings(
   file: File,
-  mappings: Record<string, string>
+  mappings: Record<string, string>,
 ): Promise<File> {
   // Handle empty mappings - return original file
   if (Object.keys(mappings).length === 0) {
@@ -793,7 +794,7 @@ export async function applyColumnMappings(
 
         resolve(newFile);
       },
-      error: (error) => {
+      error: (error: Error) => {
         reject(new Error(`Failed to parse CSV: ${error.message}`));
       },
     });
