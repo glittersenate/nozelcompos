@@ -18,9 +18,16 @@ import {
   getSeverityTextColor,
   getSeverityBgColor,
 } from "@/lib/severity-utils";
-import { Copy, ExternalLink } from "lucide-react";
+import {
+  Copy,
+  ExternalLink,
+  ArrowRight,
+  CheckCircle,
+  XCircle,
+} from "lucide-react";
 import { CitationLink } from "@/components/citation-link";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useToast } from "@/hooks/use-toast";
 
 interface ViolationDetailProps {
   violation: Violation | null;
@@ -28,11 +35,25 @@ interface ViolationDetailProps {
   onClose: () => void;
 }
 
+/**
+ * Helper function to detect if a fix contains multiple steps
+ */
+function isMultiStepFix(fix: string): boolean {
+  return (
+    fix.includes("\n") ||
+    fix.includes("•") ||
+    fix.includes("-") ||
+    fix.includes("*")
+  );
+}
+
 export function ViolationDetail({
   violation,
   open,
   onClose,
 }: ViolationDetailProps) {
+  const { toast } = useToast();
+
   if (!violation) return null;
 
   const SeverityIcon = getSeverityIcon(violation.severity);
@@ -40,6 +61,20 @@ export function ViolationDetail({
   const handleCopyCitation = () => {
     if (violation.law_citation) {
       navigator.clipboard.writeText(violation.law_citation);
+      toast({
+        title: "Citation copied!",
+        description: "Ready to share with your team",
+      });
+    }
+  };
+
+  const handleCopyFix = () => {
+    if (violation.suggested_fix) {
+      navigator.clipboard.writeText(violation.suggested_fix);
+      toast({
+        title: "Fix instructions copied!",
+        description: "Ready to share with your payroll team",
+      });
     }
   };
 
@@ -60,7 +95,7 @@ export function ViolationDetail({
               <div className="flex items-center gap-2">
                 <SeverityIcon
                   className={`h-5 w-5 ${getSeverityTextColor(
-                    violation.severity
+                    violation.severity,
                   )}`}
                 />
                 <Badge variant={getSeverityColor(violation.severity)}>
@@ -111,7 +146,7 @@ export function ViolationDetail({
                 </h3>
                 <div
                   className={`p-3 rounded ${getSeverityBgColor(
-                    violation.severity
+                    violation.severity,
                   )}`}
                 >
                   <p className="text-sm">{violation.penalty_estimate}</p>
@@ -125,20 +160,29 @@ export function ViolationDetail({
                 <h3 className="font-semibold mb-3 text-primary">
                   Current vs Required
                 </h3>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-[1fr_auto_1fr] gap-4 items-center">
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase mb-1">
-                      Current
-                    </p>
-                    <p className="text-sm bg-muted p-3 rounded">
+                    <div className="flex items-center gap-2 mb-2">
+                      <XCircle className="h-4 w-4 text-red-500" />
+                      <p className="text-xs text-red-600 dark:text-red-400 uppercase font-semibold">
+                        Current
+                      </p>
+                    </div>
+                    <p className="text-sm bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 p-3 rounded font-mono">
                       {violation.current_value || "N/A"}
                     </p>
                   </div>
+                  <div className="flex justify-center py-8">
+                    <ArrowRight className="h-5 w-5 text-muted-foreground" />
+                  </div>
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase mb-1">
-                      Required
-                    </p>
-                    <p className="text-sm bg-muted p-3 rounded">
+                    <div className="flex items-center gap-2 mb-2">
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                      <p className="text-xs text-green-600 dark:text-green-400 uppercase font-semibold">
+                        Required
+                      </p>
+                    </div>
+                    <p className="text-sm bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 p-3 rounded font-mono">
                       {violation.required_value || "N/A"}
                     </p>
                   </div>
@@ -149,13 +193,39 @@ export function ViolationDetail({
             {/* Suggested Fix */}
             {violation.suggested_fix && (
               <div>
-                <h3 className="font-semibold mb-3 text-primary">
-                  Suggested Fix
-                </h3>
-                <div className="bg-muted p-4 rounded space-y-2">
-                  <p className="text-sm whitespace-pre-wrap">
-                    {violation.suggested_fix}
-                  </p>
+                <div className="flex items-center justify-between gap-4 mb-3">
+                  <h3 className="font-semibold text-primary">Suggested Fix</h3>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleCopyFix}
+                    title="Copy fix instructions"
+                    className="text-green-600 dark:text-green-400 border-green-200 dark:border-green-800 hover:bg-green-50 dark:hover:bg-green-950/30"
+                  >
+                    <Copy className="h-4 w-4 mr-2" />
+                    Copy Fix Instructions
+                  </Button>
+                </div>
+                <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 p-4 rounded space-y-3">
+                  {isMultiStepFix(violation.suggested_fix) ? (
+                    <ol className="text-sm text-green-800 dark:text-green-200 space-y-2 list-decimal list-inside">
+                      {violation.suggested_fix.split("\n").map((line, idx) => {
+                        const cleanedLine = line
+                          .replace(/^\s*(\d+\.|[•\-\*])\s*/, "")
+                          .trim();
+                        if (!cleanedLine) return null;
+                        return (
+                          <li key={idx} className="ml-2">
+                            {cleanedLine}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  ) : (
+                    <p className="text-sm text-green-800 dark:text-green-200 whitespace-pre-wrap">
+                      {violation.suggested_fix}
+                    </p>
+                  )}
                 </div>
               </div>
             )}

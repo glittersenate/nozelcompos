@@ -6,6 +6,7 @@ import {
   getUser,
 } from "@/lib/db/queries";
 import { ViolationsTable } from "@/components/violations-table";
+import { RiskScoreCard } from "@/components/risk-score-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Download } from "lucide-react";
@@ -89,6 +90,9 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
                 <p className="text-muted-foreground">{checkDate}</p>
               </div>
             </Card>
+
+            {/* Risk Score Card */}
+            <RiskScoreCard riskScore={check.risk_score} />
 
             {/* Stats Cards */}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

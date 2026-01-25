@@ -34,6 +34,7 @@ import {
   AlertTriangle,
   TrendingUp,
   BookOpen,
+  Shield,
 } from "lucide-react";
 
 export default async function DashboardPage() {
@@ -127,7 +128,7 @@ export default async function DashboardPage() {
         )}
 
         {/* Stats Cards */}
-        <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
@@ -167,6 +168,51 @@ export default async function DashboardPage() {
               </div>
               <p className="text-xs text-muted-foreground">
                 Overall performance
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Avg Risk Score
+              </CardTitle>
+              <Shield
+                className={`h-4 w-4 ${
+                  stats.avg_risk_score === null
+                    ? "text-muted-foreground"
+                    : stats.avg_risk_score <= 30
+                      ? "text-green-500"
+                      : stats.avg_risk_score <= 70
+                        ? "text-yellow-500"
+                        : "text-red-500"
+                }`}
+              />
+            </CardHeader>
+            <CardContent>
+              <div
+                className={`text-2xl font-bold ${
+                  stats.avg_risk_score === null
+                    ? "text-muted-foreground"
+                    : stats.avg_risk_score <= 30
+                      ? "text-green-500"
+                      : stats.avg_risk_score <= 70
+                        ? "text-yellow-500"
+                        : "text-red-500"
+                }`}
+              >
+                {stats.avg_risk_score === null
+                  ? "N/A"
+                  : stats.avg_risk_score.toFixed(0)}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {stats.avg_risk_score === null
+                  ? "No data yet"
+                  : stats.avg_risk_score <= 30
+                    ? "Low Risk"
+                    : stats.avg_risk_score <= 70
+                      ? "Moderate Risk"
+                      : "High Risk"}
               </p>
             </CardContent>
           </Card>

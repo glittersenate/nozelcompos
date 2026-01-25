@@ -53,7 +53,7 @@ export async function createUser(data: UserInsert): Promise<User> {
 
 export async function updateUser(
   userId: string,
-  data: Partial<User>
+  data: Partial<User>,
 ): Promise<User> {
   const { data: row, error } = await supabaseAdmin
     .from("users")
@@ -107,7 +107,7 @@ export async function getApiKeyUsageStats(keyId: string): Promise<{
 
 export async function updateSubscriptionStatus(
   userId: string,
-  status: SubscriptionStatus
+  status: SubscriptionStatus,
 ): Promise<void> {
   const { error } = await supabaseAdmin
     .from("users")
@@ -117,7 +117,7 @@ export async function updateSubscriptionStatus(
 }
 
 export async function createComplianceCheck(
-  data: ComplianceCheckInsert
+  data: ComplianceCheckInsert,
 ): Promise<ComplianceCheck> {
   const { data: row, error } = await supabaseAdmin
     .from("compliance_checks")
@@ -130,7 +130,7 @@ export async function createComplianceCheck(
 
 export async function getComplianceCheck(
   checkId: string,
-  userId: string
+  userId: string,
 ): Promise<ComplianceCheck | null> {
   const { data, error } = await supabaseAdmin
     .from("compliance_checks")
@@ -149,7 +149,7 @@ export async function getComplianceCheck(
 
 export async function getComplianceChecks(
   userId: string,
-  limit?: number
+  limit?: number,
 ): Promise<ComplianceCheck[]> {
   const query = supabaseAdmin
     .from("compliance_checks")
@@ -168,7 +168,7 @@ export async function getComplianceChecks(
 
 export async function updateComplianceCheck(
   checkId: string,
-  data: Partial<ComplianceCheck>
+  data: Partial<ComplianceCheck>,
 ): Promise<ComplianceCheck> {
   const { data: row, error } = await supabaseAdmin
     .from("compliance_checks")
@@ -182,7 +182,7 @@ export async function updateComplianceCheck(
 }
 
 export async function createViolations(
-  violations: ViolationInsert[]
+  violations: ViolationInsert[],
 ): Promise<Violation[]> {
   if (!violations.length) return [];
 
@@ -195,7 +195,7 @@ export async function createViolations(
 }
 
 export async function getViolationsByCheck(
-  checkId: string
+  checkId: string,
 ): Promise<Violation[]> {
   const { data, error } = await supabaseAdmin
     .from("violations")
@@ -257,17 +257,18 @@ export async function getUserStats(userId: string): Promise<{
   total_checks: number;
   total_violations: number;
   avg_compliance_score: number;
+  avg_risk_score: number | null;
 }> {
   const { data: checks, error: checksError } = await supabaseAdmin
     .from("compliance_checks")
-    .select("id, compliance_score")
+    .select("id, compliance_score, risk_score")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
 
   if (checksError) handleError(checksError);
 
   const typedChecks = (checks ?? []) as Array<
-    Pick<ComplianceCheck, "id" | "compliance_score">
+    Pick<ComplianceCheck, "id" | "compliance_score" | "risk_score">
   >;
 
   const totalChecks = typedChecks.length;
@@ -276,9 +277,20 @@ export async function getUserStats(userId: string): Promise<{
     .filter((score): score is number => score !== null && score !== undefined);
   const avgScore = scores.length
     ? Number(
-        (scores.reduce((sum, val) => sum + val, 0) / scores.length).toFixed(2)
+        (scores.reduce((sum, val) => sum + val, 0) / scores.length).toFixed(2),
       )
     : 0;
+
+  const riskScores = typedChecks
+    .map((c) => c.risk_score)
+    .filter((score): score is number => score !== null && score !== undefined);
+  const avgRiskScore = riskScores.length
+    ? Number(
+        (
+          riskScores.reduce((sum, val) => sum + val, 0) / riskScores.length
+        ).toFixed(2),
+      )
+    : null;
 
   const checkIds = typedChecks.map((c) => c.id);
   if (!checkIds.length) {
@@ -286,6 +298,7 @@ export async function getUserStats(userId: string): Promise<{
       total_checks: totalChecks,
       total_violations: 0,
       avg_compliance_score: avgScore,
+      avg_risk_score: avgRiskScore,
     };
   }
 
@@ -301,6 +314,7 @@ export async function getUserStats(userId: string): Promise<{
     total_violations: ((violations ?? []) as Array<Pick<Violation, "id">>)
       .length,
     avg_compliance_score: avgScore,
+    avg_risk_score: avgRiskScore,
   };
 }
 
@@ -333,7 +347,7 @@ export async function getWeeklyUserStats(userId: string): Promise<{
     .filter((score): score is number => score !== null && score !== undefined);
   const avgScore = scores.length
     ? Number(
-        (scores.reduce((sum, val) => sum + val, 0) / scores.length).toFixed(2)
+        (scores.reduce((sum, val) => sum + val, 0) / scores.length).toFixed(2),
       )
     : 0;
 
@@ -414,7 +428,7 @@ export async function getWeeklyViolationStats(userId: string): Promise<{
 }
 
 export async function createBatchUpload(
-  data: BatchUploadInsert
+  data: BatchUploadInsert,
 ): Promise<BatchUpload> {
   const { data: row, error } = await supabaseAdmin
     .from("batch_uploads")
@@ -427,7 +441,7 @@ export async function createBatchUpload(
 
 export async function updateBatchUpload(
   batchId: string,
-  data: Partial<BatchUpload>
+  data: Partial<BatchUpload>,
 ): Promise<BatchUpload> {
   const { data: row, error } = await supabaseAdmin
     .from("batch_uploads")
@@ -441,7 +455,7 @@ export async function updateBatchUpload(
 
 export async function getBatchUpload(
   batchId: string,
-  userId: string
+  userId: string,
 ): Promise<BatchUpload | null> {
   const { data, error } = await supabaseAdmin
     .from("batch_uploads")
@@ -458,7 +472,7 @@ export async function getBatchUpload(
 
 export async function getComplianceChecksByBatch(
   batchId: string,
-  userId: string
+  userId: string,
 ): Promise<ComplianceCheck[]> {
   const { data, error } = await supabaseAdmin
     .from("compliance_checks")
@@ -482,7 +496,7 @@ export async function createApiKey(
   userId: string,
   name: string,
   rateLimitTier: RateLimitTier = "free",
-  webhookUrl?: string | null
+  webhookUrl?: string | null,
 ): Promise<ApiKey> {
   const key = generateApiKey();
   const data: ApiKeyInsert = {
@@ -536,7 +550,7 @@ export async function getApiKeyByKey(key: string): Promise<ApiKey | null> {
 // Revoke (delete) API key
 export async function revokeApiKey(
   keyId: string,
-  userId: string
+  userId: string,
 ): Promise<void> {
   const { error } = await supabaseAdmin
     .from("api_keys")
@@ -571,7 +585,7 @@ export async function incrementApiCallCount(keyId: string): Promise<void> {
 export async function updateApiKeyWebhookUrl(
   keyId: string,
   userId: string,
-  webhookUrl: string | null
+  webhookUrl: string | null,
 ): Promise<ApiKey> {
   const { data: row, error } = await supabaseAdmin
     .from("api_keys")
@@ -585,7 +599,7 @@ export async function updateApiKeyWebhookUrl(
 }
 
 export async function createWebhookLog(
-  data: WebhookLogInsert
+  data: WebhookLogInsert,
 ): Promise<WebhookLog> {
   const { data: row, error } = await supabaseAdmin
     .from("webhook_logs")
@@ -598,7 +612,7 @@ export async function createWebhookLog(
 
 export async function updateWebhookLog(
   logId: string,
-  data: Partial<WebhookLog>
+  data: Partial<WebhookLog>,
 ): Promise<WebhookLog> {
   const { data: row, error } = await supabaseAdmin
     .from("webhook_logs")
@@ -612,7 +626,7 @@ export async function updateWebhookLog(
 
 export async function getWebhookLogsByApiKey(
   apiKeyId: string,
-  limit = 10
+  limit = 10,
 ): Promise<WebhookLog[]> {
   const { data, error } = await supabaseAdmin
     .from("webhook_logs")
@@ -628,7 +642,7 @@ export async function getWebhookLogsByApiKey(
 
 export async function getCachedAnalysis(
   userId: string,
-  fingerprint: string
+  fingerprint: string,
 ): Promise<AnalysisCache | null> {
   const { data, error } = await supabaseAdmin
     .from("analysis_cache")
@@ -646,7 +660,7 @@ export async function getCachedAnalysis(
 }
 
 export async function setCachedAnalysis(
-  data: AnalysisCacheInsert
+  data: AnalysisCacheInsert,
 ): Promise<AnalysisCache> {
   const { data: row, error } = await supabaseAdmin
     .from("analysis_cache")
@@ -676,7 +690,7 @@ export async function setCachedAnalysis(
 
 export async function invalidateCacheForEmployee(
   userId: string,
-  fingerprint: string
+  fingerprint: string,
 ): Promise<void> {
   const { error } = await supabaseAdmin
     .from("analysis_cache")
@@ -712,7 +726,7 @@ export async function getCacheStats(userId: string): Promise<{
 // ===== COMPLIANCE PATTERNS =====
 
 export async function createCompliancePattern(
-  data: CompliancePatternInsert
+  data: CompliancePatternInsert,
 ): Promise<CompliancePattern> {
   const { data: row, error } = await supabaseAdmin
     .from("compliance_patterns")
@@ -723,7 +737,7 @@ export async function createCompliancePattern(
       },
       {
         onConflict: "user_id,pattern_signature",
-      }
+      },
     )
     .select()
     .single();
@@ -734,7 +748,7 @@ export async function createCompliancePattern(
 
 export async function getCompliancePattern(
   userId: string,
-  signature: string
+  signature: string,
 ): Promise<CompliancePattern | null> {
   const { data, error } = await supabaseAdmin
     .from("compliance_patterns")
@@ -753,7 +767,7 @@ export async function getCompliancePattern(
 export async function updateCompliancePattern(
   userId: string,
   signature: string,
-  data: Partial<CompliancePattern>
+  data: Partial<CompliancePattern>,
 ): Promise<CompliancePattern> {
   const { data: row, error } = await supabaseAdmin
     .from("compliance_patterns")
@@ -773,7 +787,7 @@ export async function updateCompliancePattern(
 export async function getHighConfidencePatternsQuery(
   userId: string,
   minAccuracy: number = 95,
-  minOccurrences: number = 50
+  minOccurrences: number = 50,
 ): Promise<CompliancePattern[]> {
   const { data, error } = await supabaseAdmin
     .from("compliance_patterns")
@@ -833,7 +847,7 @@ export async function getPatternStats(userId: string): Promise<{
 // Temp Uploads Functions
 
 export async function createTempUpload(
-  data: TempUploadInsert
+  data: TempUploadInsert,
 ): Promise<TempUpload> {
   const { data: row, error } = await supabaseAdmin
     .from("temp_uploads")
@@ -846,7 +860,7 @@ export async function createTempUpload(
 
 export async function getTempUpload(
   uploadId: string,
-  userId: string
+  userId: string,
 ): Promise<TempUpload | null> {
   const { data, error } = await supabaseAdmin
     .from("temp_uploads")
@@ -863,7 +877,7 @@ export async function getTempUpload(
 
 export async function updateTempUpload(
   uploadId: string,
-  data: Partial<TempUploadInsert>
+  data: Partial<TempUploadInsert>,
 ): Promise<TempUpload> {
   const { data: row, error } = await supabaseAdmin
     .from("temp_uploads")
@@ -877,7 +891,7 @@ export async function updateTempUpload(
 
 export async function deleteTempUpload(
   uploadId: string,
-  userId: string
+  userId: string,
 ): Promise<void> {
   const { error } = await supabaseAdmin
     .from("temp_uploads")

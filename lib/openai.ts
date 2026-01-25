@@ -93,6 +93,12 @@ For EACH employee above:
 3. Identify any loophole exploitation patterns
 4. For each violation, provide exact law citations from ${state} law
 5. Estimate penalties based on the penalty information provided
+6. For suggested_fix, provide DETAILED step-by-step instructions including:
+   - Numbered steps (1, 2, 3...)
+   - Exact dollar amounts to pay (with calculation breakdown)
+   - Specific payment deadline (within 30 days of discovery)
+   - System/process changes needed to prevent recurrence
+   - Compliance documentation requirements per ${state} law
 
 Return ONLY valid JSON in this exact format:
 {
@@ -103,12 +109,12 @@ Return ONLY valid JSON in this exact format:
         {
           "type": "minimum_wage" | "overtime" | "misclassification" | "meal_rest_break" | "wage_theft" | "tip_credit_abuse" | "exempt_misclassification" | "piece_rate_minimum_wage" | "commission_below_minimum",
           "severity": "critical" | "high" | "medium" | "low",
-          "description": "Clear explanation of the violation",
+          "description": "Clear explanation of the violation with specific amounts",
           "law_citation": "Specific law reference (e.g., CA Labor Code §510)",
-          "penalty_estimate": "Estimated penalty range (e.g., $100-$500 per violation)",
-          "current_value": "Current situation (e.g., Paid $14/hr)",
-          "required_value": "Legal requirement (e.g., CA minimum wage $16.90/hr)",
-          "suggested_fix": "Step-by-step correction instructions"
+          "penalty_estimate": "Estimated penalty range with breakdown (e.g., $X in back wages + $Y-$Z statutory penalties)",
+          "current_value": "Current situation (e.g., Paid $14/hr for 40 hours = $560/week)",
+          "required_value": "Legal requirement with amounts (e.g., CA minimum $16.90/hr = $676/week)",
+          "suggested_fix": "Numbered step-by-step actions: 1. Calculate back wages... 2. Update payroll by [DATE]... 3. Document correction... etc."
         }
       ]
     }

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ViolationsTable } from "@/components/violations-table";
+import { RiskScoreCard } from "@/components/risk-score-card";
 import { generateComplianceReport } from "@/lib/pdf-export";
 import { Download } from "lucide-react";
 
@@ -36,6 +37,9 @@ export function ResultsClient({ check, violations, user }: ResultsClientProps) {
 
   return (
     <>
+      {/* Risk Score Card - Prominent Display */}
+      <RiskScoreCard riskScore={check.risk_score} />
+
       {/* Stats Cards Row */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
         <Card>
@@ -72,14 +76,14 @@ export function ResultsClient({ check, violations, user }: ResultsClientProps) {
             {check.compliance_score !== null ? (
               <div
                 className={`text-2xl font-bold ${getScoreColor(
-                  check.compliance_score
+                  check.compliance_score,
                 )}`}
               >
                 {check.compliance_score > 50
                   ? `${check.compliance_score}% Compliant`
                   : check.compliance_score > 0
-                  ? "At-Risk Profile"
-                  : "High Risk Profile"}
+                    ? "At-Risk Profile"
+                    : "High Risk Profile"}
               </div>
             ) : (
               <div className="text-2xl font-bold text-muted-foreground">

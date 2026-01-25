@@ -16,8 +16,13 @@ import {
   warmCacheFromPatterns,
 } from "./pattern-detector";
 import type { EmployeeRecord } from "./csv-parser";
-import type { ViolationInsert, AnalysisCacheInsert } from "@/types/database";
+import type {
+  ViolationInsert,
+  AnalysisCacheInsert,
+  ViolationSeverity,
+} from "@/types/database";
 import { calculateComplianceScore } from "./db/utils";
+import { calculateComplianceRiskScore } from "./severity-utils";
 import { sendWebhookWithRetry } from "@/lib/webhook-sender";
 import type { WebhookPayload } from "@/types/api";
 import {
@@ -29,6 +34,8 @@ import {
   checkPieceRateRestBreakCompliance,
   detectCommonLoopholes,
   normalizeState,
+  fixTemplates,
+  STATE_RULES,
 } from "./state-rules";
 import { getIndustryContext, getIndustryRedFlags } from "./industry-rules";
 import crypto from "crypto";
@@ -725,6 +732,12 @@ TASK:
 3. Identify any loophole exploitation patterns
 4. For each violation, provide exact law citations from ${state} law
 5. Estimate penalties based on the penalty information provided
+6. Generate DETAILED step-by-step fixes with:
+   - Numbered steps (1, 2, 3...)
+   - Exact dollar amounts and calculations
+   - Specific payment deadline (30 days from discovery)
+   - System or process changes to prevent recurrence
+   - State-specific compliance documentation requirements
 
 Return ONLY valid JSON in this exact format:
 {
@@ -732,12 +745,12 @@ Return ONLY valid JSON in this exact format:
     {
       "type": "minimum_wage" | "overtime" | "misclassification" | "meal_rest_break" | "wage_theft" | "tip_credit_abuse" | "exempt_misclassification" | "piece_rate_minimum_wage" | "commission_below_minimum",
       "severity": "critical" | "high" | "medium" | "low",
-      "description": "Clear explanation of the violation",
+      "description": "Clear explanation with exact amounts (e.g., 'Paid $14/hr vs required $16.90/hr; $345.60 owed for 30 hours worked')",
       "law_citation": "Specific law reference (e.g., CA Labor Code §510)",
-      "penalty_estimate": "Estimated penalty range (e.g., $100-$500 per violation)",
-      "current_value": "Current situation (e.g., Paid $14/hr)",
-      "required_value": "Legal requirement (e.g., CA minimum wage $16.90/hr)",
-      "suggested_fix": "Step-by-step correction instructions"
+      "penalty_estimate": "Estimated penalty range with calculation breakdown (e.g., '$345.60 back wages + $200 DLSE penalty + interest')",
+      "current_value": "Current situation with specific numbers (e.g., 'Paid $14/hr')",
+      "required_value": "Legal requirement with specific numbers (e.g., 'CA minimum wage $16.90/hr')",
+      "suggested_fix": "Detailed numbered steps:\n1. Step with specific amount\n2. Step with deadline\n3. System change recommendation\n4. Documentation requirement\n5. Preventive measure"
     }
   ]
 }
@@ -1075,24 +1088,39 @@ export async function analyzePayrollCompliance(
             }`,
           );
 
-          // Use pattern-predicted violations
+          // Use pattern-predicted violations with populated fields
           const predictedViolations: ViolationResult[] =
-            patternMatch.violationTypes.map((type) => ({
-              employee_name: employeeName,
-              violation_type: type,
-              severity: (Object.entries(patternMatch.severityBreakdown).find(
-                ([_, count]) => count > 0,
-              )?.[0] || "medium") as "critical" | "high" | "medium" | "low",
-              description: `Pattern-predicted violation: ${type}`,
-              law_citation: null,
-              penalty_estimate: null,
-              current_value: null,
-              required_value: null,
-              suggested_fix: null,
-              combo_violations: [],
-              industry_context: null,
-              detected_loopholes: [],
-            }));
+            patternMatch.violationTypes.map((type) => {
+              const state = normalizeState(employee.location || "");
+              const rule = STATE_RULES.find((r) => r.state === state);
+
+              // Use fixTemplates to populate fields, fallback to pattern_matched template
+              const fixTemplate =
+                fixTemplates[type] || fixTemplates.pattern_matched;
+              const suggestedFix = fixTemplate({
+                employeeName: employee.name || "[Employee Name]",
+                violationType: type,
+                state: state,
+              });
+
+              return {
+                employee_name: employeeName,
+                violation_type: type,
+                severity: (Object.entries(patternMatch.severityBreakdown).find(
+                  ([_, count]) => count > 0,
+                )?.[0] || "medium") as "critical" | "high" | "medium" | "low",
+                description: `Pattern-predicted violation: ${type}. Detailed payroll records required for exact amounts.`,
+                law_citation:
+                  rule?.lawCitations[type.replace(/_/g, "")] || null,
+                penalty_estimate: `Pending detailed payroll review for calculation`,
+                current_value: `Insufficient data to determine current compliance state`,
+                required_value: `${state} state compliance requirements (see suggested fix for details)`,
+                suggested_fix: suggestedFix,
+                combo_violations: [],
+                industry_context: null,
+                detected_loopholes: [],
+              };
+            });
 
           allViolations.push(...predictedViolations);
 
@@ -1614,6 +1642,20 @@ export async function analyzePayrollCompliance(
     ((Date.now() - startTime) / 1000).toFixed(2),
   );
 
+  // Calculate severity breakdown and risk score
+  const severityBreakdown = allViolations.reduce(
+    (acc, v) => {
+      acc[v.severity] = (acc[v.severity] || 0) + 1;
+      return acc;
+    },
+    { critical: 0, high: 0, medium: 0, low: 0 } as Record<
+      ViolationSeverity,
+      number
+    >,
+  );
+
+  const riskScore = calculateComplianceRiskScore(severityBreakdown);
+
   // Save violations to database
   if (allViolations.length > 0) {
     const violationInserts: ViolationInsert[] = allViolations.map((v) => ({
@@ -1642,16 +1684,11 @@ export async function analyzePayrollCompliance(
   await updateComplianceCheck(checkId, {
     violations_found: violationsFound,
     compliance_score: complianceScore,
+    risk_score: riskScore,
     processing_time_seconds: processingTimeSeconds,
     violations: {
       total: violationsFound,
-      by_severity: allViolations.reduce(
-        (acc, v) => {
-          acc[v.severity] = (acc[v.severity] || 0) + 1;
-          return acc;
-        },
-        {} as Record<string, number>,
-      ),
+      by_severity: severityBreakdown,
     },
   });
 
@@ -1696,6 +1733,7 @@ export async function analyzePayrollCompliance(
         total_employees: employees.length,
         violations_found: violationsFound,
         compliance_score: complianceScore,
+        risk_score: riskScore,
         processing_time_seconds: processingTimeSeconds,
         status: "completed",
       },

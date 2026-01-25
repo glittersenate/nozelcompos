@@ -19,6 +19,32 @@ export function generateComplianceReport(
   const textColor: [number, number, number] = [30, 41, 59]; // #1e293b - dark text
   const bgColor: [number, number, number] = [15, 23, 42]; // #0f172a
 
+  const getRiskScoreColor = (
+    score: number | null,
+  ): [number, number, number] => {
+    if (score === null || score === undefined) return [148, 163, 184]; // slate-400
+    if (score <= 30) return [34, 197, 94]; // green-500
+    if (score <= 70) return [234, 179, 8]; // yellow-500
+    return [239, 68, 68]; // red-500
+  };
+
+  const getRiskLevelText = (score: number | null): string => {
+    if (score === null || score === undefined) return "Pending";
+    if (score <= 30) return "Low Risk";
+    if (score <= 70) return "Moderate Risk";
+    return "High Risk";
+  };
+
+  const getRiskInterpretation = (score: number | null): string => {
+    if (score === null || score === undefined)
+      return "Risk score calculation in progress.";
+    if (score <= 30)
+      return "Your compliance is strong. Continue monitoring for best practices.";
+    if (score <= 70)
+      return "Moderate compliance issues detected. Address highlighted violations to improve.";
+    return "High risk of non-compliance. Immediate action on critical violations recommended.";
+  };
+
   // Helper function to add spacing
   const addSpacing = (space: number = 10) => {
     yPosition += space;
@@ -62,29 +88,74 @@ export function generateComplianceReport(
   doc.line(margin, yPosition, pageWidth - margin, yPosition);
   addSpacing(10);
 
-  // Summary Section
+  // Compliance Risk Score Section
+  checkPageBreak(40);
+  const riskLevel = getRiskLevelText(check.risk_score);
+  const riskInterpretation = getRiskInterpretation(check.risk_score);
+
   doc.setTextColor(purpleColor[0], purpleColor[1], purpleColor[2]);
   doc.setFontSize(14);
+  doc.setFont("helvetica", "bold");
+  doc.text("Compliance Risk Score", margin, yPosition);
+  yPosition += 6;
+
+  // Risk score number in purple
+  doc.setTextColor(purpleColor[0], purpleColor[1], purpleColor[2]);
+  doc.setFontSize(28);
+  doc.setFont("helvetica", "bold");
+  doc.text(
+    check.risk_score !== null && check.risk_score !== undefined
+      ? `${Math.round(check.risk_score)}`
+      : "--",
+    margin,
+    yPosition + 4,
+  );
+  yPosition += 12;
+
+  doc.setTextColor(textColor[0], textColor[1], textColor[2]);
+  doc.setFontSize(10);
+  doc.setFont("helvetica", "normal");
+  doc.text(riskInterpretation, margin, yPosition, {
+    maxWidth: contentWidth,
+  });
+
+  addSpacing(10);
+  checkPageBreak(20);
+
+  // Summary Section
+  doc.setTextColor(purpleColor[0], purpleColor[1], purpleColor[2]);
+  doc.setFontSize(16);
   doc.setFont("helvetica", "bold");
   doc.text("Summary", margin, yPosition);
   yPosition += 8;
 
   doc.setTextColor(textColor[0], textColor[1], textColor[2]);
-  doc.setFontSize(10);
+  doc.setFontSize(11);
   doc.setFont("helvetica", "normal");
 
   const summaryData = [
-    `File Name: ${check.file_name}`,
-    `Total Employees: ${check.total_employees}`,
-    `Violations Found: ${check.violations_found}`,
-    `Compliance Score: ${
-      check.compliance_score !== null ? check.compliance_score + "%" : "Pending"
-    }`,
-    `Processing Time: ${check.processing_time_seconds}s`,
+    { label: "File Name:", value: check.file_name },
+    { label: "Total Employees:", value: String(check.total_employees) },
+    { label: "Violations Found:", value: String(check.violations_found) },
+    {
+      label: "Compliance Score:",
+      value:
+        check.compliance_score !== null
+          ? check.compliance_score + "%"
+          : "Pending",
+    },
+    {
+      label: "Risk Score:",
+      value: check.risk_score !== null ? check.risk_score + "/100" : "Pending",
+    },
+    { label: "Processing Time:", value: check.processing_time_seconds + "s" },
   ];
 
-  summaryData.forEach((line) => {
-    doc.text(line, margin, yPosition);
+  summaryData.forEach((item) => {
+    doc.setFont("helvetica", "bold");
+    doc.text(item.label, margin, yPosition);
+    doc.setFont("helvetica", "normal");
+    doc.text(item.value, margin + 50, yPosition);
     yPosition += 6;
   });
 
@@ -94,13 +165,13 @@ export function generateComplianceReport(
   checkPageBreak(20);
 
   doc.setTextColor(purpleColor[0], purpleColor[1], purpleColor[2]);
-  doc.setFontSize(14);
+  doc.setFontSize(16);
   doc.setFont("helvetica", "bold");
   doc.text("Violations Breakdown", margin, yPosition);
   yPosition += 8;
 
   doc.setTextColor(textColor[0], textColor[1], textColor[2]);
-  doc.setFontSize(10);
+  doc.setFontSize(9);
   doc.setFont("helvetica", "normal");
 
   const violationsBySeverity = {
@@ -111,14 +182,17 @@ export function generateComplianceReport(
   };
 
   const breakdownData = [
-    `Critical: ${violationsBySeverity.critical}`,
-    `High: ${violationsBySeverity.high}`,
-    `Medium: ${violationsBySeverity.medium}`,
-    `Low: ${violationsBySeverity.low}`,
+    { label: "Critical:", value: violationsBySeverity.critical },
+    { label: "High:", value: violationsBySeverity.high },
+    { label: "Medium:", value: violationsBySeverity.medium },
+    { label: "Low:", value: violationsBySeverity.low },
   ];
 
-  breakdownData.forEach((line) => {
-    doc.text(line, margin, yPosition);
+  breakdownData.forEach((item) => {
+    doc.setFont("helvetica", "bold");
+    doc.text(item.label, margin + 5, yPosition);
+    doc.setFont("helvetica", "normal");
+    doc.text(String(item.value), margin + 40, yPosition);
     yPosition += 6;
   });
 
@@ -129,68 +203,130 @@ export function generateComplianceReport(
     checkPageBreak(30);
 
     doc.setTextColor(purpleColor[0], purpleColor[1], purpleColor[2]);
-    doc.setFontSize(14);
+    doc.setFontSize(16);
     doc.setFont("helvetica", "bold");
     doc.text("Detailed Violations", margin, yPosition);
     yPosition += 8;
 
     violations.forEach((violation, index) => {
-      checkPageBreak(40);
+      checkPageBreak(50);
 
       // Violation number and employee
       doc.setTextColor(purpleColor[0], purpleColor[1], purpleColor[2]);
       doc.setFontSize(11);
       doc.setFont("helvetica", "bold");
       doc.text(`${index + 1}. ${violation.employee_name}`, margin, yPosition);
-      yPosition += 6;
+      yPosition += 8;
 
       // Violation details
       doc.setTextColor(textColor[0], textColor[1], textColor[2]);
-      doc.setFontSize(9);
+      doc.setFontSize(10);
       doc.setFont("helvetica", "normal");
 
+      // Type
       doc.text(`Type: ${violation.violation_type}`, margin + 5, yPosition);
       yPosition += 5;
 
+      // Severity
       doc.text(
         `Severity: ${violation.severity.toUpperCase()}`,
         margin + 5,
         yPosition,
       );
-      yPosition += 5;
+      yPosition += 6;
 
-      doc.text(`Description: ${violation.description}`, margin + 5, yPosition);
-      yPosition += 5;
+      // Description with proper wrapping
+      if (violation.description) {
+        const descLines = doc.splitTextToSize(
+          violation.description,
+          contentWidth - 15,
+        );
+        doc.setFont("helvetica", "bold");
+        doc.text("Description:", margin + 5, yPosition);
+        doc.setFont("helvetica", "normal");
+        yPosition += 4;
+        descLines.forEach((line: string) => {
+          checkPageBreak(20);
+          doc.text(line, margin + 10, yPosition);
+          yPosition += 4;
+        });
+        yPosition += 2;
+      }
 
+      // Citation
       if (violation.law_citation) {
         doc.text(`Citation: ${violation.law_citation}`, margin + 5, yPosition);
         yPosition += 5;
       }
 
+      // Penalty Estimate
       if (violation.penalty_estimate) {
-        doc.text(
-          `Penalty Estimate: ${violation.penalty_estimate}`,
-          margin + 5,
-          yPosition,
+        const penaltyLines = doc.splitTextToSize(
+          violation.penalty_estimate,
+          contentWidth - 15,
         );
-        yPosition += 5;
+        doc.setFont("helvetica", "bold");
+        doc.text("Penalty Estimate:", margin + 5, yPosition);
+        doc.setFont("helvetica", "normal");
+        yPosition += 4;
+        penaltyLines.forEach((line: string) => {
+          doc.text(line, margin + 10, yPosition);
+          yPosition += 4;
+        });
+        yPosition += 2;
       }
 
+      // Current vs Required
       if (violation.current_value && violation.required_value) {
-        doc.text(
-          `Current: ${violation.current_value} | Required: ${violation.required_value}`,
-          margin + 5,
-          yPosition,
+        const currentLines = doc.splitTextToSize(
+          violation.current_value,
+          contentWidth - 20,
         );
-        yPosition += 5;
+        const requiredLines = doc.splitTextToSize(
+          violation.required_value,
+          contentWidth - 20,
+        );
+        doc.setFont("helvetica", "bold");
+        doc.text("Current:", margin + 5, yPosition);
+        doc.setFont("helvetica", "normal");
+        currentLines.forEach((line: string, i: number) => {
+          doc.text(line, margin + 20, yPosition + i * 4);
+        });
+        yPosition += Math.max(currentLines.length * 4, 4) + 2;
+
+        doc.setFont("helvetica", "bold");
+        doc.text("Required:", margin + 5, yPosition);
+        doc.setFont("helvetica", "normal");
+        requiredLines.forEach((line: string, i: number) => {
+          doc.text(line, margin + 20, yPosition + i * 4);
+        });
+        yPosition += Math.max(requiredLines.length * 4, 4) + 4;
       }
 
+      // Suggested Fix
       if (violation.suggested_fix) {
-        doc.text(`Fix: ${violation.suggested_fix}`, margin + 5, yPosition);
+        checkPageBreak(40);
+        doc.setFont("helvetica", "bold");
+        doc.text("Suggested Fix:", margin + 5, yPosition);
+        doc.setFont("helvetica", "normal");
         yPosition += 5;
+
+        const fixLines = doc.splitTextToSize(
+          violation.suggested_fix,
+          contentWidth - 15,
+        );
+        fixLines.forEach((line: string) => {
+          checkPageBreak(15);
+          doc.text(line, margin + 10, yPosition);
+          yPosition += 4;
+        });
+        yPosition += 3;
       }
 
-      addSpacing(6);
+      // Separator between violations
+      doc.setDrawColor(200, 200, 200);
+      doc.line(margin, yPosition, pageWidth - margin, yPosition);
+      addSpacing(8);
     });
   } else {
     doc.setTextColor(textColor[0], textColor[1], textColor[2]);

@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     if (!correctedData || !Array.isArray(correctedData)) {
       return NextResponse.json(
         { error: "Invalid correctedData" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     if (!tempUpload) {
       return NextResponse.json(
         { error: "Preview not found or expired" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -52,8 +52,6 @@ export async function POST(req: NextRequest) {
       file_name: tempUpload.file_name,
       total_employees: correctedData.length,
       violations_found: 0,
-      compliance_score: null,
-      processing_time_seconds: null,
       raw_data: correctedData,
       violations: null,
       batch_id: null,
@@ -84,7 +82,7 @@ export async function POST(req: NextRequest) {
         error:
           error instanceof Error ? error.message : "Upload confirmation failed",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

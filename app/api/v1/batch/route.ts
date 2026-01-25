@@ -73,12 +73,12 @@ export async function POST(req: Request) {
     const required = ["name", "location", "hours_worked", "gross_pay"] as const;
     for (const [idx, emp] of employees.entries()) {
       const missing = required.filter(
-        (f) => (emp as any)[f] === undefined || (emp as any)[f] === null
+        (f) => (emp as any)[f] === undefined || (emp as any)[f] === null,
       );
       if (missing.length) {
         const err: ApiErrorResponse = {
           error: `Employee ${idx}: Missing required fields: ${missing.join(
-            ", "
+            ", ",
           )}`,
         };
         return new NextResponse(JSON.stringify(err), {
@@ -104,8 +104,6 @@ export async function POST(req: Request) {
       file_name: "API Batch Upload",
       total_employees: employees.length,
       violations_found: 0,
-      compliance_score: null,
-      processing_time_seconds: null,
       raw_data: employees as any,
       violations: null,
       batch_id: null,
@@ -120,7 +118,7 @@ export async function POST(req: Request) {
       total_employees: employees.length,
       estimated_completion_seconds: Math.min(
         300,
-        Math.ceil(employees.length / 2)
+        Math.ceil(employees.length / 2),
       ),
       webhook_enabled: !!apiKey.webhook_url,
       status_url: `/api/v1/batch/${check.id}/status`,
@@ -135,16 +133,15 @@ export async function POST(req: Request) {
           user.id,
           apiKey.webhook_url || undefined,
           apiKey.id,
-          apiKey.key
+          apiKey.key,
         );
       } catch (error) {
         console.error("Background batch processing failed:", error);
         // Send failure webhook if configured
         try {
           if (apiKey.webhook_url) {
-            const { sendWebhookWithRetry } = await import(
-              "@/lib/webhook-sender"
-            );
+            const { sendWebhookWithRetry } =
+              await import("@/lib/webhook-sender");
             const payload = {
               event: "batch.failed",
               batch_id: check.id,
@@ -153,6 +150,7 @@ export async function POST(req: Request) {
                 total_employees: employees.length,
                 violations_found: 0,
                 compliance_score: 0,
+                risk_score: null,
                 processing_time_seconds: 0,
                 status: "failed",
                 error: (error as any)?.message || "Processing failed",
@@ -163,7 +161,7 @@ export async function POST(req: Request) {
               payload as any,
               apiKey.key,
               apiKey.id,
-              check.id
+              check.id,
             );
           }
         } catch {}

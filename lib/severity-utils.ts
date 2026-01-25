@@ -57,6 +57,18 @@ export function getSeverityLabel(severity: ViolationSeverity): string {
   return severity.charAt(0).toUpperCase() + severity.slice(1);
 }
 
+export function calculateComplianceRiskScore(
+  severityBreakdown: Record<ViolationSeverity, number>,
+): number {
+  const weightedScore =
+    (severityBreakdown.critical || 0) * 25 +
+    (severityBreakdown.high || 0) * 10 +
+    (severityBreakdown.medium || 0) * 5 +
+    (severityBreakdown.low || 0) * 2;
+
+  return Math.min(100, weightedScore);
+}
+
 export function getSeverityBgColor(severity: ViolationSeverity): string {
   switch (severity) {
     case "critical":

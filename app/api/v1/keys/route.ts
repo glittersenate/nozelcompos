@@ -30,7 +30,7 @@ export async function GET() {
     console.error("Error fetching API keys:", error);
     return NextResponse.json(
       { error: "Failed to fetch API keys" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     if (user.subscription_status !== "active") {
       return NextResponse.json(
         { error: "API access requires Pro subscription" },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -63,7 +63,7 @@ export async function POST(req: Request) {
     if (!name || typeof name !== "string" || name.trim().length === 0) {
       return NextResponse.json(
         { error: "API key name is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
     if (existingKeys.length >= 5) {
       return NextResponse.json(
         { error: "Maximum 5 API keys allowed per user" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -88,14 +88,14 @@ export async function POST(req: Request) {
         if (url.protocol !== "https:") {
           return NextResponse.json(
             { error: "Webhook URL must use HTTPS" },
-            { status: 400 }
+            { status: 400 },
           );
         }
         webhookUrlToSave = url.toString();
       } catch {
         return NextResponse.json(
           { error: "Invalid webhook URL" },
-          { status: 400 }
+          { status: 400 },
         );
       }
     }
@@ -104,7 +104,7 @@ export async function POST(req: Request) {
       userId,
       name.trim(),
       rateLimitTier,
-      webhookUrlToSave
+      webhookUrlToSave,
     );
 
     return NextResponse.json({
@@ -121,7 +121,7 @@ export async function POST(req: Request) {
     console.error("Error creating API key:", error);
     return NextResponse.json(
       { error: "Failed to create API key" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -143,7 +143,7 @@ export async function PATCH(req: Request) {
     if (!keyId || typeof keyId !== "string") {
       return NextResponse.json(
         { error: "API key ID is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -157,14 +157,14 @@ export async function PATCH(req: Request) {
           if (url.protocol !== "https:") {
             return NextResponse.json(
               { error: "Webhook URL must use HTTPS" },
-              { status: 400 }
+              { status: 400 },
             );
           }
           webhookUrlToSave = url.toString();
         } catch {
           return NextResponse.json(
             { error: "Invalid webhook URL" },
-            { status: 400 }
+            { status: 400 },
           );
         }
       }
@@ -182,7 +182,7 @@ export async function PATCH(req: Request) {
       if (!current || !current.webhook_url) {
         return NextResponse.json(
           { error: "Webhook URL not set for this API key" },
-          { status: 400 }
+          { status: 400 },
         );
       }
       // Send a sample payload via webhook sender
@@ -196,6 +196,7 @@ export async function PATCH(req: Request) {
             total_employees: 1,
             violations_found: 0,
             compliance_score: 100,
+            risk_score: 0,
             processing_time_seconds: 0,
             status: "completed",
           },
@@ -205,12 +206,12 @@ export async function PATCH(req: Request) {
           payload as any,
           current.key,
           current.id,
-          "test"
+          "test",
         );
       } catch (e) {
         return NextResponse.json(
           { error: "Failed to send test webhook" },
-          { status: 500 }
+          { status: 500 },
         );
       }
       return NextResponse.json({ success: true, tested: true });
@@ -221,7 +222,7 @@ export async function PATCH(req: Request) {
     console.error("Error updating API key webhook URL:", error);
     return NextResponse.json(
       { error: "Failed to update API key" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -240,7 +241,7 @@ export async function DELETE(req: Request) {
     if (!keyId || typeof keyId !== "string") {
       return NextResponse.json(
         { error: "API key ID is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -254,7 +255,7 @@ export async function DELETE(req: Request) {
     console.error("Error revoking API key:", error);
     return NextResponse.json(
       { error: "Failed to revoke API key" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

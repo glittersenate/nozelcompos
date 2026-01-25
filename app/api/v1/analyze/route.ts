@@ -9,7 +9,9 @@ import {
 } from "@/lib/compliance-analyzer";
 import { normalizeState } from "@/lib/state-rules";
 import { calculateComplianceScore } from "@/lib/db/utils";
+import { calculateComplianceRiskScore } from "@/lib/severity-utils";
 import type { ApiAnalyzeResponse, ApiErrorResponse } from "@/types/api";
+import type { ViolationSeverity } from "@/types/database";
 
 interface EmployeeRecord {
   name: string;
@@ -74,7 +76,7 @@ export async function POST(req: Request) {
       "gross_pay",
     ];
     const missing = requiredFields.filter(
-      (f) => employee[f] === undefined || employee[f] === null
+      (f) => employee[f] === undefined || employee[f] === null,
     );
     if (missing.length) {
       const err: ApiErrorResponse = {
@@ -106,12 +108,26 @@ export async function POST(req: Request) {
       employee,
       apiKey.user_id,
       laws,
-      penalties
+      penalties,
     );
 
     // 6) Response
     const analysisTimeMs = Date.now() - start;
     const headers = baseHeaders;
+
+    const severityBreakdown = analysisResult.violations.reduce(
+      (acc: Record<ViolationSeverity, number>, v: any) => {
+        acc[v.severity as ViolationSeverity] =
+          (acc[v.severity as ViolationSeverity] || 0) + 1;
+        return acc;
+      },
+      { critical: 0, high: 0, medium: 0, low: 0 } as Record<
+        ViolationSeverity,
+        number
+      >,
+    );
+
+    const riskScore = calculateComplianceRiskScore(severityBreakdown);
 
     const response: ApiAnalyzeResponse = {
       success: true,
@@ -126,8 +142,9 @@ export async function POST(req: Request) {
       })),
       compliance_score: calculateComplianceScore(
         1,
-        analysisResult.violations.length
+        analysisResult.violations.length,
       ),
+      risk_score: riskScore,
       analysis_time_ms: analysisTimeMs,
     };
 

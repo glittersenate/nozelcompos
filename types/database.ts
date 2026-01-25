@@ -48,6 +48,7 @@ export interface ComplianceCheck {
   total_employees: number;
   violations_found: number;
   compliance_score: number | null;
+  risk_score: number | null;
   processing_time_seconds: number | null;
   raw_data: Record<string, any> | null;
   violations: Record<string, any> | null;
@@ -101,6 +102,9 @@ export type ComplianceCheckInsert = Omit<
   ComplianceCheck,
   | "id"
   | "created_at"
+  | "compliance_score"
+  | "risk_score"
+  | "processing_time_seconds"
   | "progress_percentage"
   | "current_employee_index"
   | "current_phase"

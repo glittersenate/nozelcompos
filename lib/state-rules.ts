@@ -399,6 +399,226 @@ export function getExemptClassificationRules(
   return rule_for_year ?? null;
 }
 
+// ===== FIX TEMPLATES MAP =====
+/**
+ * Parameterized fix templates for each violation type
+ * These templates are used to construct consistent, detailed suggested_fix fields
+ */
+export const fixTemplates: Record<
+  string,
+  (params: Record<string, any>) => string
+> = {
+  minimum_wage: (params) => {
+    const {
+      employeeName,
+      currentRate,
+      requiredRate,
+      hoursWorked,
+      backWages,
+      state,
+      deadline,
+    } = params;
+    let fix = `1. Immediately increase hourly rate from $${currentRate.toFixed(
+      2,
+    )}/hr to $${requiredRate.toFixed(2)}/hr. `;
+    fix += `2. Calculate back wages: ($${requiredRate.toFixed(
+      2,
+    )}/hr - $${currentRate.toFixed(2)}/hr) × ${hoursWorked} hours = $${backWages.toFixed(
+      2,
+    )}. `;
+    fix += `3. Pay $${backWages.toFixed(
+      2,
+    )} in back wages to ${employeeName || "[Employee Name]"} by ${deadline}. `;
+    fix += `4. Update payroll system to reflect new minimum rate of $${requiredRate.toFixed(
+      2,
+    )}/hr. `;
+    fix += `5. Document correction in employee file per ${state} recordkeeping requirements.`;
+    if (state === "CA") {
+      fix += ` WARNING: If not paid within 30 days, ${state} Waiting Time Law (Labor Code §203) adds additional penalties.`;
+    }
+    return fix;
+  },
+
+  overtime: (params) => {
+    const {
+      employeeName,
+      regularPay,
+      overtimePay,
+      totalOwed,
+      state,
+      deadline,
+    } = params;
+    let fix = `1. Calculate overtime owed: Regular pay $${regularPay.toFixed(
+      2,
+    )} + Overtime premium $${overtimePay.toFixed(2)} = $${totalOwed.toFixed(
+      2,
+    )}. `;
+    fix += `2. Pay $${totalOwed.toFixed(
+      2,
+    )} in back overtime wages to ${employeeName || "[Employee Name]"} by ${deadline}. `;
+    fix += `3. Update payroll system to automatically calculate and track overtime hours. `;
+    fix += `4. Implement time tracking system (clock-in/clock-out) if not already in place. `;
+    fix += `5. Train supervisors on overtime calculation rules for ${state} (daily and weekly thresholds). `;
+    fix += `6. Conduct quarterly audits to verify ongoing overtime compliance.`;
+    return fix;
+  },
+
+  meal_rest_break: (params) => {
+    const {
+      employeeName,
+      mealBreaksMissed,
+      restBreaksMissed,
+      totalBreakPayOwed,
+      state,
+      deadline,
+    } = params;
+    let fix = `1. Document actual break schedule showing ${mealBreaksMissed} missed meal breaks and ${restBreaksMissed} missed rest breaks. `;
+    fix += `2. Calculate meal break penalties: ${mealBreaksMissed} breaks × 1 hour = $${mealBreaksMissed.toFixed(
+      2,
+    )}. `;
+    fix += `3. Calculate rest break penalties: ${restBreaksMissed} breaks × 0.5 hour = $${restBreaksMissed * 0.5} premium pay. `;
+    fix += `4. Pay total owed: $${totalBreakPayOwed.toFixed(
+      2,
+    )} by ${deadline}. `;
+    fix += `5. Implement break tracking system in payroll software (clock-in/out for breaks). `;
+    fix += `6. Train managers on ${state} meal/rest break requirements. `;
+    fix += `7. Establish weekly audit process for break compliance.`;
+    return fix;
+  },
+
+  exempt_misclassification: (params) => {
+    const {
+      employeeName,
+      currentSalary,
+      requiredSalary,
+      backOTOwed,
+      decisionDateStr,
+      reclassificationDateStr,
+      deadline,
+    } = params;
+    let fix = `DECISION REQUIRED BY ${decisionDateStr}. Choose one option:\n\n`;
+    fix += `OPTION 1 - RECLASSIFY AS NON-EXEMPT:\n`;
+    fix += `1. Reclassify ${employeeName || "[Employee Name]"} as non-exempt effective ${reclassificationDateStr}.\n`;
+    fix += `2. Calculate back overtime wages: Estimated 10 hours/week × 52 weeks = $${backOTOwed.toFixed(
+      2,
+    )}.\n`;
+    fix += `3. Pay $${backOTOwed.toFixed(
+      2,
+    )} in back overtime wages by ${deadline}.\n`;
+    fix += `4. Update payroll system to track overtime for this employee.\n`;
+    fix += `5. Provide written reclassification notice to employee.\n\n`;
+    fix += `OPTION 2 - MAINTAIN EXEMPT STATUS:\n`;
+    fix += `1. Increase annual salary from $${currentSalary.toFixed(
+      0,
+    )} to minimum $${requiredSalary.toFixed(0)} effective ${reclassificationDateStr}.\n`;
+    fix += `2. Adjustment payment for current period: $${(
+      (requiredSalary - currentSalary) /
+      12
+    ).toFixed(2)} (prorated to ${reclassificationDateStr}).\n`;
+    fix += `3. Ensure job duties align with exempt classification.\n`;
+    fix += `4. Document classification rationale in employee file.\n`;
+    fix += `5. Provide written salary increase notice to employee.`;
+    return fix;
+  },
+
+  piece_rate_minimum_wage: (params) => {
+    const {
+      employeeName,
+      currentRate,
+      requiredRate,
+      hoursWorked,
+      backWages,
+      state,
+      deadline,
+    } = params;
+    let fix = `1. Calculate shortfall: ($${requiredRate.toFixed(
+      2,
+    )}/hr - $${currentRate.toFixed(2)}/hr) × ${hoursWorked} hours = $${backWages.toFixed(
+      2,
+    )} owed.\n`;
+    fix += `2. Issue check for $${backWages.toFixed(2)} by ${deadline}.\n`;
+    fix += `3. Review compensation structure: piece rates must average at least $${requiredRate.toFixed(
+      2,
+    )}/hr.\n`;
+    fix += `4. Implement dual-track system: hourly minimum wage tracking PLUS piece-rate productivity pay.\n`;
+    fix += `5. Set up weekly audit: track hourly equivalent = (total_pay ÷ hours_worked) vs $${requiredRate.toFixed(
+      2,
+    )} minimum.\n`;
+    fix += `6. Document adjustment in employee file with calculation breakdown.\n`;
+    fix += `7. Prospectively increase piece rates to ensure future compliance with $${requiredRate.toFixed(
+      2,
+    )}/hr floor.`;
+    if (state === "CA") {
+      fix += `\n8. CA REQUIREMENT: Implement separate paid rest breaks for piece-rate workers per Labor Code §226.2.`;
+    }
+    return fix;
+  },
+
+  piece_rate_rest_break: (params) => {
+    const {
+      employeeName,
+      requiredBreakMinutes,
+      requiredBreakPay,
+      shortfall,
+      state,
+      deadline,
+    } = params;
+    let fix = `1. Calculate required rest break compensation: ${requiredBreakMinutes} minutes at standard rate = $${requiredBreakPay.toFixed(
+      2,
+    )} owed.\n`;
+    fix += `2. Shortfall from what was paid: $${shortfall.toFixed(2)}.\n`;
+    fix += `3. Issue check for $${shortfall.toFixed(2)} by ${deadline}.\n`;
+    fix += `4. Establish separate "rest_break_pay" tracking in payroll system.\n`;
+    fix += `5. Configure payroll to auto-calculate rest breaks = ROUNDUP(hours/4) × 10 minutes × hourly_rate/60.\n`;
+    fix += `6. Modify CSV template to include separate "rest_break_pay" column.\n`;
+    fix += `7. Train payroll: Rest breaks are ALWAYS paid separately for piece-rate workers.\n`;
+    fix += `8. Conduct quarterly audits to verify rest break compliance.`;
+    return fix;
+  },
+
+  overtime_7th_day: (params) => {
+    const {
+      employeeName,
+      maxStreakLength,
+      regularPay,
+      premiumOwed,
+      totalOwed,
+      deadline,
+    } = params;
+    let fix = `1. Identify all instances of 7+ consecutive work days in past 12 months.\n`;
+    fix += `2. For each 7th consecutive day: Calculate premium as (8 hrs × base) × 0.5 + (excess hrs) × 1.0).\n`;
+    fix += `3. Total back 7th day premium: $${premiumOwed.toFixed(2)}.\n`;
+    fix += `4. Total owed: Regular pay $${regularPay.toFixed(
+      2,
+    )} + Premium $${premiumOwed.toFixed(2)} = $${totalOwed.toFixed(2)}.\n`;
+    fix += `5. Issue check for $${totalOwed.toFixed(2)} by ${deadline}.\n`;
+    fix += `6. Update payroll: Flag weeks with 7+ work days for automatic 7th day premium.\n`;
+    fix += `7. Implement policy: Guarantee at least 1 day off per 7-day period.\n`;
+    fix += `8. Train managers on 7th day premium obligations.\n`;
+    fix += `9. Create tracking dashboard to monitor consecutive work day streaks.`;
+    return fix;
+  },
+
+  pattern_matched: (params) => {
+    const { employeeName, violationType, state } = params;
+    let fix = `Pattern-matched violation detected: ${violationType}.\n\n`;
+    fix += `NEXT STEPS:\n`;
+    fix += `1. Provide detailed payroll records for ${employeeName || "[Employee Name]"} for past 90 days.\n`;
+    fix += `2. Include: hours worked daily, pay per period, classification, job duties.\n`;
+    fix += `3. Include: work schedule if violation involves break requirements.\n`;
+    fix += `4. Include: meal/rest break taken for each shift if applicable.\n`;
+    fix += `5. Once data provided, exact corrective payment will be calculated by ${new Date(
+      Date.now() + 30 * 24 * 60 * 60 * 1000,
+    ).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    })}.\n`;
+    fix += `6. For immediate severity assessment, contact ${state} Department of Labor or DLSE.`;
+    return fix;
+  },
+};
+
 export function checkMinWageViolation(
   employee: EmployeeRecord,
   state: string,
@@ -445,18 +665,38 @@ export function checkMinWageViolation(
   if (effectiveHourlyRate < minWage) {
     const rule = STATE_RULES.find((r) => r.state === state);
     const regionStr = region ? ` (${region})` : "";
+    const backWages =
+      Math.round(
+        (minWage - effectiveHourlyRate) * (employee.hours_worked || 0) * 100,
+      ) / 100;
+    const deadline = generatePaymentDeadline();
+
+    let suggestedFix = `1. Immediately increase hourly rate from $${effectiveHourlyRate.toFixed(
+      2,
+    )}/hr to $${minWage}/hr. `;
+    suggestedFix += `2. Calculate back wages: ($${minWage}/hr - $${effectiveHourlyRate.toFixed(
+      2,
+    )}/hr) × ${employee.hours_worked} hours = $${backWages.toFixed(2)}. `;
+    suggestedFix += `3. Pay $${backWages.toFixed(2)} in back wages to ${employee.name || "[Employee Name]"} by ${deadline}. `;
+    suggestedFix += `4. Update payroll system to reflect new minimum rate of $${minWage}/hr. `;
+    suggestedFix += `5. Document correction in employee file per ${state} recordkeeping requirements.`;
+
+    if (state === "CA") {
+      suggestedFix += ` WARNING: If not paid within 30 days, ${state} Waiting Time Law (Labor Code §203) adds additional penalties.`;
+    }
+
     return {
       employee_name: employee.name || "Unknown",
       violation_type: "minimum_wage",
       severity: "critical",
       description: `Employee paid ${effectiveHourlyRate.toFixed(
         2,
-      )}/hr, below ${state}${regionStr} minimum wage of ${minWage}/hr`,
+      )}/hr, below ${state}${regionStr} minimum wage of ${minWage}/hr. Back wages owed: $${backWages.toFixed(2)}.`,
       law_citation: rule?.lawCitations.minWage ?? null,
-      penalty_estimate: `$${Math.round((minWage - effectiveHourlyRate) * (employee.hours_worked || 1) * 100) / 100} in back wages + penalties`,
-      current_value: `${effectiveHourlyRate.toFixed(2)}/hr`,
-      required_value: `${minWage}/hr`,
-      suggested_fix: `Increase hourly rate to ${minWage}/hr and pay back wages for all hours worked`,
+      penalty_estimate: `$${backWages.toFixed(2)} in back wages + statutory penalties up to $${(backWages * 0.3).toFixed(2)} + DLSE fines`,
+      current_value: `${effectiveHourlyRate.toFixed(2)}/hr (total: $${(employee.gross_pay || 0).toFixed(2)})`,
+      required_value: `${minWage}/hr (total: $${(minWage * (employee.hours_worked || 0)).toFixed(2)})`,
+      suggested_fix: suggestedFix,
       combo_violations: [],
       industry_context: null,
       detected_loopholes: [],
@@ -594,10 +834,12 @@ export function checkOvertimeViolation(
     }
   }
 
-  const shortfall = Math.round((totalOwed - (employee.gross_pay || 0)) * 100) / 100;
+  const shortfall =
+    Math.round((totalOwed - (employee.gross_pay || 0)) * 100) / 100;
   if (shortfall <= 0) return null; // No violation if properly paid
 
   const rule = STATE_RULES.find((r) => r.state === state);
+  const deadline = generatePaymentDeadline();
 
   // Determine if we have explicit daily/weekly breakdown data
   const hasDailyBreakdown =
@@ -607,14 +849,24 @@ export function checkOvertimeViolation(
     hoursWorked > (overtimeRules.weeklyThreshold ?? 40);
 
   // Adjust messaging when weekly overtime is detected without daily breakdown data
-  let adjustedPenaltyEstimate = `$${shortfall.toFixed(2)} in back wages + penalties`;
+  let adjustedPenaltyEstimate = `$${shortfall.toFixed(2)} in back wages + statutory penalties`;
   let adjustedRequiredValue = `$${totalOwed.toFixed(2)} (${detailedCalc})`;
-  let adjustedSuggestedFix = `Recalculate pay using ${state} overtime rules: ${detailedCalc}. Pay difference of $${shortfall.toFixed(2)} immediately.`;
+  let adjustedSuggestedFix = `1. Recalculate pay using ${state} overtime rules: ${detailedCalc}. 2. Current pay: $${(
+    employee.gross_pay || 0
+  ).toFixed(2)}. 3. Total owed: $${totalOwed.toFixed(
+    2,
+  )}. 4. Pay difference of $${shortfall.toFixed(
+    2,
+  )} to ${employee.name || "[Employee Name]"} by ${deadline}. 5. Update time tracking system to automatically flag overtime. 6. Train supervisors on ${state} overtime rules.`;
 
   if (isWeeklyOnlyViolation && !hasDailyBreakdown) {
-    adjustedPenaltyEstimate = `Estimated $${shortfall.toFixed(2)} in back wages (requires weekly breakdown to confirm) + penalties`;
-    adjustedRequiredValue = `Estimated $${totalOwed.toFixed(2)} based on weekly threshold (actual depends on daily distribution)`;
-    adjustedSuggestedFix = `Hours reported (${hoursWorked}) exceed ${state} weekly overtime threshold (${overtimeRules.weeklyThreshold ?? 40}). Requires weekly/daily breakdown data to calculate exact overtime owed. Provide work schedule for precise calculation.`;
+    adjustedPenaltyEstimate = `Estimated $${shortfall.toFixed(
+      2,
+    )} in back wages (requires weekly breakdown to confirm) + statutory penalties`;
+    adjustedRequiredValue = `Estimated $${totalOwed.toFixed(
+      2,
+    )} based on weekly threshold (actual depends on daily distribution)`;
+    adjustedSuggestedFix = `1. Hours reported (${hoursWorked}) exceed ${state} weekly overtime threshold (${overtimeRules.weeklyThreshold ?? 40}). 2. Requires weekly/daily breakdown data to calculate exact overtime owed. 3. Provide work schedule in CSV format for precise calculation. 4. Once confirmed, pay back wages by ${deadline}.`;
   }
 
   return {
@@ -624,7 +876,9 @@ export function checkOvertimeViolation(
     description,
     law_citation: rule?.lawCitations.overtime ?? null,
     penalty_estimate: adjustedPenaltyEstimate,
-    current_value: `Paid $${employee.gross_pay} for ${hoursWorked} hours`,
+    current_value: `Paid $${(employee.gross_pay || 0).toFixed(
+      2,
+    )} for ${hoursWorked} hours`,
     required_value: adjustedRequiredValue,
     suggested_fix: adjustedSuggestedFix,
     combo_violations: [],
@@ -737,7 +991,8 @@ export function check7thDayViolation(
   const expectedTotalPay = regularPay + totalPremiumOwed;
 
   // Check if employee was already paid correctly
-  const shortfall = Math.round((expectedTotalPay - (employee.gross_pay || 0)) * 100) / 100;
+  const shortfall =
+    Math.round((expectedTotalPay - (employee.gross_pay || 0)) * 100) / 100;
 
   if (shortfall <= 0) {
     return null; // No violation - already paid correctly
@@ -746,24 +1001,36 @@ export function check7thDayViolation(
   const rule = STATE_RULES.find((r) => r.state === state);
   const severity = shortfall > 500 ? "critical" : "high";
 
+  const paymentDeadline = generatePaymentDeadline();
+
+  let suggestedFix = `1. Identify all instances of 7+ consecutive work days in past 12 months.\n`;
+  suggestedFix += `2. For each 7th consecutive day worked:\n`;
+  suggestedFix += `   a. If 8 hours or less: Calculate premium as hours × $${hourlyRate.toFixed(2)} × 0.5 (1.5x total pay).\n`;
+  suggestedFix += `   b. If more than 8 hours: Calculate as (8 hrs × $${hourlyRate.toFixed(2)} × 0.5) + (excess hrs × $${hourlyRate.toFixed(2)} × 1.0) (2x for excess).\n`;
+  suggestedFix += `3. Total back 7th day premium: ${violationDetails.join("; ")}.\n`;
+  suggestedFix += `4. Total owed: Regular pay $${regularPay.toFixed(2)} + Premium $${totalPremiumOwed.toFixed(2)} = $${expectedTotalPay.toFixed(2)}; shortfall $${shortfall.toFixed(2)}.\n`;
+  suggestedFix += `5. Issue check for $${shortfall.toFixed(2)} by ${paymentDeadline}.\n`;
+  suggestedFix += `6. Update payroll system: Flag weeks with 7+ work days for automatic 7th day premium calculation.\n`;
+  suggestedFix += `7. Implement scheduling policy: Guarantee at least 1 day off per 7-day period for all employees.\n`;
+  suggestedFix += `8. Train managers: 7th consecutive day triggers premium pay obligation; avoid scheduling unless rest day given.\n`;
+  suggestedFix += `9. Create tracking dashboard: Monitor consecutive work day streaks weekly to ensure compliance going forward.`;
+
   return {
     employee_name: employee.name || "Unknown",
     violation_type: "overtime_7th_day",
     severity,
-    description: `Employee worked ${maxStreakLength} consecutive days; 7th day overtime premium not paid. Violations on: ${violations
+    description: `Employee worked ${maxStreakLength} consecutive days without required rest. 7th day overtime premium ($${totalPremiumOwed.toFixed(2)}) not paid. Violations on: ${violations
       .map((v) => v.date)
-      .join(", ")}. Requires work schedule data for full validation.`,
+      .join(", ")}.`,
     law_citation: "CA Labor Code §510(a)",
-    penalty_estimate: `$${shortfall.toFixed(2)} in back wages + penalties`,
+    penalty_estimate: `$${shortfall.toFixed(2)} in back wages + wage order penalties + interest`,
     current_value: `Paid $${(employee.gross_pay || 0).toFixed(
       2,
     )} for ${totalHours} hours over ${sortedDates.length} days`,
     required_value: `$${expectedTotalPay.toFixed(2)} (${violationDetails.join(
       "; ",
     )})`,
-    suggested_fix: `Pay 1.5x for first 8 hours and 2x for hours beyond 8 on 7th consecutive day. Total owed: $${shortfall.toFixed(
-      2,
-    )}. Provide at least one day off per week to avoid future violations.`,
+    suggested_fix: suggestedFix,
     combo_violations: [],
     industry_context: null,
     detected_loopholes: [],
@@ -792,23 +1059,94 @@ export function checkMealRestBreakViolation(
     return null;
   }
 
-  // This is a simplified check; GPT-4 will provide more detailed analysis
-  // based on actual break schedules if provided in CSV
+  // Check if actual daily break schedule data is available
+  const hasBreakScheduleData =
+    employee.work_schedule &&
+    employee.work_schedule.length > 0 &&
+    employee.daily_break_hours !== undefined &&
+    employee.daily_break_hours !== null;
+
   const rule = STATE_RULES.find((r) => r.state === state);
   const hourlyRate =
     employee.hourly_rate || (employee.gross_pay || 0) / (hoursWorked || 1);
+
+  // If actual break schedule data is NOT available, flag the violation but request data
+  if (!hasBreakScheduleData) {
+    return {
+      employee_name: employee.name || "Unknown",
+      violation_type: "meal_rest_break",
+      severity: "high",
+      description: `Hours reported (${hoursWorked}) exceed meal/rest break thresholds. Cannot calculate exact penalties without daily break schedule data.`,
+      law_citation: rule?.lawCitations.mealBreaks ?? null,
+      penalty_estimate: "Pending break schedule data for calculation",
+      current_value: "Break schedule data not provided in employee record",
+      required_value: `Daily work_schedule with hours/day (e.g., "2024-01-15: 10 hours") and actual breaks taken (e.g., "daily_break_hours" field)`,
+      suggested_fix: `1. Provide detailed daily work schedule for ${employee.name || "[Employee Name]"} for the past 90 days.\n2. Include hours worked and meal/rest breaks taken each day in CSV format.\n3. Once data is provided, we will calculate exact missed breaks and owed premium pay.\n4. Expected timeline: ${generatePaymentDeadline()} to complete analysis and issue corrective payment.`,
+      combo_violations: [],
+      industry_context: null,
+      detected_loopholes: [],
+    };
+  }
+
+  // If break schedule data IS available, calculate actual violations
+  let actualMealBreaksMissed = 0;
+  let actualRestBreaksMissed = 0;
+  let totalBreakPayOwed = 0;
+
+  // Iterate through work schedule to find days with violations
+  if (employee.work_schedule) {
+    for (const day of employee.work_schedule) {
+      const dailyHours = employee.daily_hours_by_date?.[day] || 0;
+      const dailyBreaksTaken = employee.daily_break_hours_by_date?.[day] || 0;
+
+      // Check meal break requirement (typically 30 min after 5 hours)
+      if (
+        dailyHours > mealBreakRules.mealPeriodHours &&
+        dailyBreaksTaken < mealBreakRules.mealDurationMinutes / 60
+      ) {
+        actualMealBreaksMissed++;
+        totalBreakPayOwed +=
+          mealBreakRules.premiumPayPerMissedBreak * hourlyRate;
+      }
+
+      // Check rest break requirement (10 min per 4 hours)
+      const requiredRestHours =
+        Math.floor(dailyHours / 4) * (mealBreakRules.restBreakMinutes / 60);
+      if (requiredRestHours > dailyBreaksTaken) {
+        const restShortfall = requiredRestHours - dailyBreaksTaken;
+        actualRestBreaksMissed += Math.ceil(
+          restShortfall / (mealBreakRules.restBreakMinutes / 60),
+        );
+        totalBreakPayOwed += restShortfall * hourlyRate;
+      }
+    }
+  }
+
+  // If no actual violations found after detailed analysis
+  if (actualMealBreaksMissed === 0 && actualRestBreaksMissed === 0) {
+    return null;
+  }
+
+  const paymentDeadline = generatePaymentDeadline();
+
+  let suggestedFix = `1. Review confirmed break schedule showing ${actualMealBreaksMissed} missed meal breaks and ${actualRestBreaksMissed} missed rest breaks.\n`;
+  suggestedFix += `2. Calculate meal break penalties: ${actualMealBreaksMissed} missed meals × ${mealBreakRules.premiumPayPerMissedBreak} hour × $${hourlyRate.toFixed(2)}/hr = $${(actualMealBreaksMissed * mealBreakRules.premiumPayPerMissedBreak * hourlyRate).toFixed(2)}.\n`;
+  suggestedFix += `3. Calculate rest break penalties: ${actualRestBreaksMissed} missed rests × 0.5 hour × $${hourlyRate.toFixed(2)}/hr = $${(actualRestBreaksMissed * 0.5 * hourlyRate).toFixed(2)}.\n`;
+  suggestedFix += `4. Pay total owed: $${totalBreakPayOwed.toFixed(2)} by ${paymentDeadline}.\n`;
+  suggestedFix += `5. Implement mandatory break tracking system in payroll software (clock-in/out for breaks).\n`;
+  suggestedFix += `6. Train all managers on ${state} meal/rest break requirements (${mealBreakRules.mealDurationMinutes}min meal after ${mealBreakRules.mealPeriodHours}hrs, ${mealBreakRules.restBreakMinutes}min rest per 4 hours).\n`;
+  suggestedFix += `7. Establish monitoring process to audit break compliance weekly.`;
 
   return {
     employee_name: employee.name || "Unknown",
     violation_type: "meal_rest_break",
     severity: "high",
-    description: `Hours reported (${hoursWorked}) exceed meal/rest break thresholds; compliance risk likely depending on daily hour distribution. Break schedule data required for full analysis.`,
+    description: `Employee missed ${actualMealBreaksMissed} meal breaks and ${actualRestBreaksMissed} rest breaks per schedule analysis. Premium pay owed: $${totalBreakPayOwed.toFixed(2)}.`,
     law_citation: rule?.lawCitations.mealBreaks ?? null,
-    penalty_estimate: `$${(mealBreakRules.premiumPayPerMissedBreak * hourlyRate).toFixed(2)} per missed break`,
-    current_value: "Meal/rest break schedule not provided",
+    penalty_estimate: `$${totalBreakPayOwed.toFixed(2)} in premium wages + DLSE penalties + interest`,
+    current_value: `${actualMealBreaksMissed} meal breaks and ${actualRestBreaksMissed} rest breaks taken`,
     required_value: `${mealBreakRules.mealDurationMinutes}-minute meal after ${mealBreakRules.mealPeriodHours} hours; ${mealBreakRules.restBreakMinutes}-minute rest per 4 hours`,
-    suggested_fix:
-      "Provide detailed break schedule in CSV data for accurate analysis",
+    suggested_fix: suggestedFix,
     combo_violations: [],
     industry_context: null,
     detected_loopholes: [],
@@ -877,6 +1215,24 @@ export function checkExemptClassification(
   const rule = STATE_RULES.find((r) => r.state === state);
   const severity =
     salaryShortfall > exemptRule.salaryThreshold * 0.2 ? "critical" : "high";
+  const decisionDeadline = new Date();
+  decisionDeadline.setDate(decisionDeadline.getDate() + 14);
+  const decisionDateStr = decisionDeadline.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+  const reclassificationDate = new Date();
+  reclassificationDate.setDate(reclassificationDate.getDate() + 7);
+  const reclassificationDateStr = reclassificationDate.toLocaleDateString(
+    "en-US",
+    {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    },
+  );
+  const wagesPaymentDeadline = generatePaymentDeadline();
 
   let descriptionParts: string[] = [];
   if (salaryShortfall > 0) {
@@ -896,32 +1252,49 @@ export function checkExemptClassification(
     }
   }
 
+  let suggestedFix = `DECISION REQUIRED BY ${decisionDateStr}. Choose one option:\n\n`;
+  suggestedFix += `OPTION 1 - RECLASSIFY AS NON-EXEMPT:\n`;
+  suggestedFix += `1. Reclassify ${employee.name || "[Employee Name]"} as non-exempt effective ${reclassificationDateStr}.\n`;
+  suggestedFix += `2. Calculate back overtime wages: ${overtimeHoursPerWeek} hours/week × 52 weeks × $${hourlyRate.toFixed(
+    2,
+  )}/hr × 0.5 (overtime premium) = $${backWagesOwed.toFixed(2)}.\n`;
+  suggestedFix += `3. Pay $${backWagesOwed.toFixed(
+    2,
+  )} in back overtime wages by ${wagesPaymentDeadline}.\n`;
+  suggestedFix += `4. Update payroll system to track overtime for this employee.\n`;
+  suggestedFix += `5. Provide written reclassification notice to employee.\n\n`;
+  suggestedFix += `OPTION 2 - MAINTAIN EXEMPT STATUS:\n`;
+  suggestedFix += `1. Increase annual salary from $${annualSalary.toFixed(
+    0,
+  )} to minimum $${exemptRule.salaryThreshold.toFixed(0)} effective ${reclassificationDateStr}.\n`;
+  suggestedFix += `2. Adjustment payment for current period: $${(
+    (exemptRule.salaryThreshold - annualSalary) /
+    12
+  ).toFixed(2)} (prorated to ${reclassificationDateStr}).\n`;
+  suggestedFix += `3. Ensure job duties align with exempt classification (${exemptKeywords.join(
+    ", ",
+  )}).\n`;
+  suggestedFix += `4. Document classification rationale in employee file.\n`;
+  suggestedFix += `5. Provide written salary increase notice to employee.`;
+
   return {
     employee_name: employee.name || "Unknown",
     violation_type: "exempt_misclassification",
     severity,
     description: `Employee improperly classified as exempt: ${descriptionParts.join(
       "; ",
-    )}. Misclassified employees are entitled to overtime pay.`,
+    )}. Misclassified employees are entitled to overtime pay. Decision required by ${decisionDateStr}.`,
     law_citation: rule?.lawCitations.exemptClassification ?? null,
     penalty_estimate: `$${backWagesOwed.toFixed(
       2,
-    )} in back overtime wages + penalties`,
+    )} in back overtime wages + DLSE penalties + interest`,
     current_value: `Annual salary: $${annualSalary.toFixed(
       0,
     )}, Classification: ${employee.classification}`,
     required_value: `Minimum salary: $${exemptRule.salaryThreshold.toFixed(
       0,
     )}, Duties test: Must have ${exemptKeywords.join(" | ")} in job title`,
-    suggested_fix: `Either (1) Reclassify as non-exempt and pay ${backWagesOwed.toFixed(
-      2,
-    )} in back overtime wages, or (2) Increase annual salary to $${exemptRule.salaryThreshold.toFixed(
-      0,
-    )} and ensure job duties match exempt classification. ${
-      !hasJobTitle
-        ? "Provide a clear job title describing exempt duties (e.g., manager, executive)."
-        : "Confirm duties align with exempt criteria (manager/executive/professional)."
-    }`,
+    suggested_fix: suggestedFix,
     combo_violations: [],
     industry_context: null,
     detected_loopholes: [],
@@ -950,7 +1323,8 @@ export function checkPieceRateRestBreakCompliance(
   const requiredRestBreakPay = requiredRestBreakHours * effectiveRate;
 
   const providedRestBreakPay = employee.rest_break_pay || 0;
-  const shortfall = Math.round((requiredRestBreakPay - providedRestBreakPay) * 100) / 100;
+  const shortfall =
+    Math.round((requiredRestBreakPay - providedRestBreakPay) * 100) / 100;
 
   if (shortfall <= 0.01) {
     // Sufficient or properly paid
@@ -959,26 +1333,34 @@ export function checkPieceRateRestBreakCompliance(
 
   const rule = STATE_RULES.find((r) => r.state === state);
 
+  const paymentDeadline = generatePaymentDeadline();
+
+  let suggestedFix = `1. Calculate required rest break compensation: ${hoursWorked} hours ÷ 4 = ${Math.ceil(hoursWorked / 4)} breaks × 10 minutes each = ${requiredRestBreakMinutes} minutes.\n`;
+  suggestedFix += `2. Convert to payment: ${requiredRestBreakHours.toFixed(2)} hours × $${effectiveRate.toFixed(2)}/hr = $${requiredRestBreakPay.toFixed(2)} owed.\n`;
+  suggestedFix += `3. Subtract already-paid rest break amounts: $${requiredRestBreakPay.toFixed(2)} - $${providedRestBreakPay.toFixed(2)} = $${shortfall.toFixed(2)} shortfall.\n`;
+  suggestedFix += `4. Issue check for $${shortfall.toFixed(2)} by ${paymentDeadline}.\n`;
+  suggestedFix += `5. Establish separate tracking in payroll: Create "rest_break_pay" field in time/attendance system.\n`;
+  suggestedFix += `6. Configure payroll to auto-calculate: Rest breaks = ROUNDUP(hours_worked/4) × 10 minutes × hourly_rate/60.\n`;
+  suggestedFix += `7. Modify CSV upload template to include separate "rest_break_pay" column for manual entry during transition.\n`;
+  suggestedFix += `8. Train payroll staff: Rest breaks are ALWAYS paid separately for piece-rate workers, even if already paid piece-rate for the day.\n`;
+  suggestedFix += `9. Conduct quarterly audit of piece-rate payments to verify rest break compliance.`;
+
   return {
     employee_name: employee.name || "Unknown",
     violation_type: "piece_rate_rest_break",
     severity: "high",
-    description: `Piece-rate worker missing or under-compensated for required rest breaks. CA Labor Code §226.2 requires paid rest breaks: ${requiredRestBreakMinutes} minutes ($${requiredRestBreakPay.toFixed(
-      2,
-    )}) but received $${providedRestBreakPay.toFixed(2)}`,
+    description: `Piece-rate worker under-compensated for required rest breaks by $${shortfall.toFixed(2)}. CA Labor Code §226.2 requires ${requiredRestBreakMinutes} minutes of paid rest ($${requiredRestBreakPay.toFixed(2)}); received $${providedRestBreakPay.toFixed(2)}.`,
     law_citation: "CA Labor Code §226.2",
     penalty_estimate: `$${shortfall.toFixed(
       2,
-    )} in back rest break pay + penalties`,
+    )} in back rest break pay + wage order penalties + interest`,
     current_value: `Rest break pay: $${providedRestBreakPay.toFixed(2)}`,
     required_value: `$${requiredRestBreakPay.toFixed(
       2,
     )} (${requiredRestBreakMinutes} minutes at $${effectiveRate.toFixed(
       2,
     )}/hr)`,
-    suggested_fix: `Provide separate paid rest break compensation of $${shortfall.toFixed(
-      2,
-    )}. Include rest_break_pay field in future CSVs. Ensure 10-minute paid rest for every 4 hours worked.`,
+    suggested_fix: suggestedFix,
     combo_violations: [],
     industry_context: null,
     detected_loopholes: [],
@@ -1023,18 +1405,25 @@ export function checkPieceRateCompliance(
 
   const rule = STATE_RULES.find((r) => r.state === state);
   const regionStr = region ? ` (${region})` : "";
-  const backWages = Math.round((minWage - effectiveRate) * hoursWorked * 100) / 100;
+  const backWages =
+    Math.round((minWage - effectiveRate) * hoursWorked * 100) / 100;
   const violationType =
     payType === "piece_rate"
       ? "piece_rate_minimum_wage"
       : "commission_below_minimum";
 
-  let suggestedFix = `Ensure total compensation meets ${state}${regionStr} minimum wage of $${minWage}/hr; pay back wages of $${backWages.toFixed(
-    2,
-  )}.`;
+  const paymentDeadline = generatePaymentDeadline();
+
+  let suggestedFix = `1. Calculate shortfall: (${minWage.toFixed(2)}/hr - ${effectiveRate.toFixed(2)}/hr) × ${hoursWorked} hours = $${backWages.toFixed(2)} owed.\n`;
+  suggestedFix += `2. Issue check for $${backWages.toFixed(2)} by ${paymentDeadline}.\n`;
+  suggestedFix += `3. Review compensation structure: piece rates must average at least $${minWage.toFixed(2)}/hr including all productive hours.\n`;
+  suggestedFix += `4. Implement dual-track system: hourly minimum wage tracking PLUS piece-rate productivity pay.\n`;
+  suggestedFix += `5. Set up weekly audit: track hourly equivalent = (total_pay ÷ hours_worked) vs $${minWage.toFixed(2)} minimum.\n`;
+  suggestedFix += `6. Document adjustment in employee file with calculation breakdown.\n`;
+  suggestedFix += `7. Prospectively increase piece rates or adjust rates to ensure future compliance with $${minWage.toFixed(2)}/hr floor.`;
+
   if (state === "CA" && payType === "piece_rate") {
-    suggestedFix +=
-      " Also, CA Labor Code §226.2 requires separate paid rest breaks for piece-rate workers.";
+    suggestedFix += `\n8. CA REQUIREMENT: Implement separate paid rest breaks for piece-rate workers per Labor Code §226.2; calculate as ${Math.ceil(hoursWorked / 4)} breaks × 10 min/break = ${Math.ceil(hoursWorked / 4) * 10} minutes paid rest time.`;
   }
 
   return {
@@ -1046,12 +1435,12 @@ export function checkPieceRateCompliance(
       " ",
     )} worker paid $${effectiveRate.toFixed(
       2,
-    )}/hr, below ${state}${regionStr} minimum wage of $${minWage}/hr`,
+    )}/hr, below ${state}${regionStr} minimum wage of $${minWage}/hr. Back wages owed: $${backWages.toFixed(2)}.`,
     law_citation:
       rule?.lawCitations.pieceRate || rule?.lawCitations.minWage || null,
-    penalty_estimate: `$${backWages.toFixed(2)} in back wages + penalties`,
+    penalty_estimate: `$${backWages.toFixed(2)} in back wages + wage order penalties + interest`,
     current_value: `${effectiveRate.toFixed(2)}/hr`,
-    required_value: `${minWage}/hr`,
+    required_value: `$${minWage}/hr minimum`,
     suggested_fix: suggestedFix,
     combo_violations: [],
     industry_context: null,
@@ -1323,4 +1712,83 @@ export function normalizeState(location: string): string {
 
   // Default: return uppercase
   return location.toUpperCase();
+}
+
+// ===== FIX GENERATION HELPER FUNCTIONS =====
+
+/**
+ * Generate a compliance deadline (typically 30 days from now)
+ */
+export function generatePaymentDeadline(): string {
+  const deadline = new Date();
+  deadline.setDate(deadline.getDate() + 30);
+  return deadline.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+/**
+ * Format back wages instruction with employee name, rates, and amounts
+ */
+export function formatBackWagesInstruction(
+  employeeName: string,
+  currentRate: number,
+  requiredRate: number,
+  hoursWorked: number,
+  totalOwed: number,
+): string {
+  const rateShortfall = requiredRate - currentRate;
+  const deadline = generatePaymentDeadline();
+  return `Pay $${totalOwed.toFixed(
+    2,
+  )} in back wages to ${employeeName} by ${deadline}. Calculation: ($${requiredRate.toFixed(
+    2,
+  )}/hr required - $${currentRate.toFixed(2)}/hr actual) × ${hoursWorked} hours = $${totalOwed.toFixed(
+    2,
+  )}.`;
+}
+
+/**
+ * Format rate change instruction
+ */
+export function formatRateChangeInstruction(
+  currentRate: number,
+  newRate: number,
+  effectiveDate: string,
+): string {
+  return `Increase hourly rate from $${currentRate.toFixed(
+    2,
+  )}/hr to $${newRate.toFixed(
+    2,
+  )}/hr effective ${effectiveDate}. Update payroll system with new rate and notify employee in writing.`;
+}
+
+/**
+ * Format detailed overtime calculation breakdown
+ */
+export function formatOvertimeCalculation(
+  regularHours: number,
+  regularRate: number,
+  otHours: number,
+  otRate: number,
+  doubleHours: number = 0,
+  doubleRate: number = 0,
+): string {
+  let calc = `Regular (0-${regularHours}hrs): $${(
+    regularHours * regularRate
+  ).toFixed(2)} @ $${regularRate.toFixed(2)}/hr. `;
+  calc += `Overtime (${regularHours}-${
+    regularHours + otHours
+  }hrs): $${(otHours * otRate).toFixed(2)} @ $${otRate.toFixed(2)}/hr (1.5x). `;
+  if (doubleHours > 0) {
+    calc += `Double-time (${regularHours + otHours}+hrs): $${(
+      doubleHours * doubleRate
+    ).toFixed(2)} @ $${doubleRate.toFixed(2)}/hr (2x). `;
+  }
+  const total =
+    regularHours * regularRate + otHours * otRate + doubleHours * doubleRate;
+  calc += `Total: $${total.toFixed(2)}.`;
+  return calc;
 }

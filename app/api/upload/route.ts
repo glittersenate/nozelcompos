@@ -170,8 +170,6 @@ export async function POST(req: Request) {
       file_name: file.name,
       total_employees: employeeRecords.length,
       violations_found: 0,
-      compliance_score: null,
-      processing_time_seconds: null,
       raw_data: employeeRecords,
       violations: null,
       batch_id: null,

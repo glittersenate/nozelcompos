@@ -14,7 +14,7 @@ const phaseDescriptions: Record<string, string> = {
 
 export async function GET(
   _req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
     const authHeader = _req.headers.get("authorization");
@@ -22,7 +22,7 @@ export async function GET(
     if (!validation.valid || !validation.apiKey) {
       return NextResponse.json(
         { error: validation.error || "Invalid API key" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -50,7 +50,7 @@ export async function GET(
       const estimatedTotal = (elapsedSeconds / check.progress_percentage) * 100;
       estimatedTimeRemaining = Math.max(
         0,
-        Math.ceil(estimatedTotal - elapsedSeconds)
+        Math.ceil(estimatedTotal - elapsedSeconds),
       );
     }
 
@@ -69,6 +69,7 @@ export async function GET(
       ...(status === "completed" && {
         violations_found: check.violations_found,
         compliance_score: check.compliance_score,
+        risk_score: check.risk_score,
         processing_time_seconds: check.processing_time_seconds,
       }),
     };
@@ -78,7 +79,7 @@ export async function GET(
     console.error("/api/v1/batch/[id]/status error:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

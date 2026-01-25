@@ -14,6 +14,7 @@ export interface ApiAnalyzeResponse {
     suggested_fix: string | null;
   }>;
   compliance_score: number;
+  risk_score: number | null;
   analysis_time_ms: number;
 }
 
@@ -30,6 +31,7 @@ export interface ApiBatchResponse {
   current_phase?: string;
   employees_processed?: number;
   estimated_time_remaining_seconds?: number;
+  risk_score?: number | null;
 }
 
 export interface ApiErrorResponse {
@@ -46,6 +48,7 @@ export interface WebhookPayload {
     total_employees: number;
     violations_found?: number;
     compliance_score?: number;
+    risk_score?: number | null;
     processing_time_seconds?: number;
     status?: "completed" | "failed";
     error?: string;
