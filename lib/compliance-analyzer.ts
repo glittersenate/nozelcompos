@@ -227,7 +227,9 @@ export function generateEmployeeFingerprint(employee: EmployeeRecord): string {
     normalizeState(employee.location || ""),
     (employee.hours_worked || 0).toFixed(2),
     (employee.gross_pay || 0).toFixed(2),
-    (employee.classification || "").trim().toLowerCase(),
+    String(employee.classification || "")
+      .trim()
+      .toLowerCase(),
     (employee.pay_type || "hourly").toLowerCase(),
     (employee.hourly_rate || employee.salary || 0).toFixed(2),
   ].join("|");

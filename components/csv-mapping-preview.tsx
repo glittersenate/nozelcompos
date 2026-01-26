@@ -105,6 +105,16 @@ export function CSVMappingPreview({
   const overlayStartRef = useRef<number | null>(null);
   const MIN_OVERLAY_MS = 700;
 
+  // Manual edit state
+  const [editMode, setEditMode] = useState(false);
+  const [editingCell, setEditingCell] = useState<{
+    row: number;
+    field: string;
+  } | null>(null);
+  const [localEdits, setLocalEdits] = useState<
+    Record<number, Record<string, string>>
+  >({});
+
   const hasSuggestedMappings =
     Object.keys(parseResult.suggestedMappings ?? {}).length > 0;
   const hasDataIssues = useMemo(() => {
@@ -330,6 +340,56 @@ export function CSVMappingPreview({
     });
   };
 
+  const handleCellClick = (rowIdx: number, field: string) => {
+    if (!editMode) return;
+    setEditingCell({ row: rowIdx, field });
+  };
+
+  const handleCellChange = (rowIdx: number, field: string, value: string) => {
+    // Get the canonical field name for this header
+    const canonicalField = canonicalFromHeader(field, mappings);
+
+    setLocalEdits((prev) => ({
+      ...prev,
+      [rowIdx]: { ...prev[rowIdx], [canonicalField]: value },
+    }));
+  };
+
+  const handleToggleEditMode = () => {
+    // Just toggle edit mode, preserve edits
+    setEditingCell(null);
+    setEditMode(!editMode);
+  };
+
+  const handleApplyManualEdits = async () => {
+    setIsApplying(true);
+    try {
+      // Use parseResult.data as the base (already parsed and validated)
+      // Apply manual edits on top of it
+      const editedData = parseResult.data.map((row, idx) => {
+        if (localEdits[idx]) {
+          return { ...row, ...localEdits[idx] };
+        }
+        return row;
+      });
+
+      console.log("Edited parseResult.data:", editedData);
+      console.log("Is array?", Array.isArray(editedData));
+
+      // Pass all corrected data - parseResult.data is already in EmployeeRecord format
+      onMappingsApplied(editedData as any, previewId);
+    } catch (error) {
+      console.error("Error in handleApplyManualEdits:", error);
+      toast({
+        title: "Error applying edits",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
   const handleApplyAndContinue = async () => {
     setIsApplying(true);
     try {
@@ -453,6 +513,26 @@ export function CSVMappingPreview({
 
           {/* Data Preview Table */}
           <div className="space-y-3">
+            {/* Edit mode indicator */}
+            {editMode && (
+              <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                  <p className="text-sm text-blue-900 dark:text-blue-100">
+                    <span className="font-semibold">Edit mode active</span> —
+                    Click any cell to edit
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleToggleEditMode}
+                  className="text-xs"
+                >
+                  Done Editing
+                </Button>
+              </div>
+            )}
             {/* Loading indicator for preview parsing */}
             {isPreviewLoading && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -529,6 +609,8 @@ export function CSVMappingPreview({
                           </TableCell>
                           {previewHeaders.map((header) => {
                             const value = (row as Record<string, any>)[header];
+                            const editedValue = localEdits[idx]?.[header];
+                            const displayValue = editedValue ?? value;
                             const canonical = canonicalFromHeader(
                               header,
                               mappings,
@@ -549,9 +631,67 @@ export function CSVMappingPreview({
                                 : hasInvalidHours
                                   ? "border-l-2 border-orange-500 bg-orange-50/50 dark:bg-orange-950/20"
                                   : "";
+
+                            const isEditing =
+                              editMode &&
+                              editingCell?.row === idx &&
+                              editingCell?.field === header;
+
                             return (
-                              <TableCell key={header} className={cellClasses}>
-                                <span className="text-sm">{value ?? ""}</span>
+                              <TableCell
+                                key={header}
+                                className={`p-0 ${cellClasses} ${
+                                  editMode && !isEditing
+                                    ? "cursor-pointer hover:bg-muted/30"
+                                    : ""
+                                }`}
+                                onClick={() => handleCellClick(idx, header)}
+                              >
+                                {isEditing ? (
+                                  <input
+                                    autoFocus
+                                    type="text"
+                                    value={displayValue ?? ""}
+                                    onChange={(e) =>
+                                      handleCellChange(
+                                        idx,
+                                        header,
+                                        e.target.value,
+                                      )
+                                    }
+                                    onBlur={() => setEditingCell(null)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        setEditingCell(null);
+                                      }
+                                      if (e.key === "Escape") {
+                                        setLocalEdits((prev) => {
+                                          const newEdits = {
+                                            ...prev,
+                                          };
+                                          delete newEdits[idx]?.[header];
+                                          return newEdits;
+                                        });
+                                        setEditingCell(null);
+                                      }
+                                    }}
+                                    className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-blue-400 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                  />
+                                ) : (
+                                  <span className="inline-block px-3 py-2 text-sm">
+                                    {editedValue && editedValue !== value ? (
+                                      <span className="text-green-700 dark:text-green-400 font-medium">
+                                        {displayValue ?? ""}
+                                      </span>
+                                    ) : (
+                                      <span
+                                        className={!value ? "text-red-500" : ""}
+                                      >
+                                        {displayValue ?? ""}
+                                      </span>
+                                    )}
+                                  </span>
+                                )}
                               </TableCell>
                             );
                           })}
@@ -567,39 +707,48 @@ export function CSVMappingPreview({
           <Separator />
 
           {/* AI Auto-Fix Section */}
-          {hasDataIssues && shouldShowAIFix && !showAIFix && (
+          {hasDataIssues && shouldShowAIFix && !showAIFix && !editMode && (
             <div className="border border-border p-4 rounded-lg">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <Sparkles className="h-5 w-5 text-primary" />
                   <div>
                     <p className="text-sm font-semibold text-foreground">
-                      Use AI to fix data issues
+                      Fix data issues
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      AI will automatically correct missing names, negative
-                      values, and invalid data
+                      Choose AI to fix automatically or manually edit cells
                     </p>
                   </div>
                 </div>
-                <Button
-                  size="sm"
-                  onClick={handleAIAutoFix}
-                  disabled={isFixing}
-                  className="whitespace-nowrap"
-                >
-                  {isFixing ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Analyzing
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4 mr-2" />
-                      Fix with AI
-                    </>
-                  )}
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleToggleEditMode}
+                    className="whitespace-nowrap"
+                  >
+                    ✏️ Edit Manually
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={handleAIAutoFix}
+                    disabled={isFixing}
+                    className="whitespace-nowrap"
+                  >
+                    {isFixing ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Analyzing
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-4 w-4 mr-2" />
+                        Fix with AI
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
             </div>
           )}
@@ -722,14 +871,42 @@ export function CSVMappingPreview({
         <Button
           variant="outline"
           onClick={onCancel}
-          disabled={isApplying || isFixing}
+          disabled={isApplying || isFixing || editMode}
           className="order-2 sm:order-1"
         >
           Cancel
         </Button>
 
+        {/* Manual edit mode buttons */}
+        {editMode && (
+          <>
+            <Button
+              variant="outline"
+              onClick={handleToggleEditMode}
+              disabled={isApplying}
+              className="order-2 sm:order-2"
+            >
+              Cancel Edits
+            </Button>
+            <Button
+              onClick={handleApplyManualEdits}
+              disabled={isApplying}
+              className="order-1 sm:order-3"
+            >
+              {isApplying ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Applying
+                </>
+              ) : (
+                "Apply Changes"
+              )}
+            </Button>
+          </>
+        )}
+
         {/* Show different buttons based on state */}
-        {!showAIFix && !hasSuggestedMappings && (
+        {!editMode && !showAIFix && !hasSuggestedMappings && (
           <Button
             onClick={handleApplyAndContinue}
             disabled={isApplying}
@@ -746,7 +923,7 @@ export function CSVMappingPreview({
           </Button>
         )}
 
-        {!showAIFix && hasSuggestedMappings && (
+        {!editMode && !showAIFix && hasSuggestedMappings && (
           <>
             <Button
               variant="outline"
@@ -773,7 +950,7 @@ export function CSVMappingPreview({
           </>
         )}
 
-        {showAIFix && correctedData && (
+        {!editMode && showAIFix && correctedData && (
           <Button
             onClick={handleApplyAndContinue}
             disabled={isApplying}
