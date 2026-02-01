@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Contact | Nozel",
-  description: "Contact Nozel for support, sales, or partnership inquiries.",
+  title: "Contact Nozel | Sales, Support & Partnership Inquiries",
+  description:
+    "Get in touch with Nozel's team for payroll compliance questions, enterprise sales, technical support, or partnership opportunities. We respond within 1 business day.",
 };
 
 const contacts = [

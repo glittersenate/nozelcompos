@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Nozel",
-  description: "How Nozel collects, uses, and protects your data.",
+  title: "Privacy Policy | Nozel - Data Security & Compliance",
+  description:
+    "Learn how Nozel protects your payroll data with enterprise-grade security, GDPR compliance, and SOC 2 standards. Your privacy is our priority.",
 };
 
 export default function PrivacyPage() {

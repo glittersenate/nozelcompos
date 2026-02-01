@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | Nozel",
-  description: "Terms of Service for using Nozel's AI compliance platform.",
+  title: "Terms of Service | Nozel - AI Payroll Compliance Platform",
+  description:
+    "Terms of Service for Nozel's AI-powered payroll compliance platform. Understand your rights and responsibilities when using our compliance checking services.",
 };
 
 export default function TermsPage() {
