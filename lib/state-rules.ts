@@ -1448,6 +1448,1522 @@ export function checkPieceRateCompliance(
   };
 }
 
+export function checkSplitShiftPremium(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  // Only applies to California
+  if (state !== "CA") return null;
+
+  // Requires work_schedule with shift timing data
+  if (
+    !employee.work_schedule ||
+    employee.work_schedule.length === 0 ||
+    !employee.shift_start_time ||
+    !employee.shift_end_time
+  ) {
+    // Cannot determine without schedule data
+    return null;
+  }
+
+  // Check if this is a split shift (>1 hour gap between work periods)
+  // For now, detect via shift patterns or explicit split_shift flag
+  if (!employee.split_shift) return null;
+
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+
+  // CA requires 1 hour premium at minimum wage for split shifts
+  const minWage = getMinWageForState(state, 2026);
+  if (!minWage) return null;
+
+  const premiumOwed = minWage; // 1 hour at minimum wage
+  const providedPremium = employee.split_shift_premium || 0;
+  const shortfall = Math.round((premiumOwed - providedPremium) * 100) / 100;
+
+  if (shortfall <= 0) return null; // Already paid
+
+  const deadline = generatePaymentDeadline();
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "split_shift_premium",
+    severity: "high",
+    description: `Split shift worked (non-consecutive shifts >1hr apart) without required premium. CA requires $${premiumOwed.toFixed(2)} (1hr at minimum wage) premium pay.`,
+    law_citation: "CA IWC Wage Order §4",
+    penalty_estimate: `$${shortfall.toFixed(2)} in back premium pay + DLSE penalties`,
+    current_value: `Split shift premium paid: $${providedPremium.toFixed(2)}`,
+    required_value: `$${premiumOwed.toFixed(2)} (1 hour at CA minimum wage)`,
+    suggested_fix: `1. Identify all split shifts in past 3 years (shifts with >1hr unpaid gap between work periods).\n2. Calculate premium: 1 hour × $${minWage}/hr = $${premiumOwed.toFixed(2)} per split shift.\n3. Pay $${shortfall.toFixed(2)} for this occurrence by ${deadline}.\n4. Update payroll system to auto-detect split shifts (shift_end_time - shift_start_time - hours_worked > 1hr).\n5. Configure automatic premium payment for all future split shifts.\n6. Train schedulers: Avoid split shifts or ensure premium is paid.`,
+    combo_violations: [],
+    industry_context: null,
+    detected_loopholes: [],
+  };
+}
+
+export function checkPaystubRequirements(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  // Applies to CA and NY primarily (most strict)
+  if (state !== "CA" && state !== "NY") return null;
+
+  // Check if paystub fields are provided
+  const hasPaystubData = employee.paystub_provided !== undefined;
+
+  if (!hasPaystubData) {
+    // Cannot verify without paystub data
+    return {
+      employee_name: employee.name || "Unknown",
+      violation_type: "paystub_violation",
+      severity: "medium",
+      description: `Cannot verify paystub compliance. ${state} requires detailed paystubs with: employee info, employer info, pay dates, hours worked, rates, gross/net pay, all deductions.`,
+      law_citation:
+        state === "CA"
+          ? "CA Labor Code §226(a)"
+          : "NY Labor Law §195(3) (WTPA)",
+      penalty_estimate:
+        state === "NY"
+          ? "$250-$5,000 per violation (NY WTPA penalties are severe)"
+          : "$50-$4,000 per violation + attorney fees",
+      current_value: "Paystub data not provided for verification",
+      required_value: `${state} compliant paystub with: dates, hours, rates, gross pay, deductions, net pay, pay period, employer details`,
+      suggested_fix: `1. Provide sample paystub for ${employee.name || "[Employee Name]"} for verification.\n2. Ensure paystubs include: employee name/SSN, employer name/address, pay period dates, hours worked, rates of pay, gross wages, all deductions itemized, net wages.\n3. ${state === "NY" ? "NY WTPA requirement: Must provide rate of pay notice at hire and annually." : "CA requirement: Must include all applicable hourly rates if multiple rates paid."}\n4. Review all employee paystubs for past 3 years for compliance.\n5. Update payroll system to generate compliant paystubs.`,
+      combo_violations: [],
+      industry_context: null,
+      detected_loopholes: [],
+    };
+  }
+
+  // If paystub data is provided, check for completeness
+  const paystubFields = employee.paystub_fields || {};
+  const requiredFields =
+    state === "CA"
+      ? [
+          "hours_worked",
+          "rate_of_pay",
+          "gross_wages",
+          "deductions",
+          "net_wages",
+          "pay_period",
+        ]
+      : [
+          "hours_worked",
+          "rate_of_pay",
+          "gross_wages",
+          "deductions",
+          "net_wages",
+          "pay_period",
+          "overtime_rate",
+        ];
+
+  const missingFields = requiredFields.filter((field) => !paystubFields[field]);
+
+  if (missingFields.length === 0) return null; // Compliant
+
+  const deadline = generatePaymentDeadline();
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "paystub_violation",
+    severity: state === "NY" ? "high" : "medium",
+    description: `Paystub missing required fields: ${missingFields.join(", ")}. ${state} law requires detailed wage statements.`,
+    law_citation:
+      state === "CA" ? "CA Labor Code §226(a)" : "NY Labor Law §195(3) (WTPA)",
+    penalty_estimate:
+      state === "NY"
+        ? "$250-$5,000 per violation (NY WTPA penalties)"
+        : "$50-$4,000 per initial violation + $100 per subsequent",
+    current_value: `Paystub provided with fields: ${Object.keys(paystubFields).join(", ")}`,
+    required_value: `Must include: ${requiredFields.join(", ")}`,
+    suggested_fix: `1. Immediately update paystub template to include: ${missingFields.join(", ")}.\n2. Re-issue corrected paystubs for ${employee.name || "[Employee Name]"} for past 3 years by ${deadline}.\n3. ${state === "NY" ? "CRITICAL: NY WTPA violations carry $250-$5,000 penalties PER EMPLOYEE. Prioritize immediate correction." : "CA allows private right of action - employees can sue for violations."}\n4. Audit all employee paystubs for compliance.\n5. Configure payroll software to auto-generate compliant paystubs.`,
+    combo_violations: [],
+    industry_context: null,
+    detected_loopholes: [],
+  };
+}
+
+export function checkIllegalWageDeductions(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  // Check if deductions are present
+  if (!employee.deductions || employee.deductions.length === 0) {
+    return null;
+  }
+
+  const illegalDeductionTypes = [
+    "register_shortage",
+    "cash_shortage",
+    "walkout",
+    "breakage",
+    "damaged_goods",
+    "uniform",
+    "tools",
+    "equipment",
+    "training",
+  ];
+
+  const foundIllegalDeductions = employee.deductions.filter((d: any) =>
+    illegalDeductionTypes.some((type) =>
+      d.type?.toLowerCase().includes(type.replace("_", " ")),
+    ),
+  );
+
+  if (foundIllegalDeductions.length === 0) return null;
+
+  const totalIllegalDeductions = foundIllegalDeductions.reduce(
+    (sum: number, d: any) => sum + (d.amount || 0),
+    0,
+  );
+
+  const rule = STATE_RULES.find((r) => r.state === state);
+  const deadline = generatePaymentDeadline();
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+  const minWage = getMinWageForState(state, 2026);
+
+  // Check if deductions reduced pay below minimum wage
+  const netHourlyRate =
+    hourlyRate - totalIllegalDeductions / (employee.hours_worked || 1);
+  const belowMinWage = minWage && netHourlyRate < minWage;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "illegal_wage_deduction",
+    severity: belowMinWage ? "critical" : "high",
+    description: `Illegal wage deductions totaling $${totalIllegalDeductions.toFixed(2)}: ${foundIllegalDeductions.map((d: any) => `${d.type} ($${d.amount})`).join(", ")}. ${state} prohibits deductions for business expenses, register shortages, breakage, uniforms.${belowMinWage ? " CRITICAL: Deductions reduced pay below minimum wage." : ""}`,
+    law_citation:
+      state === "CA"
+        ? "CA Labor Code §221, §400-410"
+        : state === "NY"
+          ? "NY Labor Law §193"
+          : "State wage deduction laws",
+    penalty_estimate: `$${totalIllegalDeductions.toFixed(2)} reimbursement + ${belowMinWage ? "minimum wage back wages +" : ""} statutory penalties + liquidated damages`,
+    current_value: `Net pay after deductions: $${((employee.gross_pay || 0) - totalIllegalDeductions).toFixed(2)}`,
+    required_value: `Gross pay without illegal deductions: $${(employee.gross_pay || 0).toFixed(2)}`,
+    suggested_fix: `1. IMMEDIATELY reimburse $${totalIllegalDeductions.toFixed(2)} to ${employee.name || "[Employee Name]"} by ${deadline}.\n2. Prohibited deductions: ${foundIllegalDeductions.map((d: any) => d.type).join(", ")}.\n3. ${state} LAW: Employers must bear business costs (register shortages, walkouts, breakage, uniforms, tools).\n4. Remove all policies allowing such deductions from employee handbook.\n5. Audit all employees for past 3 years; reimburse all illegal deductions.\n6. ${belowMinWage ? "URGENT: Pay also violated minimum wage - calculate additional back wages owed." : ""}\n7. Train management: NEVER deduct for business expenses, mistakes, or losses.\n8. Update payroll system to block prohibited deduction types.`,
+    combo_violations: belowMinWage ? ["minimum_wage"] : [],
+    industry_context: null,
+    detected_loopholes: [],
+  };
+}
+
+export function checkTipPoolingWithManagers(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  // Check if this is a tipped employee
+  if (
+    !employee.classification?.toLowerCase().includes("tipped") &&
+    !employee.tips_received
+  ) {
+    return null;
+  }
+
+  // Check if tip pooling includes managers/supervisors
+  if (
+    !employee.tip_pool_participants ||
+    employee.tip_pool_participants.length === 0
+  ) {
+    return null;
+  }
+
+  const managerKeywords = [
+    "manager",
+    "supervisor",
+    "owner",
+    "director",
+    "executive",
+    "boss",
+    "head",
+  ];
+
+  const hasManagersInPool = employee.tip_pool_participants.some((p: string) =>
+    managerKeywords.some((keyword) => p.toLowerCase().includes(keyword)),
+  );
+
+  if (!hasManagersInPool) return null;
+
+  const managersInPool = employee.tip_pool_participants.filter((p: string) =>
+    managerKeywords.some((keyword) => p.toLowerCase().includes(keyword)),
+  );
+
+  // Estimate tip loss (conservative: 10-20% of tips go to managers)
+  const tipsReceived = employee.tips_received || 0;
+  const estimatedLoss = Math.round(tipsReceived * 0.15 * 100) / 100;
+
+  const deadline = generatePaymentDeadline();
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "illegal_tip_pooling",
+    severity: "critical",
+    description: `Illegal tip pooling with managers/supervisors: ${managersInPool.join(", ")}. Federal law (FLSA) and ${state} law prohibit managers from participating in tip pools. Estimated tip loss: $${estimatedLoss.toFixed(2)}.`,
+    law_citation: "FLSA §203(m), DOL Final Rule 2021",
+    penalty_estimate: `$${estimatedLoss.toFixed(2)} in reimbursed tips + liquidated damages (2x) = $${(estimatedLoss * 2).toFixed(2)} + attorney fees`,
+    current_value: `Tip pool includes: ${employee.tip_pool_participants.join(", ")}`,
+    required_value:
+      "Tip pool limited to non-supervisory, customer-facing staff only (servers, bussers, bartenders)",
+    suggested_fix: `1. IMMEDIATELY remove all managers/supervisors from tip pool: ${managersInPool.join(", ")}.\n2. Calculate tips shared with managers for past 3 years.\n3. Reimburse ${employee.name || "[Employee Name]"} estimated $${estimatedLoss.toFixed(2)} + actual calculated amount by ${deadline}.\n4. FEDERAL LAW: Managers, supervisors, and owners CANNOT participate in tip pools under any circumstances.\n5. Redefine tip pool: Only non-supervisory, customer-facing employees (servers, bussers, bartenders, hosts, food runners).\n6. Update tip pooling policy in employee handbook immediately.\n7. Train all staff: Report to DOL if managers take tips.\n8. PENALTY RISK: Employees can sue for 2x tips + attorney fees; DOL can impose additional penalties.`,
+    combo_violations: [],
+    industry_context:
+      "HOSPITALITY CRITICAL: Tip pooling violations are the #1 wage theft issue in restaurants. DOL actively investigates.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkSecondMealPeriod(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  // Only applies to California
+  if (state !== "CA") return null;
+
+  const hoursWorked = employee.hours_worked || 0;
+
+  // Second meal period required after 10 hours
+  if (hoursWorked <= 10) return null;
+
+  // Check meal breaks taken
+  const mealBreaksTaken = employee.meal_breaks_taken || 0;
+
+  // If 2+ meal breaks taken, compliant
+  if (mealBreaksTaken >= 2) return null;
+
+  // Calculate penalty: 1 hour at regular rate per missed break
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+  const premiumOwed = hourlyRate; // 1 hour premium
+
+  const deadline = generatePaymentDeadline();
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "second_meal_period",
+    severity: "high",
+    description: `Worked ${hoursWorked} hours with only ${mealBreaksTaken} meal break(s). CA requires second 30-minute meal period after 10 hours. Premium owed: $${premiumOwed.toFixed(2)}.`,
+    law_citation: "CA Labor Code §512",
+    penalty_estimate: `$${premiumOwed.toFixed(2)} in premium pay + DLSE penalties`,
+    current_value: `${mealBreaksTaken} meal break(s) for ${hoursWorked} hours`,
+    required_value: "2 meal breaks (30 min each) for shifts over 10 hours",
+    suggested_fix: `1. Calculate all shifts >10 hours in past 3 years with <2 meal breaks.\n2. Pay premium: 1 hour at regular rate ($${hourlyRate.toFixed(2)}/hr) per violation.\n3. Issue check for $${premiumOwed.toFixed(2)} by ${deadline}.\n4. Update scheduling: Automatically schedule 2nd meal break for shifts >10 hours.\n5. CA LAW: 2nd meal can be waived ONLY if shift is ≤12 hours AND 1st meal was not waived AND employee consents in writing.\n6. Implement break tracking system to monitor compliance.\n7. Train managers: Second meal break is REQUIRED after 10 hours (no exceptions unless valid waiver).`,
+    combo_violations: [],
+    industry_context: null,
+    detected_loopholes: [],
+  };
+}
+
+export function checkAutoDeductMealBreaks(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  // Check if auto-deduct is happening
+  if (
+    !employee.auto_deduct_breaks ||
+    employee.meal_breaks_taken === undefined
+  ) {
+    return null;
+  }
+
+  // Check if scheduled breaks don't match actual breaks taken
+  const scheduledBreaks = employee.scheduled_breaks || 0;
+  const actualBreaks = employee.meal_breaks_taken || 0;
+
+  // If auto-deducting more breaks than actually taken
+  if (scheduledBreaks <= actualBreaks) return null;
+
+  const missedBreaksAutoDeducted = scheduledBreaks - actualBreaks;
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+
+  // Calculate wage theft: 0.5 hour per missed break (30 min meal)
+  const stolenWages =
+    Math.round(missedBreaksAutoDeducted * 0.5 * hourlyRate * 100) / 100;
+
+  const deadline = generatePaymentDeadline();
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "auto_deduct_breaks",
+    severity: "critical",
+    description: `WAGE THEFT: Payroll automatically deducts ${scheduledBreaks} meal breaks but employee only took ${actualBreaks}. Auto-deducting ${missedBreaksAutoDeducted} unpaid breaks = $${stolenWages.toFixed(2)} stolen wages. This is time-shaving.`,
+    law_citation:
+      state === "CA"
+        ? "CA Labor Code §226.7, Brinker Restaurant Corp. v. DLSE"
+        : "FLSA §6, §7; State wage theft laws",
+    penalty_estimate: `$${stolenWages.toFixed(2)} in back wages + premium pay for missed breaks + liquidated damages + DLSE penalties. Class action risk.`,
+    current_value: `Auto-deduct ${scheduledBreaks} breaks; only ${actualBreaks} actually taken`,
+    required_value: "Only deduct breaks actually taken and documented",
+    suggested_fix: `1. IMMEDIATELY disable automatic meal break deductions in payroll system.\n2. Calculate stolen wages: ${missedBreaksAutoDeducted} breaks × 0.5 hrs × $${hourlyRate.toFixed(2)}/hr = $${stolenWages.toFixed(2)}.\n3. Pay $${stolenWages.toFixed(2)} to ${employee.name || "[Employee Name]"} by ${deadline}.\n4. CRITICAL: This is wage theft (time shaving). Investigate all employees for past 3 years.\n5. Implement break attestation: Employees clock out/in for meal breaks OR attest breaks were taken.\n6. LEGAL REQUIREMENT: Employer must PROVIDE breaks, not ENSURE they're taken (CA), but CANNOT deduct time for breaks not taken.\n7. ${state === "CA" ? "CLASS ACTION RISK: CA employees frequently bring class actions for auto-deduct violations. Consult employment attorney immediately." : ""}\n8. Calculate premium pay owed for breaks not actually provided (separate from time-shaving reimbursement).`,
+    combo_violations: ["wage_theft", "meal_rest_break"],
+    industry_context:
+      "CRITICAL: Auto-deduct meal breaks are the #1 class action target in retail/hospitality. High risk.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkReportingTimePay(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  // Only applies to California
+  if (state !== "CA") return null;
+
+  if (
+    employee.scheduled_hours === undefined ||
+    employee.actual_hours_worked === undefined
+  ) {
+    return null;
+  }
+
+  const scheduled = employee.scheduled_hours || 0;
+  const actual = employee.actual_hours_worked || 0;
+
+  if (actual >= scheduled || actual >= 4) return null;
+
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+
+  const minimumHoursOwed = scheduled >= 4 ? 4 : 2;
+  const shortfall = minimumHoursOwed - actual;
+  const owedPay = Math.round(shortfall * hourlyRate * 100) / 100;
+
+  if (owedPay <= 0) return null;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "reporting_time_pay",
+    severity: "high",
+    description: `Employee scheduled ${scheduled} hours but only worked ${actual} hours. CA requires minimum ${minimumHoursOwed} hours reporting time pay. Owed: $${owedPay.toFixed(2)}.`,
+    law_citation: "CA IWC Wage Order §5",
+    penalty_estimate: `$${owedPay.toFixed(2)} in reporting time pay`,
+    current_value: `Paid for ${actual} hours`,
+    required_value: `Minimum ${minimumHoursOwed} hours pay`,
+    suggested_fix: `Pay reporting time premium of $${owedPay.toFixed(2)}. Update policy to notify employees of shift cancellations in advance.`,
+    combo_violations: [],
+    industry_context: null,
+    detected_loopholes: [],
+  };
+}
+
+export function checkOnCallPay(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.on_call_hours || employee.on_call_hours === 0) {
+    return null;
+  }
+
+  const onCallPay = employee.on_call_pay || 0;
+  if (onCallPay > 0) return null;
+
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+
+  const estimatedOwed =
+    Math.round(employee.on_call_hours * hourlyRate * 0.5 * 100) / 100;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "on_call_pay",
+    severity: "high",
+    description: `${employee.on_call_hours} on-call hours with no compensation. Restricted on-call time is compensable. Estimated: $${estimatedOwed.toFixed(2)}.`,
+    law_citation:
+      state === "CA" ? "Morillion v. Royal Packing (2000)" : "FLSA §785.17",
+    penalty_estimate: `$${estimatedOwed.toFixed(2)} + liquidated damages`,
+    current_value: `${employee.on_call_hours} hrs, $0 paid`,
+    required_value: "Compensable if significantly restricted",
+    suggested_fix: `Pay on-call time or reduce restrictions. Calculate: ${employee.on_call_hours} hrs × 50% rate.`,
+    combo_violations: [],
+    industry_context: "Common in healthcare, IT, maintenance",
+    detected_loopholes: [],
+  };
+}
+
+export function checkSpreadOfHoursPay(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (state !== "NY") return null;
+
+  if (!employee.shift_start_time || !employee.shift_end_time) {
+    return null;
+  }
+
+  const startTime = new Date(employee.shift_start_time);
+  const endTime = new Date(employee.shift_end_time);
+  const spreadHours =
+    (endTime.getTime() - startTime.getTime()) / (1000 * 60 * 60);
+
+  if (spreadHours <= 10) return null;
+
+  const spreadPayProvided = employee.spread_of_hours_pay || 0;
+  const minWage = 17; // NY 2026
+  const shortfall = Math.round((minWage - spreadPayProvided) * 100) / 100;
+
+  if (shortfall <= 0) return null;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "spread_of_hours",
+    severity: "high",
+    description: `Shift spread ${spreadHours.toFixed(1)} hours. NY requires 1 hour premium for spreads >10 hours. Owed: $${shortfall.toFixed(2)}.`,
+    law_citation: "NY Labor Law §161",
+    penalty_estimate: `$${shortfall.toFixed(2)}`,
+    current_value: `${spreadHours.toFixed(1)} hour spread`,
+    required_value: "$17 spread-of-hours pay",
+    suggested_fix: `Pay $${shortfall.toFixed(2)} spread premium. Configure payroll for auto-calculation.`,
+    combo_violations: [],
+    industry_context: "Common in hospitality split shifts",
+    detected_loopholes: [],
+  };
+}
+
+export function checkCallInCallBackPay(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.call_in_shift || !employee.actual_hours_worked) {
+    return null;
+  }
+
+  const actualHours = employee.actual_hours_worked || 0;
+  if (actualHours >= 4) return null;
+
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+
+  const minimumHours = state === "CA" ? 2 : 4;
+  const shortfall = minimumHours - actualHours;
+  const owedPay = Math.round(shortfall * hourlyRate * 100) / 100;
+
+  if (owedPay <= 0) return null;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "call_in_pay",
+    severity: "medium",
+    description: `Call-in shift ${actualHours} hours. Minimum ${minimumHours}-hour pay required. Owed: $${owedPay.toFixed(2)}.`,
+    law_citation: "CA IWC Wage Order §5",
+    penalty_estimate: `$${owedPay.toFixed(2)}`,
+    current_value: `${actualHours} hours`,
+    required_value: `${minimumHours} hours minimum`,
+    suggested_fix: `Pay $${owedPay.toFixed(2)} call-in premium.`,
+    combo_violations: [],
+    industry_context: null,
+    detected_loopholes: [],
+  };
+}
+
+export function checkFinalWagesTiming(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.termination_date || !employee.final_payment_date) {
+    return null;
+  }
+
+  const termDate = new Date(employee.termination_date);
+  const paymentDate = new Date(employee.final_payment_date);
+  const daysLate = Math.floor(
+    (paymentDate.getTime() - termDate.getTime()) / (1000 * 60 * 60 * 24),
+  );
+
+  const maxDays =
+    state === "CA" ? (employee.termination_type === "fired" ? 0 : 3) : 14;
+
+  if (daysLate <= maxDays) return null;
+
+  const dailyWage = (employee.gross_pay || 0) / 5;
+  const penaltyDays = Math.min(daysLate - maxDays, state === "CA" ? 30 : 14);
+  const penalty = Math.round(dailyWage * penaltyDays * 100) / 100;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "final_wages_timing",
+    severity: state === "CA" ? "critical" : "high",
+    description: `Final wages ${daysLate} days late. ${state} requires ${maxDays}-day payment. ${state === "CA" ? `Waiting time penalty: $${penalty.toFixed(2)}` : ""}`,
+    law_citation: state === "CA" ? "CA Labor Code §201-203" : "State law",
+    penalty_estimate:
+      state === "CA" ? `$${penalty.toFixed(2)}` : "Statutory penalties",
+    current_value: `${daysLate} days`,
+    required_value: `${maxDays} days`,
+    suggested_fix: `${state === "CA" ? `Pay $${penalty.toFixed(2)} waiting time penalty.` : ""} Update termination procedures.`,
+    combo_violations: [],
+    industry_context:
+      state === "CA" ? "CA penalties are automatic and strict" : null,
+    detected_loopholes: [],
+  };
+}
+
+export function checkPayFrequency(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.pay_frequency) {
+    return null;
+  }
+
+  const frequency = employee.pay_frequency.toLowerCase();
+  let violation = false;
+  let required = "";
+
+  if (state === "NY") {
+    const isManual = employee.classification?.toLowerCase().includes("manual");
+    if (isManual && frequency !== "weekly") {
+      violation = true;
+      required = "Weekly for manual workers";
+    }
+  } else if (state === "CA" && frequency === "monthly") {
+    violation = true;
+    required = "Semi-monthly minimum";
+  }
+
+  if (!violation) return null;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "pay_frequency",
+    severity: "medium",
+    description: `Paid ${frequency}, violates ${state} requirement: ${required}.`,
+    law_citation: state === "NY" ? "NY Labor Law §191" : "CA Labor Code §204",
+    penalty_estimate: "Statutory penalties",
+    current_value: employee.pay_frequency,
+    required_value: required,
+    suggested_fix: `Change pay frequency to ${required}. Notify employees.`,
+    combo_violations: [],
+    industry_context: null,
+    detected_loopholes: [],
+  };
+}
+
+export function checkUniformEquipmentCosts(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  const uniformCost = employee.uniform_cost || 0;
+  const equipmentCost = employee.equipment_cost || 0;
+  const totalCost = uniformCost + equipmentCost;
+
+  if (totalCost === 0) return null;
+
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+  const minWage = state === "CA" ? 16.9 : state === "NY" ? 17 : 7.25;
+  const netRate = hourlyRate - totalCost / (employee.hours_worked || 1);
+  const belowMin = netRate < minWage;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "uniform_equipment_cost",
+    severity: belowMin ? "critical" : "high",
+    description: `Charged $${totalCost.toFixed(2)} for uniforms/equipment. ${["CA", "NY", "IL"].includes(state) ? "ILLEGAL: Must provide free." : "Reduces below minimum wage."}`,
+    law_citation:
+      state === "CA"
+        ? "CA Labor Code §2802"
+        : state === "NY"
+          ? "NY Labor Law §198-c"
+          : "FLSA §203(m)",
+    penalty_estimate: `$${totalCost.toFixed(2)} reimbursement`,
+    current_value: `Charged $${totalCost.toFixed(2)}`,
+    required_value: ["CA", "NY", "IL"].includes(state)
+      ? "No cost to employee"
+      : "Cannot reduce below min wage",
+    suggested_fix: `Reimburse $${totalCost.toFixed(2)}. Remove charges from payroll.`,
+    combo_violations: belowMin ? ["minimum_wage"] : [],
+    industry_context: "Common in healthcare, hospitality, construction",
+    detected_loopholes: [],
+  };
+}
+
+export function checkDualJobsSplitRate(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.tipped_hours || !employee.non_tipped_hours) {
+    return null;
+  }
+
+  const tipped = employee.tipped_hours || 0;
+  const nonTipped = employee.non_tipped_hours || 0;
+  const total = tipped + nonTipped;
+  const nonTippedPct = (nonTipped / total) * 100;
+
+  if (nonTippedPct <= 20) return null;
+
+  const tipCreditRate = employee.tip_credit_rate || 0;
+  const minWage = state === "CA" ? 16.9 : state === "NY" ? 17 : 7.25;
+  const excess = nonTipped - total * 0.2;
+  const shortfall = excess * (minWage - tipCreditRate);
+  const owed = Math.round(shortfall * 100) / 100;
+
+  if (owed <= 0) return null;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "dual_jobs_split_rate",
+    severity: "critical",
+    description: `${nonTippedPct.toFixed(1)}% non-tipped work (>${20}%). 80/20 rule violated. Owed: $${owed.toFixed(2)}.`,
+    law_citation: "DOL Opinion FLSA2018-27",
+    penalty_estimate: `$${owed.toFixed(2)} + 2x liquidated damages`,
+    current_value: `${nonTippedPct.toFixed(1)}% non-tipped`,
+    required_value: "<20% non-tipped work",
+    suggested_fix: `Pay $${owed.toFixed(2)}. Restructure: reduce non-tipped duties <20% or pay full min wage.`,
+    combo_violations: ["tip_credit_abuse"],
+    industry_context:
+      "CRITICAL in restaurants. Servers doing excessive side work.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkTipCreditNotice(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (
+    !employee.classification?.toLowerCase().includes("tipped") &&
+    !employee.tips_received
+  ) {
+    return null;
+  }
+
+  const hourlyRate = employee.hourly_rate || 0;
+  const minWage = state === "CA" ? 16.9 : state === "NY" ? 17 : 7.25;
+  if (hourlyRate >= minWage) return null;
+
+  if (employee.tip_credit_notice_provided === true) return null;
+
+  const tipCredit = minWage - hourlyRate;
+  const owed = Math.round(tipCredit * (employee.hours_worked || 0) * 100) / 100;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "tip_credit_notice",
+    severity: "critical",
+    description: `Tip credit $${tipCredit.toFixed(2)}/hr used without notice. ILLEGAL. Full min wage owed: $${owed.toFixed(2)}.`,
+    law_citation: "FLSA §203(m)",
+    penalty_estimate: `$${owed.toFixed(2)} + 2x liquidated damages`,
+    current_value: `Tip credit, no notice`,
+    required_value: "Written tip credit notice required",
+    suggested_fix: `Pay $${owed.toFixed(2)}. Create written tip credit notice. Have employees sign.`,
+    combo_violations: ["tip_credit_abuse"],
+    industry_context: "CRITICAL: Restaurants must provide notice at hire.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkAlternativeWorkweek(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (state !== "CA") return null;
+
+  const hours = employee.hours_worked || 0;
+  const days = employee.work_schedule?.length || 0;
+
+  const is4x10 = days === 4 && hours >= 38 && hours <= 42;
+  const is3x12 = days === 3 && hours >= 34 && hours <= 38;
+
+  if (!is4x10 && !is3x12) return null;
+
+  if (employee.aww_agreement_signed === true) return null;
+
+  const rate =
+    (employee.hourly_rate ||
+      (employee.gross_pay || 0) / (employee.hours_worked || 1)) * 1.5;
+  const regularHrs = days * 8;
+  const otHrs = Math.max(0, hours - regularHrs);
+  const owed = Math.round(otHrs * rate * 0.5 * 100) / 100;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "alternative_workweek",
+    severity: "critical",
+    description: `${is4x10 ? "4×10" : "3×12"} schedule without AWW agreement. CA requires 2/3 secret ballot + DLSE filing. Owed: $${owed.toFixed(2)}.`,
+    law_citation: "CA Labor Code §511",
+    penalty_estimate: `$${owed.toFixed(2)} overtime back wages`,
+    current_value: `${days}-day week, no AWW`,
+    required_value: "2/3 secret ballot + DLSE filing",
+    suggested_fix: `Pay $${owed.toFixed(2)}. Conduct proper AWW election or revert to 5×8 schedule.`,
+    combo_violations: ["overtime"],
+    industry_context:
+      "Common misconception: 4×10 requires employee vote, not just announcement.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkFluctuatingWorkweek(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (employee.overtime_method !== "fluctuating_workweek") {
+    return null;
+  }
+
+  const issues: string[] = [];
+
+  if (!employee.salary) {
+    issues.push("No fixed salary");
+  }
+
+  if (!employee.fww_agreement_signed) {
+    issues.push("No written agreement");
+  }
+
+  if (state === "CA") {
+    issues.push("CA prohibits FWW");
+  }
+
+  if (issues.length === 0) return null;
+
+  const hours = employee.hours_worked || 40;
+  if (hours <= 40) return null;
+
+  const salary = employee.salary || 0;
+  const regularRate = salary / hours;
+  const otHrs = hours - 40;
+  const fwwPay = otHrs * regularRate * 0.5;
+  const standardPay = otHrs * regularRate * 1.5;
+  const shortfall = Math.round((standardPay - fwwPay) * 100) / 100;
+
+  if (shortfall <= 0) return null;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "fluctuating_workweek_misuse",
+    severity: "critical",
+    description: `FWW method invalid: ${issues.join(", ")}. Must pay 1.5× OT not 0.5×. Owed: $${shortfall.toFixed(2)}.`,
+    law_citation: "29 CFR §778.114",
+    penalty_estimate: `$${shortfall.toFixed(2)} + 2x liquidated`,
+    current_value: `FWW with violations`,
+    required_value: "Fixed salary + written agreement + hours fluctuate",
+    suggested_fix: `Pay $${shortfall.toFixed(2)}. ${state === "CA" ? "CA PROHIBITS FWW. Switch to standard OT." : "Fix violations or switch to standard OT."}`,
+    combo_violations: ["overtime"],
+    industry_context: "Controversial method. Many states prohibit.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkMandatoryOvertimeLimits(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (state !== "CA" && state !== "NY") return null;
+
+  const isHealthcare =
+    employee.industry?.toLowerCase().includes("healthcare") ||
+    employee.industry?.toLowerCase().includes("hospital") ||
+    employee.industry?.toLowerCase().includes("nursing");
+
+  if (!isHealthcare) return null;
+
+  const hours = employee.hours_worked || 0;
+  const maxHours = state === "CA" ? 60 : 70;
+  const requirement =
+    state === "CA" ? "12 hrs/day, 80 hrs/2 weeks" : "16 hrs/24-hr period";
+
+  if (hours <= maxHours) return null;
+
+  const excess = hours - maxHours;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "mandatory_overtime_limits",
+    severity: "high",
+    description: `Healthcare worker ${hours} hours exceeds ${state} limits (${requirement}). Excess: ${excess.toFixed(1)} hours. Cannot REQUIRE beyond limits.`,
+    law_citation:
+      state === "CA" ? "CA Labor Code §1182.14" : "NY Labor Law §167",
+    penalty_estimate: "Civil penalties + DLSE fines",
+    current_value: `${hours} hours`,
+    required_value: `Cannot require >${requirement}`,
+    suggested_fix: `Ensure hours are voluntary, not mandatory. Hire additional staff. Document employee consent.`,
+    combo_violations: [],
+    industry_context: "Healthcare-specific. Protects patient safety.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkMealBreakTiming(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (state !== "CA") return null;
+
+  if (!employee.meal_break_start_time || !employee.shift_start_time) {
+    return null;
+  }
+
+  const hours = employee.hours_worked || 0;
+  if (hours <= 5) return null;
+
+  const shiftStart = new Date(employee.shift_start_time);
+  const mealStart = new Date(employee.meal_break_start_time);
+  const hoursBeforeMeal =
+    (mealStart.getTime() - shiftStart.getTime()) / (1000 * 60 * 60);
+
+  if (hoursBeforeMeal <= 5) return null;
+
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+  const premium = hourlyRate;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "meal_break_timing",
+    severity: "high",
+    description: `Meal break at ${hoursBeforeMeal.toFixed(1)} hours. CA requires START before 5th hour ends. Premium: $${premium.toFixed(2)}.`,
+    law_citation: "CA Labor Code §512, Brinker",
+    penalty_estimate: `$${premium.toFixed(2)}`,
+    current_value: `${hoursBeforeMeal.toFixed(1)} hours`,
+    required_value: "≤5.0 hours (must START by 5:00:00)",
+    suggested_fix: `Pay $${premium.toFixed(2)}. Schedule meals by 4.5 hours. Train managers: meal must START before 5th hour completes.`,
+    combo_violations: ["meal_rest_break"],
+    industry_context: "Common in restaurants/healthcare during rush periods.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkCashAdvanceLoanDeductions(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.loan_repayment && !employee.cash_advance_deduction) {
+    return null;
+  }
+
+  const deduction =
+    (employee.loan_repayment || 0) + (employee.cash_advance_deduction || 0);
+  if (deduction === 0) return null;
+
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+  const minWage = state === "CA" ? 16.9 : state === "NY" ? 17 : 7.25;
+  const netRate = hourlyRate - deduction / (employee.hours_worked || 1);
+  const belowMin = netRate < minWage;
+
+  // Check for excessive interest
+  const interestRate = employee.loan_interest_rate || 0;
+  const excessiveInterest = interestRate > 10; // >10% APR is questionable
+
+  if (!belowMin && !excessiveInterest) return null;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "loan_deduction",
+    severity: belowMin ? "critical" : "high",
+    description: `Loan/advance deduction $${deduction.toFixed(2)}${excessiveInterest ? ` at ${interestRate}% interest` : ""}. ${belowMin ? "Reduces below minimum wage." : ""}${excessiveInterest ? " Excessive interest rate." : ""}`,
+    law_citation:
+      state === "CA"
+        ? "CA Labor Code §224"
+        : state === "NY"
+          ? "NY Labor Law §193"
+          : "State wage deduction laws",
+    penalty_estimate: `Refund of ${excessiveInterest ? "excess interest" : "illegal deductions"}`,
+    current_value: `$${deduction.toFixed(2)} deduction${excessiveInterest ? `, ${interestRate}% rate` : ""}`,
+    required_value: "Cannot reduce below min wage. Reasonable interest only.",
+    suggested_fix: `${belowMin ? "Reduce deduction to preserve minimum wage." : ""} ${excessiveInterest ? "Reduce interest rate to reasonable level (<10%)." : ""} Obtain written authorization.`,
+    combo_violations: belowMin ? ["minimum_wage"] : [],
+    industry_context: "Payday advance deductions must preserve minimum wage.",
+    detected_loopholes: [],
+  };
+}
+
+// ===== TIER 2 RULES: Medium-Impact Violations =====
+
+export function checkPaidSickLeaveViolations(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.sick_leave_accrued && !employee.sick_leave_used) {
+    return null;
+  }
+
+  const accrued = employee.sick_leave_accrued || 0;
+  const used = employee.sick_leave_used || 0;
+  const denied = employee.sick_leave_denied || 0;
+
+  // Check various PSL violations
+  const issues: string[] = [];
+  let severity: "critical" | "high" | "medium" | "low" = "medium";
+
+  // CA: 1 hour per 30 worked, min 24 hrs/year, 3 days (24 hrs) per year usage
+  // NY: 1 hour per 30 worked, 40-56 hrs depending on employer size
+  const hoursWorked = employee.hours_worked || 0;
+  const expectedAccrual =
+    state === "CA" ? hoursWorked / 30 : state === "NY" ? hoursWorked / 30 : 0;
+
+  if (state === "CA" || state === "NY") {
+    if (accrued < expectedAccrual * 0.9) {
+      issues.push(
+        `Under-accrued sick leave (${accrued} hrs vs ${expectedAccrual.toFixed(1)} expected)`,
+      );
+      severity = "high";
+    }
+
+    if (denied > 0) {
+      issues.push(`Illegally denied ${denied} sick leave requests`);
+      severity = "critical";
+    }
+
+    if (employee.sick_leave_retaliation) {
+      issues.push("Retaliation for using sick leave");
+      severity = "critical";
+    }
+  }
+
+  if (issues.length === 0) return null;
+
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+  const shortage = Math.max(0, expectedAccrual - accrued);
+  const owedPay = Math.round(shortage * hourlyRate * 100) / 100;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "paid_sick_leave",
+    severity,
+    description: `Paid sick leave violations: ${issues.join("; ")}. ${owedPay > 0 ? `Owed: $${owedPay.toFixed(2)}` : ""}`,
+    law_citation:
+      state === "CA"
+        ? "CA Labor Code §246"
+        : state === "NY"
+          ? "NY Labor Law §196-b"
+          : "State PSL law",
+    penalty_estimate:
+      owedPay > 0
+        ? `$${owedPay.toFixed(2)} + penalties`
+        : "Statutory penalties",
+    current_value: `${accrued} hrs accrued, ${denied} denied`,
+    required_value: `${expectedAccrual.toFixed(1)} hrs minimum`,
+    suggested_fix: `${owedPay > 0 ? `Credit ${shortage.toFixed(1)} sick hours.` : ""} Review PSL policy. Train managers. ${employee.sick_leave_retaliation ? "INVESTIGATE RETALIATION CLAIM." : ""}`,
+    combo_violations: employee.sick_leave_retaliation ? ["retaliation"] : [],
+    industry_context: "CA/NY require paid sick leave for all employees.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkAgriculturalOvertimeThresholds(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.agricultural_worker) return null;
+
+  const hours = employee.hours_worked || 0;
+  let threshold = 40;
+  let required = "Standard 40 hours";
+
+  // CA: Phase-in to 40 hours by 2022 (completed)
+  if (state === "CA") {
+    threshold = 40; // Daily: 8.5 hrs in 2022+
+    required = "40 hrs/week or 8.5 hrs/day";
+  }
+
+  // NY: 60 hours for farmworkers
+  if (state === "NY") {
+    threshold = 60;
+    required = "60 hours/week";
+  }
+
+  if (hours <= threshold) return null;
+
+  const otHours = hours - threshold;
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+  const otPaid = employee.overtime_pay || 0;
+  const otOwed = otHours * hourlyRate * 1.5;
+  const shortfall = Math.max(0, otOwed - otPaid);
+
+  if (shortfall < 1) return null;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "agricultural_overtime",
+    severity: "high",
+    description: `Agricultural worker ${hours} hrs exceeds ${state} threshold (${threshold} hrs). OT shortfall: $${shortfall.toFixed(2)}.`,
+    law_citation:
+      state === "CA"
+        ? "CA Labor Code §857"
+        : state === "NY"
+          ? "NY Labor Law §2(4)"
+          : "State agricultural OT law",
+    penalty_estimate: `$${shortfall.toFixed(2)} + liquidated damages`,
+    current_value: `${hours} hrs, ${threshold} threshold`,
+    required_value: `OT after ${threshold} hrs`,
+    suggested_fix: `Pay $${shortfall.toFixed(2)} OT back wages. Update payroll for agricultural ${threshold}-hour threshold.`,
+    combo_violations: ["overtime"],
+    industry_context: `${state} has special agricultural OT rules.`,
+    detected_loopholes: [],
+  };
+}
+
+export function checkDomesticWorkerProtections(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.domestic_worker) return null;
+
+  const issues: string[] = [];
+  let severity: "high" | "medium" = "medium";
+
+  const hours = employee.hours_worked || 0;
+
+  // CA: Domestic workers get OT after 9 hrs/day or 45 hrs/week (live-out)
+  if (state === "CA") {
+    const threshold = employee.live_in_domestic ? 999 : 45; // Live-in has different rules
+    if (!employee.live_in_domestic && hours > 45) {
+      const otShortfall = (hours - 45) * (employee.hourly_rate || 0) * 0.5;
+      if (otShortfall > 1) {
+        issues.push(
+          `OT owed after 45 hrs (live-out): $${otShortfall.toFixed(2)}`,
+        );
+        severity = "high";
+      }
+    }
+  }
+
+  // NY: Domestic workers OT after 40 hrs (live-out) or 44 hrs (live-in)
+  if (state === "NY") {
+    const threshold = employee.live_in_domestic ? 44 : 40;
+    if (hours > threshold) {
+      const otHours = hours - threshold;
+      const hourlyRate =
+        employee.hourly_rate ||
+        (employee.gross_pay || 0) / (employee.hours_worked || 1);
+      const otOwed = otHours * hourlyRate * 1.5;
+      const otPaid = employee.overtime_pay || 0;
+      const shortfall = Math.max(0, otOwed - otPaid);
+      if (shortfall > 1) {
+        issues.push(`OT owed after ${threshold} hrs: $${shortfall.toFixed(2)}`);
+        severity = "high";
+      }
+    }
+  }
+
+  // Check for lack of written agreement (required in CA/NY)
+  if (
+    !employee.domestic_worker_agreement &&
+    (state === "CA" || state === "NY")
+  ) {
+    issues.push("No written wage/hour agreement");
+  }
+
+  if (issues.length === 0) return null;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "domestic_worker_protections",
+    severity,
+    description: `Domestic worker violations: ${issues.join("; ")}.`,
+    law_citation:
+      state === "CA"
+        ? "CA Wage Order 15"
+        : state === "NY"
+          ? "NY Domestic Workers Bill of Rights"
+          : "State domestic worker law",
+    penalty_estimate: "OT back wages + penalties",
+    current_value: `${hours} hrs, ${employee.live_in_domestic ? "live-in" : "live-out"}`,
+    required_value: `OT thresholds + written agreement`,
+    suggested_fix: `${issues.join(". ")}. Create written wage agreement. Update payroll for domestic worker OT rules.`,
+    combo_violations: severity === "high" ? ["overtime"] : [],
+    industry_context: "Domestic workers have special protections in CA/NY.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkMinorWorkerViolations(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.minor_employee || !employee.age) return null;
+
+  const age = employee.age;
+  const hours = employee.hours_worked || 0;
+  const issues: string[] = [];
+  let severity: "critical" | "high" | "medium" = "medium";
+
+  // Federal: 14-15 cannot work during school hours, max 3 hrs/school day, 18 hrs/week
+  // 16-17: No hour restrictions (but state laws vary)
+
+  if (age < 14) {
+    issues.push("ILLEGAL: Under 14 employment prohibited");
+    severity = "critical";
+  } else if (age <= 15) {
+    const weeklyLimit = employee.school_week ? 18 : 40;
+    const dailyLimit = employee.school_week ? 3 : 8;
+
+    if (hours > weeklyLimit) {
+      issues.push(
+        `Exceeded ${weeklyLimit} hour weekly limit for 14-15 year olds`,
+      );
+      severity = "critical";
+    }
+
+    if (employee.hazardous_occupation) {
+      issues.push("ILLEGAL: Hazardous occupation for minor under 16");
+      severity = "critical";
+    }
+  } else if (age <= 17) {
+    if (employee.hazardous_occupation) {
+      issues.push(
+        "Hazardous occupation for 16-17 year old (check restrictions)",
+      );
+      severity = "high";
+    }
+
+    // CA: 16-17 limited to 48 hrs/week, 8 hrs/day during non-school weeks
+    if (state === "CA" && hours > 48) {
+      issues.push(`CA: Exceeded 48 hour weekly limit for minors`);
+      severity = "high";
+    }
+  }
+
+  if (!employee.work_permit && (state === "CA" || state === "NY") && age < 18) {
+    issues.push(`No work permit on file (required for minors in ${state})`);
+    severity = "high";
+  }
+
+  if (issues.length === 0) return null;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "minor_worker_violations",
+    severity,
+    description: `Minor employee (age ${age}) violations: ${issues.join("; ")}.`,
+    law_citation: "FLSA §203(l), 29 CFR 570",
+    penalty_estimate:
+      severity === "critical" ? "Civil penalties $10,000+" : "Civil penalties",
+    current_value: `Age ${age}, ${hours} hrs`,
+    required_value: "Age-appropriate hours + work permit + no hazardous work",
+    suggested_fix: `URGENT: ${issues.join(". ")}. ${severity === "critical" ? "Consult employment attorney. Contact DOL." : "Review child labor laws immediately."}`,
+    combo_violations: [],
+    industry_context:
+      "Child labor violations carry severe penalties and reputational risk.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkShiftDifferentialUnderpayment(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.shift_differential_hours || !employee.shift_differential_rate) {
+    return null;
+  }
+
+  const diffHours = employee.shift_differential_hours || 0;
+  const diffRate = employee.shift_differential_rate || 0;
+  const diffPaid = employee.shift_differential_pay || 0;
+
+  const diffOwed = diffHours * diffRate;
+  const shortfall = Math.max(0, diffOwed - diffPaid);
+
+  if (shortfall < 1) return null;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "shift_differential_underpayment",
+    severity: "medium",
+    description: `Shift differential underpaid: ${diffHours} hrs × $${diffRate.toFixed(2)} = $${diffOwed.toFixed(2)}. Paid: $${diffPaid.toFixed(2)}. Shortfall: $${shortfall.toFixed(2)}.`,
+    law_citation: "Wage agreement / CBA / Company policy",
+    penalty_estimate: `$${shortfall.toFixed(2)}`,
+    current_value: `$${diffPaid.toFixed(2)} paid`,
+    required_value: `$${diffOwed.toFixed(2)} owed`,
+    suggested_fix: `Pay $${shortfall.toFixed(2)} shift differential back wages. Audit payroll calculations.`,
+    combo_violations: [],
+    industry_context:
+      "Common in healthcare, manufacturing (night/weekend shifts).",
+    detected_loopholes: [],
+  };
+}
+
+export function checkMultiStateEmployeeIssues(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.work_states || employee.work_states.length <= 1) {
+    return null;
+  }
+
+  const workStates = employee.work_states;
+  const issues: string[] = [];
+
+  // Determine highest minimum wage
+  const stateMinWages: { [key: string]: number } = {
+    CA: 16.9,
+    NY: 17,
+    WA: 16.66,
+    IL: 15,
+    TX: 7.25,
+    FL: 13,
+  };
+
+  const minWages = workStates.map((s) => stateMinWages[s] || 7.25);
+  const highestMinWage = Math.max(...minWages);
+  const employeeRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+
+  if (employeeRate < highestMinWage) {
+    issues.push(
+      `Paid below highest applicable state min wage: $${highestMinWage}/hr (worked in ${workStates.join(", ")})`,
+    );
+  }
+
+  // Check if using correct state OT rules
+  if (workStates.includes("CA") && !employee.california_overtime_applied) {
+    issues.push("CA overtime rules not applied for CA work");
+  }
+
+  if (issues.length === 0) return null;
+
+  const shortfall =
+    Math.max(0, highestMinWage - employeeRate) * (employee.hours_worked || 0);
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "multi_state_employee",
+    severity: "high",
+    description: `Multi-state employee (${workStates.join(", ")}): ${issues.join("; ")}.`,
+    law_citation: "State choice-of-law rules",
+    penalty_estimate:
+      shortfall > 0
+        ? `$${Math.round(shortfall * 100) / 100}`
+        : "Policy violations",
+    current_value: `$${employeeRate.toFixed(2)}/hr across ${workStates.length} states`,
+    required_value: `$${highestMinWage}/hr (highest state)`,
+    suggested_fix: `Pay at highest state rate ($${highestMinWage}/hr). Apply most protective state laws. Track hours by state.`,
+    combo_violations: employeeRate < highestMinWage ? ["minimum_wage"] : [],
+    industry_context:
+      "Remote workers and traveling employees require multi-state compliance.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkCityCountyMinimumWageOverrides(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.city || !employee.county) return null;
+
+  const city = employee.city.toLowerCase();
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+
+  // Local minimum wages (2026 estimates)
+  const localMinWages: { [key: string]: number } = {
+    // California
+    "san francisco": 18.67,
+    berkeley: 18.07,
+    oakland: 16.52,
+    "los angeles": 17.28,
+    "san diego": 17.25,
+    "santa monica": 17.27,
+
+    // New York
+    "new york city": 17,
+    nyc: 17,
+
+    // Washington
+    seattle: 20.76,
+    tacoma: 17.25,
+
+    // Illinois
+    chicago: 16.2,
+  };
+
+  const localMinWage = localMinWages[city];
+  if (!localMinWage) return null;
+
+  const shortfall = Math.max(0, localMinWage - hourlyRate);
+  if (shortfall < 0.01) return null;
+
+  const owedPay =
+    Math.round(shortfall * (employee.hours_worked || 0) * 100) / 100;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "city_county_minimum_wage",
+    severity: "critical",
+    description: `${employee.city} minimum wage $${localMinWage}/hr exceeds rate paid ($${hourlyRate.toFixed(2)}/hr). Owed: $${owedPay.toFixed(2)}.`,
+    law_citation: `${employee.city} Municipal Code`,
+    penalty_estimate: `$${owedPay.toFixed(2)} + penalties`,
+    current_value: `$${hourlyRate.toFixed(2)}/hr`,
+    required_value: `$${localMinWage}/hr (${employee.city})`,
+    suggested_fix: `Pay $${owedPay.toFixed(2)} back wages. Update payroll to $${localMinWage}/hr for ${employee.city} employees.`,
+    combo_violations: ["minimum_wage"],
+    industry_context: `${employee.city} has higher local minimum wage than ${state} state law.`,
+    detected_loopholes: [],
+  };
+}
+
+export function checkTimeRecordFalsification(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.time_record_discrepancy && !employee.rounded_time) {
+    return null;
+  }
+
+  const issues: string[] = [];
+  let severity: "critical" | "high" | "medium" = "medium";
+
+  if (employee.time_record_discrepancy) {
+    issues.push("Time records show discrepancies/alterations");
+    severity = "critical";
+  }
+
+  // Check for biased rounding (only rounds down, never up)
+  if (employee.rounded_time && employee.rounding_pattern === "always_down") {
+    issues.push(
+      "Time rounding consistently favors employer (always rounds down)",
+    );
+    severity = "high";
+  }
+
+  // Check for excessive rounding intervals
+  if (employee.rounding_interval && employee.rounding_interval > 15) {
+    issues.push(
+      `Excessive rounding interval (${employee.rounding_interval} min > 15 min DOL limit)`,
+    );
+    severity = "high";
+  }
+
+  if (issues.length === 0) return null;
+
+  const estimatedTheft = employee.estimated_time_theft_amount || 0;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "time_record_falsification",
+    severity,
+    description: `Time record violations: ${issues.join("; ")}. ${estimatedTheft > 0 ? `Estimated theft: $${estimatedTheft.toFixed(2)}` : ""}`,
+    law_citation: "FLSA §211(c), 29 CFR 516",
+    penalty_estimate:
+      estimatedTheft > 0
+        ? `$${estimatedTheft.toFixed(2)} + 2x liquidated + criminal liability`
+        : "Criminal penalties possible",
+    current_value: issues.join(", "),
+    required_value: "Accurate, unaltered time records + neutral rounding",
+    suggested_fix: `${severity === "critical" ? "URGENT: Investigate time record alterations. Consult attorney." : ""} ${estimatedTheft > 0 ? `Pay $${estimatedTheft.toFixed(2)} stolen wages.` : ""} Fix rounding to neutral DOL-compliant method (max 15 min, neutral).`,
+    combo_violations: ["wage_theft"],
+    industry_context:
+      "Time shaving/falsification is CRIMINAL wage theft. Class action target.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkVacationPayoutAtTermination(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.termination_date || !employee.accrued_vacation_hours) {
+    return null;
+  }
+
+  const accruedHours = employee.accrued_vacation_hours || 0;
+  const paidOutHours = employee.vacation_payout_hours || 0;
+  const shortfall = Math.max(0, accruedHours - paidOutHours);
+
+  // CA: Must pay out all accrued vacation (it's wages)
+  // NY: Depends on policy
+  // TX: Depends on policy
+  // IL: Depends on policy
+
+  if (state !== "CA" && !employee.vacation_payout_policy_requires_payout) {
+    return null; // Policy doesn't require payout in non-CA states
+  }
+
+  if (shortfall < 0.1) return null;
+
+  const hourlyRate =
+    employee.hourly_rate ||
+    (employee.gross_pay || 0) / (employee.hours_worked || 1);
+  const owedPay = Math.round(shortfall * hourlyRate * 100) / 100;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "vacation_payout_at_termination",
+    severity: state === "CA" ? "critical" : "high",
+    description: `Accrued vacation not paid at termination: ${accruedHours} hrs accrued, ${paidOutHours} hrs paid. Owed: ${shortfall.toFixed(1)} hrs ($${owedPay.toFixed(2)}).`,
+    law_citation:
+      state === "CA"
+        ? "CA Labor Code §227.3"
+        : "Company vacation policy / State law",
+    penalty_estimate: `$${owedPay.toFixed(2)}${state === "CA" ? " + waiting time penalties" : ""}`,
+    current_value: `${paidOutHours} hrs paid`,
+    required_value: `${accruedHours} hrs owed`,
+    suggested_fix: `Pay $${owedPay.toFixed(2)} (${shortfall.toFixed(1)} hrs × $${hourlyRate.toFixed(2)}/hr). ${state === "CA" ? "CA: Vacation is wages - must pay out." : "Review vacation payout policy."}`,
+    combo_violations: state === "CA" ? ["final_wages_timing"] : [],
+    industry_context:
+      state === "CA"
+        ? "CA treats accrued vacation as earned wages."
+        : "Check state law and written policy.",
+    detected_loopholes: [],
+  };
+}
+
+export function checkBereavementFamilyLeaveViolations(
+  employee: EmployeeRecord,
+  state: string,
+): ViolationResult | null {
+  if (!employee.bereavement_leave_requested && !employee.family_leave_denied) {
+    return null;
+  }
+
+  const issues: string[] = [];
+  let severity: "high" | "medium" = "medium";
+
+  // CA: 5 days bereavement leave (2023+)
+  if (state === "CA" && employee.bereavement_leave_denied) {
+    issues.push("Illegally denied CA bereavement leave (5 days protected)");
+    severity = "high";
+  }
+
+  // Family leave violations (FMLA, state)
+  if (employee.family_leave_denied && employee.fmla_eligible) {
+    issues.push("Illegally denied FMLA-protected family leave");
+    severity = "high";
+  }
+
+  if (employee.leave_retaliation) {
+    issues.push("Retaliation for requesting protected leave");
+    severity = "high";
+  }
+
+  if (issues.length === 0) return null;
+
+  return {
+    employee_name: employee.name || "Unknown",
+    violation_type: "bereavement_family_leave",
+    severity,
+    description: `Leave violations: ${issues.join("; ")}.`,
+    law_citation:
+      state === "CA" ? "CA Labor Code §2068, FMLA, CFRA" : "FMLA 29 USC §2601",
+    penalty_estimate: "Statutory damages + lost wages + emotional distress",
+    current_value: "Leave denied/retaliation",
+    required_value: "Protected leave + no retaliation",
+    suggested_fix: `Grant retroactive leave. ${employee.leave_retaliation ? "INVESTIGATE RETALIATION CLAIM." : ""} Train managers on protected leave laws. Review leave policies.`,
+    combo_violations: employee.leave_retaliation ? ["retaliation"] : [],
+    industry_context:
+      "Leave denials and retaliation create significant liability.",
+    detected_loopholes: [],
+  };
+}
+
 export function detectCommonLoopholes(
   employee: EmployeeRecord,
   state: string,

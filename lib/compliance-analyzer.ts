@@ -32,6 +32,36 @@ import {
   checkExemptClassification,
   checkPieceRateCompliance,
   checkPieceRateRestBreakCompliance,
+  checkSplitShiftPremium,
+  checkPaystubRequirements,
+  checkIllegalWageDeductions,
+  checkTipPoolingWithManagers,
+  checkSecondMealPeriod,
+  checkAutoDeductMealBreaks,
+  checkReportingTimePay,
+  checkOnCallPay,
+  checkSpreadOfHoursPay,
+  checkCallInCallBackPay,
+  checkFinalWagesTiming,
+  checkPayFrequency,
+  checkUniformEquipmentCosts,
+  checkDualJobsSplitRate,
+  checkTipCreditNotice,
+  checkAlternativeWorkweek,
+  checkFluctuatingWorkweek,
+  checkMandatoryOvertimeLimits,
+  checkMealBreakTiming,
+  checkCashAdvanceLoanDeductions,
+  checkPaidSickLeaveViolations,
+  checkAgriculturalOvertimeThresholds,
+  checkDomesticWorkerProtections,
+  checkMinorWorkerViolations,
+  checkShiftDifferentialUnderpayment,
+  checkMultiStateEmployeeIssues,
+  checkCityCountyMinimumWageOverrides,
+  checkTimeRecordFalsification,
+  checkVacationPayoutAtTermination,
+  checkBereavementFamilyLeaveViolations,
   detectCommonLoopholes,
   normalizeState,
   fixTemplates,
@@ -622,6 +652,131 @@ export async function analyzeSingleEmployee(
   if (pieceRateRestBreakViolation)
     preDetectedViolations.push(pieceRateRestBreakViolation);
 
+  // ===== TIER 1 NEW RULES =====
+  const splitShiftViolation = checkSplitShiftPremium(employee, state);
+  if (splitShiftViolation) preDetectedViolations.push(splitShiftViolation);
+
+  const paystubViolation = checkPaystubRequirements(employee, state);
+  if (paystubViolation) preDetectedViolations.push(paystubViolation);
+
+  const illegalDeductionViolation = checkIllegalWageDeductions(employee, state);
+  if (illegalDeductionViolation)
+    preDetectedViolations.push(illegalDeductionViolation);
+
+  const tipPoolingViolation = checkTipPoolingWithManagers(employee, state);
+  if (tipPoolingViolation) preDetectedViolations.push(tipPoolingViolation);
+
+  const secondMealViolation = checkSecondMealPeriod(employee, state);
+  if (secondMealViolation) preDetectedViolations.push(secondMealViolation);
+
+  const autoDeductViolation = checkAutoDeductMealBreaks(employee, state);
+  if (autoDeductViolation) preDetectedViolations.push(autoDeductViolation);
+
+  // ===== TIER 1 ADDITIONAL RULES (14 more) =====
+  const reportingTimeViolation = checkReportingTimePay(employee, state);
+  if (reportingTimeViolation)
+    preDetectedViolations.push(reportingTimeViolation);
+
+  const onCallViolation = checkOnCallPay(employee, state);
+  if (onCallViolation) preDetectedViolations.push(onCallViolation);
+
+  const spreadOfHoursViolation = checkSpreadOfHoursPay(employee, state);
+  if (spreadOfHoursViolation)
+    preDetectedViolations.push(spreadOfHoursViolation);
+
+  const callInViolation = checkCallInCallBackPay(employee, state);
+  if (callInViolation) preDetectedViolations.push(callInViolation);
+
+  const finalWagesViolation = checkFinalWagesTiming(employee, state);
+  if (finalWagesViolation) preDetectedViolations.push(finalWagesViolation);
+
+  const payFrequencyViolation = checkPayFrequency(employee, state);
+  if (payFrequencyViolation) preDetectedViolations.push(payFrequencyViolation);
+
+  const uniformCostViolation = checkUniformEquipmentCosts(employee, state);
+  if (uniformCostViolation) preDetectedViolations.push(uniformCostViolation);
+
+  const dualJobsViolation = checkDualJobsSplitRate(employee, state);
+  if (dualJobsViolation) preDetectedViolations.push(dualJobsViolation);
+
+  const tipNoticeViolation = checkTipCreditNotice(employee, state);
+  if (tipNoticeViolation) preDetectedViolations.push(tipNoticeViolation);
+
+  const awwViolation = checkAlternativeWorkweek(employee, state);
+  if (awwViolation) preDetectedViolations.push(awwViolation);
+
+  const fwwViolation = checkFluctuatingWorkweek(employee, state);
+  if (fwwViolation) preDetectedViolations.push(fwwViolation);
+
+  const mandatoryOTViolation = checkMandatoryOvertimeLimits(employee, state);
+  if (mandatoryOTViolation) preDetectedViolations.push(mandatoryOTViolation);
+
+  const mealTimingViolation = checkMealBreakTiming(employee, state);
+  if (mealTimingViolation) preDetectedViolations.push(mealTimingViolation);
+
+  const loanDeductionViolation = checkCashAdvanceLoanDeductions(
+    employee,
+    state,
+  );
+  if (loanDeductionViolation)
+    preDetectedViolations.push(loanDeductionViolation);
+
+  // Tier 2 rules
+  const paidSickLeaveViolation = checkPaidSickLeaveViolations(employee, state);
+  if (paidSickLeaveViolation)
+    preDetectedViolations.push(paidSickLeaveViolation);
+
+  const agriculturalOvertimeViolation = checkAgriculturalOvertimeThresholds(
+    employee,
+    state,
+  );
+  if (agriculturalOvertimeViolation)
+    preDetectedViolations.push(agriculturalOvertimeViolation);
+
+  const domesticWorkerViolation = checkDomesticWorkerProtections(
+    employee,
+    state,
+  );
+  if (domesticWorkerViolation)
+    preDetectedViolations.push(domesticWorkerViolation);
+
+  const minorWorkerViolation = checkMinorWorkerViolations(employee, state);
+  if (minorWorkerViolation) preDetectedViolations.push(minorWorkerViolation);
+
+  const shiftDifferentialViolation = checkShiftDifferentialUnderpayment(
+    employee,
+    state,
+  );
+  if (shiftDifferentialViolation)
+    preDetectedViolations.push(shiftDifferentialViolation);
+
+  const multiStateViolation = checkMultiStateEmployeeIssues(employee, state);
+  if (multiStateViolation) preDetectedViolations.push(multiStateViolation);
+
+  const cityCountyWageViolation = checkCityCountyMinimumWageOverrides(
+    employee,
+    state,
+  );
+  if (cityCountyWageViolation)
+    preDetectedViolations.push(cityCountyWageViolation);
+
+  const timeRecordViolation = checkTimeRecordFalsification(employee, state);
+  if (timeRecordViolation) preDetectedViolations.push(timeRecordViolation);
+
+  const vacationPayoutViolation = checkVacationPayoutAtTermination(
+    employee,
+    state,
+  );
+  if (vacationPayoutViolation)
+    preDetectedViolations.push(vacationPayoutViolation);
+
+  const bereavementLeaveViolation = checkBereavementFamilyLeaveViolations(
+    employee,
+    state,
+  );
+  if (bereavementLeaveViolation)
+    preDetectedViolations.push(bereavementLeaveViolation);
+
   // Step 2: Loophole detection
   const detectedLoopholes = detectCommonLoopholes(employee, state, 2024);
 
@@ -745,7 +900,7 @@ Return ONLY valid JSON in this exact format:
 {
   "violations": [
     {
-      "type": "minimum_wage" | "overtime" | "misclassification" | "meal_rest_break" | "wage_theft" | "tip_credit_abuse" | "exempt_misclassification" | "piece_rate_minimum_wage" | "commission_below_minimum",
+      "type": "minimum_wage" | "overtime" | "misclassification" | "meal_rest_break" | "wage_theft" | "tip_credit_abuse" | "exempt_misclassification" | "piece_rate_minimum_wage" | "commission_below_minimum" | "split_shift_premium" | "paystub_violation" | "illegal_wage_deduction" | "illegal_tip_pooling" | "second_meal_period" | "auto_deduct_breaks" | "reporting_time_pay" | "on_call_pay" | "spread_of_hours" | "call_in_pay" | "final_wages_timing" | "pay_frequency" | "uniform_equipment_cost" | "dual_jobs_split_rate" | "tip_credit_notice" | "alternative_workweek" | "fluctuating_workweek_misuse" | "mandatory_overtime_limits" | "meal_break_timing" | "loan_deduction" | "paid_sick_leave" | "agricultural_overtime" | "domestic_worker_protections" | "minor_worker_violations" | "shift_differential_underpayment" | "multi_state_employee" | "city_county_minimum_wage" | "time_record_falsification" | "vacation_payout_at_termination" | "bereavement_family_leave",
       "severity": "critical" | "high" | "medium" | "low",
       "description": "Clear explanation with exact amounts (e.g., 'Paid $14/hr vs required $16.90/hr; $345.60 owed for 30 hours worked')",
       "law_citation": "Specific law reference (e.g., CA Labor Code §510)",
