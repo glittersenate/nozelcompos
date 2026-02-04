@@ -48,7 +48,7 @@ export async function createUser(data: UserInsert): Promise<User> {
     .upsert(data, { onConflict: "id" })
     .select()
     .single();
-  
+
   // If upsert succeeds, return the user
   if (!error) {
     return row as User;
@@ -62,7 +62,7 @@ export async function createUser(data: UserInsert): Promise<User> {
       .select()
       .eq("email", data.email)
       .single();
-    
+
     if (!fetchError && existingUser) {
       return existingUser as User;
     }
@@ -76,7 +76,7 @@ export async function createUser(data: UserInsert): Promise<User> {
         .eq("id", data.id)
         .select()
         .single();
-      
+
       if (updatedUser) {
         return updatedUser as User;
       }
