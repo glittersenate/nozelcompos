@@ -6,34 +6,40 @@ import type { EmployeeRecord } from "@/lib/csv-parser";
 export async function POST(req: NextRequest) {
   try {
     const { userId } = await auth();
+    console.log("Auth check - userId:", userId);
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await req.json();
+    console.log("Request body keys:", Object.keys(body));
     const { employeeRecords, dataIssues } = body;
 
     if (!employeeRecords || !Array.isArray(employeeRecords)) {
+      console.error("Invalid employeeRecords:", employeeRecords);
       return NextResponse.json(
         { error: "Invalid request: employeeRecords required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (!dataIssues) {
+      console.error("Missing dataIssues");
       return NextResponse.json(
         { error: "Invalid request: dataIssues required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
+    console.log(`Processing ${employeeRecords.length} employee records`);
+
     // Build correction prompt
     const prompt = buildDataCorrectionPrompt(employeeRecords, dataIssues);
+    console.log("Prompt built successfully");
 
     // Call GPT-4 with JSON mode
     const response = await openai.chat.completions.create({
       model: GPT_MODEL,
-      temperature: 0.3, // Deterministic corrections
       response_format: { type: "json_object" },
       messages: [
         {
@@ -43,6 +49,7 @@ export async function POST(req: NextRequest) {
       ],
     });
 
+    console.log("OpenAI response received");
     const responseText = response.choices[0]?.message?.content || "{}";
     const correctionResult = JSON.parse(responseText);
 
@@ -53,7 +60,7 @@ export async function POST(req: NextRequest) {
     // Build corrected data array and diff report
     const correctedData: EmployeeRecord[] = employeeRecords.map((emp, idx) => {
       const correction = correctionResult.corrected_employees.find(
-        (c: any) => c.original_index === idx
+        (c: any) => c.original_index === idx,
       );
       return correction?.corrected_record || emp;
     });
@@ -70,7 +77,6 @@ export async function POST(req: NextRequest) {
     correctionResult.corrected_employees.forEach((correction: any) => {
       const idx = correction.original_index;
       const original = employeeRecords[idx];
-      const corrected = correction.corrected_record;
 
       Object.entries(correction.corrections || {}).forEach(
         ([field, newValue]: [string, any]) => {
@@ -107,10 +113,11 @@ export async function POST(req: NextRequest) {
             after: newValue,
             reason,
           });
-        }
+        },
       );
     });
 
+    console.log(`Returning ${correctionsApplied.length} corrections`);
     return NextResponse.json({
       success: true,
       corrected_data: correctedData,
@@ -125,7 +132,7 @@ export async function POST(req: NextRequest) {
         error:
           error instanceof Error ? error.message : "Data correction failed",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

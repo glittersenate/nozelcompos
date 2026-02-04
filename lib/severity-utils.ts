@@ -60,13 +60,31 @@ export function getSeverityLabel(severity: ViolationSeverity): string {
 export function calculateComplianceRiskScore(
   severityBreakdown: Record<ViolationSeverity, number>,
 ): number {
-  const weightedScore =
-    (severityBreakdown.critical || 0) * 25 +
-    (severityBreakdown.high || 0) * 10 +
-    (severityBreakdown.medium || 0) * 5 +
-    (severityBreakdown.low || 0) * 2;
+  // Weighting: Each violation type contributes proportionally
+  // Instead of sum, use a normalized score based on violation density
+  const totalViolations =
+    (severityBreakdown.critical || 0) +
+    (severityBreakdown.high || 0) +
+    (severityBreakdown.medium || 0) +
+    (severityBreakdown.low || 0);
 
-  return Math.min(100, weightedScore);
+  if (totalViolations === 0) {
+    return 0;
+  }
+
+  // Calculate weighted average severity
+  const weightedScore =
+    ((severityBreakdown.critical || 0) * 4 +
+      (severityBreakdown.high || 0) * 3 +
+      (severityBreakdown.medium || 0) * 2 +
+      (severityBreakdown.low || 0) * 1) /
+    totalViolations;
+
+  // Map severity (1-4 scale) to risk score (0-100)
+  // 1.0 = 10, 2.0 = 30, 3.0 = 65, 4.0 = 100
+  const riskScore = (weightedScore - 1) * 30;
+
+  return Math.min(100, Math.max(0, riskScore));
 }
 
 export function getSeverityBgColor(severity: ViolationSeverity): string {

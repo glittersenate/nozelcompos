@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     if (!message || typeof message !== "string") {
       return NextResponse.json(
         { error: "Message is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
         console.error("Error creating chat session:", sessionError);
         return NextResponse.json(
           { error: "Failed to create chat session" },
-          { status: 500 }
+          { status: 500 },
         );
       }
       sessionId = newSession.id;
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
       console.error("Error saving user message:", userMsgError);
       return NextResponse.json(
         { error: "Failed to save message" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -88,17 +88,23 @@ export async function POST(req: NextRequest) {
 
     // Get analysis context if available
     let contextInfo = "";
+    let fullViolationContext = "";
     if (analysisId) {
+      console.log("Loading violations for analysisId:", analysisId);
       const { data: analysis } = await supabaseAdmin
-        .from("payroll_analyses")
-        .select("*, violations:payroll_violations(*)")
+        .from("compliance_checks")
+        .select("*, violations:violations(*)")
         .eq("id", analysisId)
         .single();
+
+      console.log("Analysis data loaded:", analysis ? "yes" : "no");
+      console.log("Violations count:", analysis?.violations?.length || 0);
 
       if (analysis && analysis.violations && analysis.violations.length > 0) {
         // Build detailed violation context for the LLM
         const violationsByType: Record<string, any[]> = {};
         const violationsBySeverity: Record<string, any[]> = {};
+        const violationsByEmployee: Record<string, any[]> = {};
 
         for (const v of analysis.violations) {
           if (!violationsByType[v.violation_type])
@@ -108,40 +114,58 @@ export async function POST(req: NextRequest) {
           if (!violationsBySeverity[v.severity])
             violationsBySeverity[v.severity] = [];
           violationsBySeverity[v.severity].push(v);
+
+          if (!violationsByEmployee[v.employee_name])
+            violationsByEmployee[v.employee_name] = [];
+          violationsByEmployee[v.employee_name].push(v);
         }
 
-        let violationSummary = "COMPLIANCE VIOLATIONS FOUND:\n";
+        // Build quick summary for context injection
+        let violationSummary = "COMPLIANCE ANALYSIS CONTEXT:\n";
         violationSummary += `Total Violations: ${analysis.violations_found}\n`;
-        violationSummary += `Compliance Score: ${analysis.compliance_score}%\n\n`;
+        violationSummary += `Compliance Score: ${analysis.compliance_score}%\n`;
+        violationSummary += `Risk Level: ${analysis.risk_score}%\n\n`;
 
         // By severity
         violationSummary += "By Severity:\n";
         for (const [severity, viols] of Object.entries(violationsBySeverity)) {
-          violationSummary += `- ${severity.toUpperCase()}: ${
-            viols.length
-          } violations\n`;
+          violationSummary += `- ${severity.toUpperCase()}: ${viols.length} violations\n`;
         }
 
         violationSummary += "\nViolation Types:\n";
         for (const [type, viols] of Object.entries(violationsByType)) {
-          violationSummary += `- ${type.replace(/_/g, " ").toUpperCase()}: ${
-            viols.length
-          } violations\n`;
+          violationSummary += `- ${type.replace(/_/g, " ").toUpperCase()}: ${viols.length} violations\n`;
+        }
 
-          // Show details for each violation type
-          for (const v of viols.slice(0, 2)) {
-            violationSummary += `  • ${v.employee_name}: ${v.description}\n`;
-            if (v.penalty_estimate) {
-              violationSummary += `    Penalty: ${v.penalty_estimate}\n`;
+        // Build full detailed context for specific employee queries
+        fullViolationContext = "\n\n=== DETAILED VIOLATION DATABASE ===\n";
+        for (const [employee, viols] of Object.entries(violationsByEmployee)) {
+          fullViolationContext += `\n**${employee}** (${viols.length} violations):\n`;
+          for (const v of viols) {
+            fullViolationContext += `  • [${v.severity.toUpperCase()}] ${v.violation_type.replace(/_/g, " ")}\n`;
+            fullViolationContext += `    Description: ${v.description}\n`;
+            if (v.law_citation) {
+              fullViolationContext += `    Law: ${v.law_citation}\n`;
             }
-          }
-          if (viols.length > 2) {
-            violationSummary += `  ... and ${viols.length - 2} more\n`;
+            if (v.penalty_estimate) {
+              fullViolationContext += `    Penalty: ${v.penalty_estimate}\n`;
+            }
+            if (v.suggested_fix) {
+              fullViolationContext += `    Fix: ${v.suggested_fix}\n`;
+            }
           }
         }
 
-        contextInfo = `\n\n${violationSummary}`;
+        contextInfo = violationSummary;
+        console.log(
+          "Context built. Employee count:",
+          Object.keys(violationsByEmployee).length,
+        );
+      } else {
+        console.log("No violations found in analysis");
       }
+    } else {
+      console.log("No analysisId provided to chat endpoint");
     }
 
     let assistantResponse = "";
@@ -172,7 +196,7 @@ export async function POST(req: NextRequest) {
             temperature: 0.2,
             return_citations: true,
           }),
-        }
+        },
       );
 
       const perplexityData = await perplexityResponse.json();
@@ -187,33 +211,47 @@ export async function POST(req: NextRequest) {
             title: `Source ${idx + 1}`,
             url,
             snippet: "",
-          })
+          }),
         );
       }
     } else {
       // Use OpenAI for general chat
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4",
-        messages: [
-          {
-            role: "system",
-            content: `You are an expert HR compliance assistant for Nozel. Help users understand labor law violations, compliance requirements, and payroll regulations. Be concise and practical.${contextInfo}
+      console.log(
+        "Calling GPT-5 with system prompt length:",
+        `${contextInfo}${fullViolationContext}`.length,
+      );
 
-When discussing specific laws or regulations, format your response to include citations like this:
-[Citation: Title | URL | Brief description]`,
-          },
-          ...(messages?.map((m: any) => ({
-            role: m.role as "user" | "assistant",
-            content: m.content,
-          })) || []),
-        ],
-        temperature: 0.7,
-        max_tokens: 1000,
-      });
+      try {
+        const completion = await openai.chat.completions.create({
+          model: "gpt-5",
+          messages: [
+            {
+              role: "system",
+              content: `You are an HR compliance assistant. Answer questions using this analysis data:
+${contextInfo}${fullViolationContext}
+Instructions: Answer using the database above. Be direct and cite laws when discussing violations.`,
+            },
+            ...(messages?.map((m: any) => ({
+              role: m.role as "user" | "assistant",
+              content: m.content,
+            })) || []),
+          ],
+          max_completion_tokens: 4000,
+        });
 
-      assistantResponse =
-        completion.choices[0]?.message?.content ||
-        "Sorry, I couldn't generate a response.";
+        console.log("GPT-5 response received:", {
+          finish_reason: completion.choices[0]?.finish_reason,
+          content_length: completion.choices[0]?.message?.content?.length || 0,
+          has_content: !!completion.choices[0]?.message?.content,
+        });
+
+        assistantResponse =
+          completion.choices[0]?.message?.content ||
+          "Sorry, I couldn't generate a response.";
+      } catch (openaiError) {
+        console.error("OpenAI API error:", openaiError);
+        throw openaiError;
+      }
 
       // Extract citations from formatted response
       const citationRegex = /\[Citation: (.+?) \| (.+?) \| (.+?)\]/g;
@@ -254,7 +292,7 @@ When discussing specific laws or regulations, format your response to include ci
     console.error("Chat API error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
