@@ -38,18 +38,41 @@ export async function POST(req: Request) {
     const name = [first_name, last_name].filter(Boolean).join(" ") || null;
 
     try {
-      const { error } = await supabaseAdmin.from("users").upsert(
-        {
-          id,
-          email,
-          name,
-          trial_started_at: new Date().toISOString(),
-          trial_checks_used: 0,
-          subscription_status: "trial",
-          dodo_payment_id: null,
-        },
-        { onConflict: "id" }
-      );
+      // Check if user already exists (by ID or email)
+      const { data: existingUser } = await supabaseAdmin
+        .from("users")
+        .select("id, email")
+        .or(`id.eq.${id},email.eq.${email}`)
+        .single();
+
+      if (existingUser) {
+        // User exists, update their info if needed
+        const { error: updateError } = await supabaseAdmin
+          .from("users")
+          .update({
+            name,
+            email, // Update email in case it changed in Clerk
+          })
+          .eq("id", existingUser.id);
+
+        if (updateError) {
+          console.error("Error updating user in Supabase:", updateError);
+          return new Response("Error: Failed to update user", { status: 500 });
+        }
+
+        return new Response("User updated successfully", { status: 200 });
+      }
+
+      // User doesn't exist, create new user
+      const { error } = await supabaseAdmin.from("users").insert({
+        id,
+        email,
+        name,
+        trial_started_at: new Date().toISOString(),
+        trial_checks_used: 0,
+        subscription_status: "trial",
+        dodo_payment_id: null,
+      });
 
       if (error) {
         console.error("Error creating user in Supabase:", error);
