@@ -54,21 +54,32 @@ export async function createUser(data: UserInsert): Promise<User> {
     return row as User;
   }
 
-  // If upsert fails with duplicate key error (23505), fetch existing user
-  if (error.code === "23505") {
-    console.warn("User already exists, fetching existing user:", error.message);
+  // If upsert fails with duplicate key error (23505 or PGRST116), fetch existing user by email
+  if (error.code === "23505" || error.code === "PGRST116") {
+    console.warn("User already exists, fetching by email:", data.email);
     const { data: existingUser, error: fetchError } = await supabaseAdmin
       .from("users")
       .select()
-      .eq("id", data.id)
+      .eq("email", data.email)
       .single();
     
-    if (fetchError) {
-      throw fetchError;
-    }
-    
-    if (existingUser) {
+    if (!fetchError && existingUser) {
       return existingUser as User;
+    }
+
+    // If still no user found, try updating by ID
+    if (fetchError) {
+      console.warn("Could not find by email, updating by ID:", data.id);
+      const { data: updatedUser } = await supabaseAdmin
+        .from("users")
+        .update(data)
+        .eq("id", data.id)
+        .select()
+        .single();
+      
+      if (updatedUser) {
+        return updatedUser as User;
+      }
     }
   }
 
