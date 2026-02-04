@@ -42,13 +42,39 @@ export async function getUser(userId: string): Promise<User | null> {
 }
 
 export async function createUser(data: UserInsert): Promise<User> {
+  // Try to upsert the user
   const { data: row, error } = await supabaseAdmin
     .from("users")
     .upsert(data, { onConflict: "id" })
     .select()
     .single();
-  if (error) handleError(error);
-  return row as User;
+  
+  // If upsert succeeds, return the user
+  if (!error) {
+    return row as User;
+  }
+
+  // If upsert fails with duplicate key error (23505), fetch existing user
+  if (error.code === "23505") {
+    console.warn("User already exists, fetching existing user:", error.message);
+    const { data: existingUser, error: fetchError } = await supabaseAdmin
+      .from("users")
+      .select()
+      .eq("id", data.id)
+      .single();
+    
+    if (fetchError) {
+      throw fetchError;
+    }
+    
+    if (existingUser) {
+      return existingUser as User;
+    }
+  }
+
+  // If it's a different error, throw it
+  handleError(error);
+  throw error;
 }
 
 export async function updateUser(
