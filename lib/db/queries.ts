@@ -44,7 +44,7 @@ export async function getUser(userId: string): Promise<User | null> {
 export async function createUser(data: UserInsert): Promise<User> {
   const { data: row, error } = await supabaseAdmin
     .from("users")
-    .insert(data)
+    .upsert(data, { onConflict: "id" })
     .select()
     .single();
   if (error) handleError(error);
