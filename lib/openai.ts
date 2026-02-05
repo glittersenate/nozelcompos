@@ -139,41 +139,35 @@ export function buildDataCorrectionPrompt(
     anomalies: string[];
   },
 ): string {
-  return `You are a payroll data correction assistant. Fix ONLY the detected data quality issues. Do NOT modify valid data.
+  return `You are a payroll data correction assistant. Fix ONLY the specific data quality issues detected below.
 
-ISSUES DETECTED:
-- Rows with negative gross_pay (correct to 0): ${
+ISSUES THAT NEED CORRECTION:
+- Rows with negative gross_pay: ${
     dataIssues.negativePayRows.join(", ") || "none"
-  }
-- Rows missing/empty employee names: ${
+  } → Fix by setting gross_pay to 0
+- Rows with EMPTY/MISSING names: ${
     dataIssues.missingNameRows.join(", ") || "none"
-  }
+  } → Fix by setting name to "Unknown Employee (index)"
 - Rows with invalid hours_worked: ${
     dataIssues.invalidHoursRows.join(", ") || "none"
-  }
-- Anomalies: ${dataIssues.anomalies.join("; ") || "none"}
+  } → Fix by setting hours_worked to 0
 
-CORRECTION RULES:
-1. Only correct rows listed in the issues above
-2. For negative gross_pay → Set to 0
-3. For ONLY missing/empty name (blank or null) → Use "Unknown Employee" with index as identifier. Do NOT change valid names like "John Doe"
-4. For ONLY missing/empty location → Use "Unknown"
-5. For invalid hours_worked → Set to 0
-6. DO NOT modify any other fields
-7. Keep all existing valid data unchanged
+IMPORTANT RULES:
+1. ONLY correct the rows and fields listed above
+2. Do NOT modify valid data (e.g., "John Doe" stays "John Doe")
+3. Do NOT modify fields that are not in the issues list
+4. If a row has no issues, return empty corrections object for it
 
 EMPLOYEE DATA:
 ${JSON.stringify(employeeRecords, null, 2)}
 
-Return ONLY valid JSON in this exact format (no markdown, no extra text):
+Return ONLY valid JSON (no markdown, no extra text):
 {
   "corrected_employees": [
     {
       "original_index": 0,
-      "corrections": {
-        "field_name": "new_value"
-      },
-      "corrected_record": { complete EmployeeRecord with only detected issues fixed }
+      "corrections": { "field": "value" },
+      "corrected_record": { ...full record with corrections applied... }
     }
   ]
 }`;
