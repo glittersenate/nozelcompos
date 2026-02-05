@@ -3,7 +3,6 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { getUser, getUserStats, getApiKeys, createUser } from "@/lib/db/queries";
 import { formatTrialBanner, getTrialStatus } from "@/lib/auth-utils";
 import { ApiKeysManager } from "@/components/api-keys-manager";
-import { getApiKeys } from "@/lib/db/queries";
 import { UpgradeButton } from "@/components/upgrade-button";
 import { ManageBillingButton } from "@/components/manage-billing-button";
 import { EmailNotificationToggle } from "@/components/email-notification-toggle";
@@ -37,6 +36,11 @@ export default async function SettingsPage() {
         id: userId,
         email: clerkUser.emailAddresses[0]?.emailAddress || "",
         name: clerkUser.firstName || clerkUser.username || "User",
+        trial_started_at: new Date().toISOString(),
+        trial_checks_used: 0,
+        subscription_status: "trial",
+        dodo_payment_id: null,
+        email_notifications_enabled: true,
       });
     } catch (error) {
       console.error("Failed to create user in settings:", error);
