@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { getUser, getUserStats } from "@/lib/db/queries";
+import { getUser, getUserStats, getApiKeys, createUser } from "@/lib/db/queries";
 import { formatTrialBanner, getTrialStatus } from "@/lib/auth-utils";
 import { ApiKeysManager } from "@/components/api-keys-manager";
 import { getApiKeys } from "@/lib/db/queries";
@@ -28,17 +28,45 @@ export default async function SettingsPage() {
   }
 
   const clerkUser = await currentUser();
-  const user = await getUser(userId);
+  let user = await getUser(userId);
+
+  // If user doesn't exist in database, create them
+  if (!user && clerkUser) {
+    try {
+      user = await createUser({
+        id: userId,
+        email: clerkUser.emailAddresses[0]?.emailAddress || "",
+        name: clerkUser.firstName || clerkUser.username || "User",
+      });
+    } catch (error) {
+      console.error("Failed to create user in settings:", error);
+      // User creation failed, show error
+      return (
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold mb-4">Account Setup Error</h1>
+            <p className="text-muted-foreground mb-6">
+              We couldn't set up your account. Please try refreshing the page or contact support.
+            </p>
+            <Link href="/dashboard">
+              <Button>Back to Dashboard</Button>
+            </Link>
+          </div>
+        </div>
+      );
+    }
+  }
+
+  if (!user) {
+    redirect("/sign-in");
+  }
+
   const stats = await getUserStats(userId);
   const apiKeys = await getApiKeys(userId);
   const maskedApiKeys = apiKeys.map((k) => ({
     ...k,
     key: `api_nozel_...${k.key.slice(-8)}`,
   }));
-
-  if (!user) {
-    redirect("/sign-in");
-  }
 
   const trialStatus = getTrialStatus(user);
   const trialBanner = formatTrialBanner(user);
