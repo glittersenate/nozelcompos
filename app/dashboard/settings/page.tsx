@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { getUser, getUserStats, getApiKeys, createUser } from "@/lib/db/queries";
+import {
+  getUser,
+  getUserStats,
+  getApiKeys,
+  createUser,
+} from "@/lib/db/queries";
 import { formatTrialBanner, getTrialStatus } from "@/lib/auth-utils";
 import { ApiKeysManager } from "@/components/api-keys-manager";
 import { UpgradeButton } from "@/components/upgrade-button";
@@ -50,7 +55,8 @@ export default async function SettingsPage() {
           <div className="text-center">
             <h1 className="text-2xl font-bold mb-4">Account Setup Error</h1>
             <p className="text-muted-foreground mb-6">
-              We couldn't set up your account. Please try refreshing the page or contact support.
+              We couldn't set up your account. Please try refreshing the page or
+              contact support.
             </p>
             <Link href="/dashboard">
               <Button>Back to Dashboard</Button>
@@ -181,8 +187,8 @@ export default async function SettingsPage() {
                         7 -
                           Math.floor(
                             (Date.now() - new Date(user.created_at).getTime()) /
-                              (1000 * 60 * 60 * 24)
-                          )
+                              (1000 * 60 * 60 * 24),
+                          ),
                       )}
                     </p>
                   </div>

@@ -139,13 +139,13 @@ export function buildDataCorrectionPrompt(
     anomalies: string[];
   },
 ): string {
-  return `You are a payroll data correction assistant. Fix the following employee records based on detected data quality issues.
+  return `You are a payroll data correction assistant. Fix ONLY the detected data quality issues. Do NOT modify valid data.
 
 ISSUES DETECTED:
 - Rows with negative gross_pay (correct to 0): ${
     dataIssues.negativePayRows.join(", ") || "none"
   }
-- Rows missing employee names: ${
+- Rows missing/empty employee names: ${
     dataIssues.missingNameRows.join(", ") || "none"
   }
 - Rows with invalid hours_worked: ${
@@ -154,12 +154,13 @@ ISSUES DETECTED:
 - Anomalies: ${dataIssues.anomalies.join("; ") || "none"}
 
 CORRECTION RULES:
-1. Negative gross_pay → Set to 0
-2. Missing/empty name → Infer from other fields if available, otherwise use "Unknown Employee" (with index as identifier)
-3. Missing/empty location → Infer from context or use "Unknown"
-4. Ambiguous pay_type → Infer from hourly_rate/salary presence (has hourly_rate = "hourly", has salary = "salary", both = "salary", neither = infer from gross_pay/hours ratio or "hourly")
-5. Invalid hours_worked → Set to 0
-6. Preserve all other fields unchanged
+1. Only correct rows listed in the issues above
+2. For negative gross_pay → Set to 0
+3. For ONLY missing/empty name (blank or null) → Use "Unknown Employee" with index as identifier. Do NOT change valid names like "John Doe"
+4. For ONLY missing/empty location → Use "Unknown"
+5. For invalid hours_worked → Set to 0
+6. DO NOT modify any other fields
+7. Keep all existing valid data unchanged
 
 EMPLOYEE DATA:
 ${JSON.stringify(employeeRecords, null, 2)}
@@ -172,7 +173,7 @@ Return ONLY valid JSON in this exact format (no markdown, no extra text):
       "corrections": {
         "field_name": "new_value"
       },
-      "corrected_record": { complete EmployeeRecord with all fixes applied }
+      "corrected_record": { complete EmployeeRecord with only detected issues fixed }
     }
   ]
 }`;
