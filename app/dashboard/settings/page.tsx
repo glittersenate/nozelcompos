@@ -11,6 +11,7 @@ import { ApiKeysManager } from "@/components/api-keys-manager";
 import { UpgradeButton } from "@/components/upgrade-button";
 import { ManageBillingButton } from "@/components/manage-billing-button";
 import { EmailNotificationToggle } from "@/components/email-notification-toggle";
+import { CancelSubscriptionButton } from "@/components/cancel-subscription-button";
 import {
   Card,
   CardContent,
@@ -233,7 +234,10 @@ export default async function SettingsPage() {
               user.subscription_status === "expired" ? (
                 <UpgradeButton size="lg" />
               ) : (
-                <ManageBillingButton size="lg" />
+                <>
+                  <ManageBillingButton size="lg" />
+                  <CancelSubscriptionButton size="lg" />
+                </>
               )}
             </div>
           </CardContent>

@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   if (!signature || !webhookSecret) {
     return NextResponse.json(
       { error: "Missing signature or webhook secret" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -31,71 +31,193 @@ export async function POST(req: Request) {
 
     const event = JSON.parse(body);
 
-    // Handle different event types
+    console.log(`📩 Dodo webhook received: ${event.event_type}`);
+
+    // Handle different event types (per Dodo Payments docs)
     switch (event.event_type) {
-      case "payment.success":
-      case "subscription.created": {
-        // Extract userId from metadata
+      // ── Payment Events ──
+      case "payment.succeeded": {
         const userId = event.data.metadata?.userId;
-        const paymentId = event.data.id;
+        const paymentId = event.data.payment_id || event.data.id;
 
         if (userId) {
-          // Update user subscription status
           await updateUser(userId, {
             subscription_status: "active",
             dodo_payment_id: paymentId,
           });
-
           console.log(
-            `✅ Subscription activated for user ${userId} (Payment: ${paymentId})`
+            `✅ Payment succeeded for user ${userId} (Payment: ${paymentId})`,
           );
         }
         break;
       }
 
-      case "subscription.updated": {
+      case "payment.failed": {
+        const userId = event.data.metadata?.userId;
+        if (userId) {
+          console.log(`❌ Payment failed for user ${userId}`);
+        }
+        break;
+      }
+
+      case "payment.processing": {
+        const userId = event.data.metadata?.userId;
+        if (userId) {
+          console.log(`⏳ Payment processing for user ${userId}`);
+        }
+        break;
+      }
+
+      case "payment.cancelled": {
+        const userId = event.data.metadata?.userId;
+        if (userId) {
+          console.log(`🚫 Payment cancelled for user ${userId}`);
+        }
+        break;
+      }
+
+      // ── Subscription Events ──
+      case "subscription.active": {
+        const userId = event.data.metadata?.userId;
+        const subscriptionId = event.data.subscription_id || event.data.id;
+
+        if (userId) {
+          await updateUser(userId, {
+            subscription_status: "active",
+            dodo_payment_id: subscriptionId,
+          });
+          console.log(
+            `✅ Subscription active for user ${userId} (Sub: ${subscriptionId})`,
+          );
+        }
+        break;
+      }
+
+      case "subscription.updated":
+      case "subscription.plan_changed": {
         const userId = event.data.metadata?.userId;
         const status = event.data.status;
 
         if (userId) {
-          // Map DodoPayments status to your app's status
           let subscriptionStatus: "trial" | "active" | "expired";
 
-          if (status === "active" || status === "trialing") {
+          if (status === "active") {
             subscriptionStatus = "active";
-          } else if (status === "canceled" || status === "expired") {
+          } else if (
+            status === "cancelled" ||
+            status === "expired" ||
+            status === "failed"
+          ) {
             subscriptionStatus = "expired";
           } else {
-            subscriptionStatus = "trial";
+            // pending, on_hold — keep active for now
+            subscriptionStatus = "active";
           }
 
           await updateUser(userId, {
             subscription_status: subscriptionStatus,
           });
-
           console.log(
-            `✅ Subscription updated for user ${userId}: ${subscriptionStatus}`
+            `✅ Subscription updated for user ${userId}: ${subscriptionStatus}`,
           );
         }
         break;
       }
 
-      case "subscription.canceled":
-      case "subscription.expired": {
+      case "subscription.renewed": {
+        const userId = event.data.metadata?.userId;
+        if (userId) {
+          await updateUser(userId, {
+            subscription_status: "active",
+          });
+          console.log(`✅ Subscription renewed for user ${userId}`);
+        }
+        break;
+      }
+
+      case "subscription.on_hold": {
+        const userId = event.data.metadata?.userId;
+        if (userId) {
+          console.log(`⏸️ Subscription on hold for user ${userId}`);
+          // Keep active for grace period — webhook for cancelled/expired will handle actual expiry
+        }
+        break;
+      }
+
+      case "subscription.cancelled":
+      case "subscription.expired":
+      case "subscription.failed": {
         const userId = event.data.metadata?.userId;
 
         if (userId) {
           await updateUser(userId, {
             subscription_status: "expired",
           });
+          console.log(
+            `✅ Subscription ended for user ${userId} (${event.event_type})`,
+          );
+        }
+        break;
+      }
 
-          console.log(`✅ Subscription ended for user ${userId}`);
+      // ── Refund Events ──
+      case "refund.succeeded": {
+        const userId = event.data.metadata?.userId;
+        if (userId) {
+          await updateUser(userId, {
+            subscription_status: "expired",
+          });
+          console.log(
+            `💸 Refund succeeded for user ${userId} — subscription expired`,
+          );
+        }
+        break;
+      }
+
+      case "refund.failed": {
+        const userId = event.data.metadata?.userId;
+        if (userId) {
+          console.log(`❌ Refund failed for user ${userId}`);
+        }
+        break;
+      }
+
+      // ── Dispute Events ──
+      case "dispute.opened":
+      case "dispute.challenged": {
+        const userId = event.data.metadata?.userId;
+        if (userId) {
+          console.log(`⚠️ Dispute ${event.event_type} for user ${userId}`);
+        }
+        break;
+      }
+
+      case "dispute.lost": {
+        const userId = event.data.metadata?.userId;
+        if (userId) {
+          await updateUser(userId, {
+            subscription_status: "expired",
+          });
+          console.log(
+            `❌ Dispute lost for user ${userId} — subscription expired`,
+          );
+        }
+        break;
+      }
+
+      case "dispute.won":
+      case "dispute.accepted":
+      case "dispute.expired":
+      case "dispute.cancelled": {
+        const userId = event.data.metadata?.userId;
+        if (userId) {
+          console.log(`ℹ️ Dispute ${event.event_type} for user ${userId}`);
         }
         break;
       }
 
       default:
-        console.log(`⚠️ Unhandled event type: ${event.event_type}`);
+        console.log(`⚠️ Unhandled Dodo event type: ${event.event_type}`);
     }
 
     return NextResponse.json({ received: true });

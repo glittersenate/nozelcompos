@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { Loader2, CreditCard } from "lucide-react";
 
 interface ManageBillingButtonProps {
   disabled?: boolean;
@@ -24,21 +24,24 @@ export function ManageBillingButton({
         method: "POST",
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        throw new Error("Failed to create portal session");
+        throw new Error(data.error || "Failed to create portal session");
       }
 
-      const { portalUrl } = await response.json();
-      window.location.href = portalUrl;
+      const { portalUrl } = data;
+      window.open(portalUrl, "_blank");
     } catch (error) {
       toast({
-        title: "Error",
+        title: "Billing Portal Unavailable",
         description:
           error instanceof Error
             ? error.message
-            : "Failed to open billing portal",
+            : "Failed to open billing portal. Please contact support.",
         variant: "destructive",
       });
+    } finally {
       setIsLoading(false);
     }
   };
@@ -51,7 +54,11 @@ export function ManageBillingButton({
       size={size}
       className="gap-2"
     >
-      {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+      {isLoading ? (
+        <Loader2 className="h-4 w-4 animate-spin" />
+      ) : (
+        <CreditCard className="h-4 w-4" />
+      )}
       Manage Billing
     </Button>
   );

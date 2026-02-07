@@ -19,14 +19,7 @@ export async function POST(req: Request) {
     if (user.subscription_status !== "active") {
       return NextResponse.json(
         { error: "No active subscription to cancel" },
-        { status: 400 }
-      );
-    }
-
-    if (!user.dodo_payment_id) {
-      return NextResponse.json(
-        { error: "No payment record found" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -40,7 +33,10 @@ export async function POST(req: Request) {
     if (customerList.length === 0) {
       // No Dodo customer found — just expire locally
       await updateUser(userId, { subscription_status: "expired" });
-      return NextResponse.json({ success: true, message: "Subscription cancelled" });
+      return NextResponse.json({
+        success: true,
+        message: "Subscription cancelled",
+      });
     }
 
     const customerId = customerList[0].customer_id;
@@ -62,7 +58,7 @@ export async function POST(req: Request) {
       });
 
       console.log(
-        `✅ Subscription ${subList[0].subscription_id} set to cancel at next billing date for user ${userId}`
+        `✅ Subscription ${subList[0].subscription_id} set to cancel at next billing date for user ${userId}`,
       );
     }
 
@@ -70,7 +66,8 @@ export async function POST(req: Request) {
     // The webhook will handle the actual expiration
     return NextResponse.json({
       success: true,
-      message: "Subscription will cancel at the end of your current billing period",
+      message:
+        "Subscription will cancel at the end of your current billing period",
     });
   } catch (error) {
     console.error("Cancel subscription error:", error);
@@ -81,7 +78,7 @@ export async function POST(req: Request) {
             ? error.message
             : "Failed to cancel subscription",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
