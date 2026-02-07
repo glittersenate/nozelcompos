@@ -1792,8 +1792,8 @@ export async function analyzePayrollCompliance(
   const complianceScore = Math.round(
     calculateComplianceScore(employees.length, violationsFound),
   );
-  const processingTimeSeconds = Number(
-    ((Date.now() - startTime) / 1000).toFixed(2),
+  const processingTimeSeconds = Math.round(
+    (Date.now() - startTime) / 1000,
   );
 
   // Calculate severity breakdown and risk score
