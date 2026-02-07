@@ -83,8 +83,9 @@ export function calculateComplianceRiskScore(
   // Map severity (1-4 scale) to risk score (0-100)
   // 1.0 = 10, 2.0 = 30, 3.0 = 65, 4.0 = 100
   const riskScore = (weightedScore - 1) * 30;
+  const clampedScore = Math.min(100, Math.max(0, riskScore));
 
-  return Math.min(100, Math.max(0, riskScore));
+  return Math.round(clampedScore);
 }
 
 export function getSeverityBgColor(severity: ViolationSeverity): string {
