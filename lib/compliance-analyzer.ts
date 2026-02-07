@@ -379,7 +379,6 @@ async function analyzeBatchWithAI(
           content: prompt,
         },
       ],
-      temperature: 0.1,
       response_format: { type: "json_object" },
     });
 
@@ -930,7 +929,6 @@ IMPORTANT: Return ONLY the JSON object, no additional text.`;
           content: prompt,
         },
       ],
-      temperature: 0.1,
       response_format: { type: "json_object" },
     });
 
@@ -1791,9 +1789,8 @@ export async function analyzePayrollCompliance(
 
   // Calculate compliance score
   const violationsFound = allViolations.length;
-  const complianceScore = calculateComplianceScore(
-    employees.length,
-    violationsFound,
+  const complianceScore = Math.round(
+    calculateComplianceScore(employees.length, violationsFound),
   );
   const processingTimeSeconds = Number(
     ((Date.now() - startTime) / 1000).toFixed(2),

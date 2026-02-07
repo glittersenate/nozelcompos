@@ -135,6 +135,7 @@ export function buildDataCorrectionPrompt(
     negativePayRows: number[];
     missingNameRows: number[];
     invalidHoursRows: number[];
+    missingHourlyRateRows: number[];
     partialRows: number[];
     anomalies: string[];
   },
@@ -151,6 +152,9 @@ ISSUES THAT NEED CORRECTION:
 - Rows with invalid hours_worked: ${
     dataIssues.invalidHoursRows.join(", ") || "none"
   } → Fix by setting hours_worked to 0
+- Rows with missing/invalid hourly_rate: ${
+    dataIssues.missingHourlyRateRows.join(", ") || "none"
+  } → Fix by inferring from gross_pay/hours_worked or setting to reasonable default
 
 IMPORTANT RULES:
 1. ONLY correct the rows and fields listed above

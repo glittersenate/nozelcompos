@@ -51,9 +51,16 @@ export async function POST(req: NextRequest) {
 
     console.log("OpenAI response received");
     const responseText = response.choices[0]?.message?.content || "{}";
+    console.log("AI Response text:", responseText);
+    console.log("AI Response length:", responseText.length);
     const correctionResult = JSON.parse(responseText);
+    console.log("Parsed correction result:", correctionResult);
 
     if (!correctionResult.corrected_employees) {
+      console.error(
+        "Missing corrected_employees in response:",
+        correctionResult,
+      );
       throw new Error("Invalid AI response structure");
     }
 
@@ -77,10 +84,20 @@ export async function POST(req: NextRequest) {
     correctionResult.corrected_employees.forEach((correction: any) => {
       const idx = correction.original_index;
       const original = employeeRecords[idx];
+      const corrected = correction.corrected_record;
 
-      Object.entries(correction.corrections || {}).forEach(
-        ([field, newValue]: [string, any]) => {
-          const oldValue = (original as Record<string, any>)[field];
+      console.log(`Comparing employee ${idx}:`, { original, corrected });
+
+      // Compare all fields to detect changes (AI doesn't always populate corrections field)
+      Object.keys(corrected).forEach((field) => {
+        const oldValue = (original as Record<string, any>)[field];
+        const newValue = (corrected as Record<string, any>)[field];
+
+        console.log(`  Field ${field}: "${oldValue}" vs "${newValue}"`);
+
+        // Only add to corrections if value actually changed
+        if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
+          console.log(`    -> CHANGED!`);
           let reason = "";
 
           if (field === "gross_pay" && oldValue < 0) {
@@ -89,14 +106,12 @@ export async function POST(req: NextRequest) {
             field === "name" &&
             (!oldValue || String(oldValue).trim() === "")
           ) {
-            reason = "Inferred missing employee name from context";
+            reason = "Corrected missing employee name";
           } else if (
             field === "location" &&
             (!oldValue || String(oldValue).trim() === "")
           ) {
             reason = "Inferred missing location";
-          } else if (field === "pay_type") {
-            reason = "Inferred pay type from hourly_rate/salary fields";
           } else if (
             field === "hours_worked" &&
             (isNaN(oldValue) || oldValue < 0)
@@ -113,8 +128,8 @@ export async function POST(req: NextRequest) {
             after: newValue,
             reason,
           });
-        },
-      );
+        }
+      });
     });
 
     console.log(`Returning ${correctionsApplied.length} corrections`);

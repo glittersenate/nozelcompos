@@ -123,6 +123,7 @@ export function CSVMappingPreview({
       (issues?.missingNameRows?.length ?? 0) > 0 ||
       (issues?.negativePayRows?.length ?? 0) > 0 ||
       (issues?.invalidHoursRows?.length ?? 0) > 0 ||
+      (issues?.missingHourlyRateRows?.length ?? 0) > 0 ||
       (issues?.anomalies?.length ?? 0) > 0
     );
   }, [parseResult.dataIssues]);
@@ -138,6 +139,10 @@ export function CSVMappingPreview({
   const invalidHoursSet = useMemo(
     () => new Set(parseResult.dataIssues?.invalidHoursRows ?? []),
     [parseResult.dataIssues?.invalidHoursRows],
+  );
+  const missingHourlyRateSet = useMemo(
+    () => new Set(parseResult.dataIssues?.missingHourlyRateRows ?? []),
+    [parseResult.dataIssues?.missingHourlyRateRows],
   );
 
   useEffect(() => {
@@ -610,11 +615,24 @@ export function CSVMappingPreview({
                           {previewHeaders.map((header) => {
                             const value = (row as Record<string, any>)[header];
                             const editedValue = localEdits[idx]?.[header];
-                            const displayValue = editedValue ?? value;
                             const canonical = canonicalFromHeader(
                               header,
                               mappings,
                             );
+
+                            // Check if there's an AI correction for this cell
+                            const correction = corrections.find(
+                              (c) =>
+                                c.employee_index === idx &&
+                                c.field === canonical,
+                            );
+                            const correctedValue = correction?.after;
+
+                            // Priority: manual edit > AI correction > original value
+                            const displayValue =
+                              editedValue ?? correctedValue ?? value;
+                            const hasCorrection = correction && !editedValue;
+
                             const isMissingName =
                               canonical === "name" &&
                               missingNameSet.has(rowNumber);
@@ -624,13 +642,18 @@ export function CSVMappingPreview({
                             const hasInvalidHours =
                               canonical === "hours_worked" &&
                               invalidHoursSet.has(rowNumber);
+                            const hasMissingHourlyRate =
+                              canonical === "hourly_rate" &&
+                              missingHourlyRateSet.has(rowNumber);
                             const cellClasses = isMissingName
                               ? "border-l-2 border-amber-500 bg-amber-50/50 dark:bg-amber-950/20"
                               : isNegativePay
                                 ? "bg-orange-50/50 dark:bg-orange-950/20"
                                 : hasInvalidHours
                                   ? "border-l-2 border-orange-500 bg-orange-50/50 dark:bg-orange-950/20"
-                                  : "";
+                                  : hasMissingHourlyRate
+                                    ? "border-l-2 border-amber-500 bg-amber-50/50 dark:bg-amber-950/20"
+                                    : "";
 
                             const isEditing =
                               editMode &&
@@ -681,6 +704,10 @@ export function CSVMappingPreview({
                                   <span className="inline-block px-3 py-2 text-sm">
                                     {editedValue && editedValue !== value ? (
                                       <span className="text-green-700 dark:text-green-400 font-medium">
+                                        {displayValue ?? ""}
+                                      </span>
+                                    ) : hasCorrection ? (
+                                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">
                                         {displayValue ?? ""}
                                       </span>
                                     ) : (

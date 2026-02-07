@@ -101,6 +101,7 @@ export interface ParsedCSVResult {
     negativePayRows: number[]; // row numbers with negative pay
     missingNameRows: number[]; // row numbers with missing names
     invalidHoursRows: number[]; // row numbers with invalid hours
+    missingHourlyRateRows: number[]; // row numbers with missing or invalid hourly_rate
     partialRows: number[]; // rows where defaults/cleanups were applied
     anomalies: string[]; // detailed anomaly messages
   };
@@ -238,6 +239,7 @@ export function parseCSVFromString(
         negativePayRows: [],
         missingNameRows: [],
         invalidHoursRows: [],
+        missingHourlyRateRows: [],
         partialRows: [],
         anomalies: [],
       },
@@ -262,6 +264,7 @@ export function parseCSVFromString(
         negativePayRows: [],
         missingNameRows: [],
         invalidHoursRows: [],
+        missingHourlyRateRows: [],
         partialRows: [],
         anomalies: [],
       },
@@ -344,6 +347,7 @@ export function parseCSVFromString(
         negativePayRows: [],
         missingNameRows: [],
         invalidHoursRows: [],
+        missingHourlyRateRows: [],
         partialRows: [],
         anomalies: [],
       },
@@ -373,6 +377,7 @@ export function parseCSV(
               negativePayRows: [],
               missingNameRows: [],
               invalidHoursRows: [],
+              missingHourlyRateRows: [],
               partialRows: [],
               anomalies: [],
             },
@@ -398,6 +403,7 @@ export function parseCSV(
               negativePayRows: [],
               missingNameRows: [],
               invalidHoursRows: [],
+              missingHourlyRateRows: [],
               partialRows: [],
               anomalies: [],
             },
@@ -486,6 +492,7 @@ export function parseCSV(
               negativePayRows: [],
               missingNameRows: [],
               invalidHoursRows: [],
+              missingHourlyRateRows: [],
               partialRows: [],
               anomalies: [],
             },
@@ -504,6 +511,7 @@ export function parseCSV(
             negativePayRows: [],
             missingNameRows: [],
             invalidHoursRows: [],
+            missingHourlyRateRows: [],
             partialRows: [],
             anomalies: [],
           },
@@ -585,6 +593,7 @@ export function transformToEmployeeRecords(data: any[]): {
     negativePayRows: [],
     missingNameRows: [],
     invalidHoursRows: [],
+    missingHourlyRateRows: [],
     partialRows: [],
     anomalies: [],
   };
@@ -615,7 +624,8 @@ export function transformToEmployeeRecords(data: any[]): {
     const nameRaw = String(normalizedRow.name ?? "").trim();
     if (!nameRaw) {
       dataIssues.missingNameRows.push(index + 1);
-      record.name = "Unnamed Employee";
+      // Don't fill in defaults - let AI correction handle it
+      record.name = "";
       usedDefault = true;
     } else {
       record.name = nameRaw;
@@ -623,7 +633,8 @@ export function transformToEmployeeRecords(data: any[]): {
 
     const locationRaw = String(normalizedRow.location ?? "").trim();
     if (!locationRaw) {
-      record.location = "Unknown Location";
+      // Don't fill in defaults - let AI correction handle it
+      record.location = "";
       usedDefault = true;
     } else {
       record.location = locationRaw;
@@ -651,13 +662,23 @@ export function transformToEmployeeRecords(data: any[]): {
       record.gross_pay = grossRaw;
     }
 
+    const hourlyRateRaw = normalizedRow.hourly_rate;
     if (
-      normalizedRow.hourly_rate !== undefined &&
-      normalizedRow.hourly_rate !== null
+      hourlyRateRaw === undefined ||
+      hourlyRateRaw === null ||
+      String(hourlyRateRaw).trim() === ""
     ) {
-      const hourly_rate = Number(normalizedRow.hourly_rate);
+      // Missing hourly_rate - flag but don't fill default yet
+      dataIssues.missingHourlyRateRows.push(index + 1);
+      usedDefault = true;
+    } else {
+      const hourly_rate = Number(hourlyRateRaw);
       if (!isNaN(hourly_rate) && hourly_rate > 0) {
         record.hourly_rate = hourly_rate;
+      } else if (isNaN(hourly_rate) || hourly_rate <= 0) {
+        // Invalid hourly_rate
+        dataIssues.missingHourlyRateRows.push(index + 1);
+        usedDefault = true;
       }
     }
 
