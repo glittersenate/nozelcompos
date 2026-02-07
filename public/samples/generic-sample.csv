@@ -1,0 +1,11 @@
+# Nozel Payroll Corrections - Sample File
+# Payroll System: Generic (All Fields)
+# Format: One row per correction with full violation details
+
+Employee ID,Employee Name,Pay Type,Earning Type,Hours,Hourly Rate,Amount,Pay Period,Reason,Violation Type,Severity,Law Citation
+jane_smith,Jane Smith,Meal Break Premium,MEAL_BREAK_PREMIUM,1.00,25.00,25.00,,Missed meal break penalty - 1hr at regular rate,meal_rest_break,high,CA Labor Code §512
+jane_smith,Jane Smith,Rest Break Premium,REST_BREAK_PREMIUM,1.00,25.00,25.00,,Missed rest break penalty,piece_rate_rest_break,medium,CA Labor Code §226.7
+john_doe,John Doe,Back Wages,BACK_WAGES,40.00,4.00,160.00,,Paid $12.00/hr below CA minimum wage of $16.00/hr for 40 hours,minimum_wage,critical,CA Labor Code §1182.12
+maria_garcia,Maria Garcia,Overtime Pay,OVERTIME,5.00,30.00,150.00,,5 overtime hours unpaid at 1.5x rate,overtime,high,CA Labor Code §510
+alex_johnson,Alex Johnson,Final Wages Penalty,FINAL_WAGES_PENALTY,,,250.00,,Final wages not paid within 72 hours of termination,final_wages_timing,high,CA Labor Code §203
+sarah_lee,Sarah Lee,Double Overtime Pay,DOUBLE_OVERTIME,2.00,44.00,88.00,,2 hours double overtime at 2x regular rate,overtime,high,CA Labor Code §510

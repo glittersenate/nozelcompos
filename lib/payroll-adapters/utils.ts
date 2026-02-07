@@ -1,0 +1,161 @@
+/**
+ * Shared Utilities for Payroll Adapters
+ *
+ * Pure helper functions used across all adapters to ensure consistent
+ * formatting, aggregation, and data sanitization.
+ */
+
+import { EarningType, type PayrollCorrection } from "../correction-model";
+
+// ─── Aggregation ──────────────────────────────────────────────────────────────
+
+export interface AggregatedCorrection {
+  employee_id: string;
+  employee_name: string;
+  earning_type: EarningType;
+  total_hours: number;
+  rate: number | null;
+  total_amount: number;
+  reasons: string[];
+  pay_period: string | null;
+  pay_period_start: string | null;
+  pay_period_end: string | null;
+}
+
+/**
+ * Group corrections by employee_id + earning_type, summing hours and amounts.
+ * Used by adapters that want one row per employee per earning type (e.g. Gusto,
+ * QuickBooks) rather than one row per correction.
+ */
+export function aggregateByEmployee(
+  corrections: PayrollCorrection[],
+): AggregatedCorrection[] {
+  const groups = new Map<string, PayrollCorrection[]>();
+
+  for (const c of corrections) {
+    const key = `${c.employee_id}::${c.earning_type}`;
+    const group = groups.get(key);
+    if (group) {
+      group.push(c);
+    } else {
+      groups.set(key, [c]);
+    }
+  }
+
+  const result: AggregatedCorrection[] = [];
+
+  // Pre-compute the base (REGULAR) rate per employee so aggregated rows
+  // for overtime / premium earning types don't overwrite it.
+  const regularRateByEmployee = new Map<string, number>();
+  for (const c of corrections) {
+    if (
+      c.earning_type === EarningType.REGULAR &&
+      c.rate !== null &&
+      !regularRateByEmployee.has(c.employee_id)
+    ) {
+      regularRateByEmployee.set(c.employee_id, c.rate);
+    }
+  }
+
+  for (const group of groups.values()) {
+    const totalHours = group.reduce((sum, c) => sum + (c.hours ?? 0), 0);
+    const totalAmount = group.reduce((sum, c) => sum + c.amount, 0);
+    const reasons = group.map((c) => c.reason).filter(Boolean);
+
+    // Collect pay period info from first correction that has it
+    const withPeriod = group.find((c) => c.pay_period !== null);
+
+    // Prefer the REGULAR rate for this employee; fall back to first non-null
+    const employeeId = group[0].employee_id;
+    const rate =
+      regularRateByEmployee.get(employeeId) ??
+      group.find((c) => c.rate !== null)?.rate ??
+      null;
+
+    result.push({
+      employee_id: employeeId,
+      employee_name: group[0].employee_name,
+      earning_type: group[0].earning_type,
+      total_hours: Math.round(totalHours * 100) / 100,
+      rate,
+      total_amount: Math.round(totalAmount * 100) / 100,
+      reasons,
+      pay_period: withPeriod?.pay_period ?? null,
+      pay_period_start: withPeriod?.pay_period_start ?? null,
+      pay_period_end: withPeriod?.pay_period_end ?? null,
+    });
+  }
+
+  return result;
+}
+
+// ─── Formatting ───────────────────────────────────────────────────────────────
+
+/**
+ * Format a number as a currency string with 2 decimal places.
+ * Returns "0.00" for zero/null/undefined.
+ */
+export function formatCurrency(amount: number | null | undefined): string {
+  if (amount === null || amount === undefined || isNaN(amount)) return "0.00";
+  return (Math.round(amount * 100) / 100).toFixed(2);
+}
+
+/**
+ * Format hours to 2 decimal places, or return empty string for null.
+ */
+export function formatHours(hours: number | null | undefined): string {
+  if (hours === null || hours === undefined || isNaN(hours)) return "";
+  return (Math.round(hours * 100) / 100).toFixed(2);
+}
+
+/**
+ * Clean an employee ID for CSV safety — strip commas, quotes, and
+ * leading/trailing whitespace.
+ */
+export function sanitizeEmployeeId(id: string): string {
+  return id.replace(/[",]/g, "").replace(/\s+/g, "_").trim();
+}
+
+/**
+ * Generate a human-readable pay period label from start/end dates.
+ * Returns the pay_period field if available, otherwise builds from start/end,
+ * otherwise returns empty string.
+ */
+export function generatePayPeriodLabel(
+  payPeriod: string | null,
+  start: string | null,
+  end: string | null,
+): string {
+  if (payPeriod) return payPeriod;
+  if (start && end) return `${start} – ${end}`;
+  if (start) return `From ${start}`;
+  if (end) return `Through ${end}`;
+  return "";
+}
+
+// ─── Display Name Mapping ─────────────────────────────────────────────────────
+
+const EARNING_TYPE_DISPLAY_NAMES: Record<EarningType, string> = {
+  [EarningType.REGULAR]: "Regular Pay",
+  [EarningType.OVERTIME]: "Overtime Pay",
+  [EarningType.DOUBLE_OVERTIME]: "Double Overtime Pay",
+  [EarningType.ADJUSTMENT]: "Adjustment",
+  [EarningType.MEAL_BREAK_PREMIUM]: "Meal Break Premium",
+  [EarningType.SPLIT_SHIFT_PREMIUM]: "Split Shift Premium",
+  [EarningType.REST_BREAK_PREMIUM]: "Rest Break Premium",
+  [EarningType.REPORTING_TIME_PAY]: "Reporting Time Pay",
+  [EarningType.SPREAD_OF_HOURS_PAY]: "Spread of Hours Pay",
+  [EarningType.ON_CALL_PAY]: "On-Call Pay",
+  [EarningType.CALL_IN_PAY]: "Call-In Pay",
+  [EarningType.FINAL_WAGES_PENALTY]: "Final Wages Penalty",
+  [EarningType.SICK_LEAVE_PAY]: "Sick Leave Pay",
+  [EarningType.VACATION_PAYOUT]: "Vacation Payout",
+  [EarningType.BACK_WAGES]: "Back Wages",
+};
+
+/**
+ * Convert an EarningType enum value to a human-readable display string.
+ */
+export function earningTypeToDisplayName(type: EarningType): string {
+  return EARNING_TYPE_DISPLAY_NAMES[type] ?? type;
+}

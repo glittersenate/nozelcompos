@@ -1,0 +1,10 @@
+# Nozel Payroll Corrections - Sample File
+# Payroll System: QuickBooks
+# Format: Aggregated by employee and earning type
+
+Employee,Item Name,Hours,Rate,Amount,Memo
+Jane Smith,Premium Pay,2.00,25.00,50.00,"Meal Break Premium: Missed meal break penalty; Rest Break Premium: Missed rest break penalty"
+John Doe,Adjustment,,,160.00,"Back Wages: Paid $12.00/hr below CA minimum $16.00/hr for 40 hours"
+Maria Garcia,Overtime Pay,5.00,30.00,150.00,"Overtime: 5 overtime hours unpaid at 1.5x rate"
+Alex Johnson,Adjustment,,,250.00,"Final Wages Penalty: Waiting time penalty"
+Sarah Lee,Double Overtime,2.00,44.00,88.00,"Double Overtime: 2 hours at 2x rate"

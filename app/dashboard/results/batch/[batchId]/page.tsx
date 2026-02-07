@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import {
   getBatchUpload,
   getComplianceChecksByBatch,
+  getViolationsByBatch,
   getUser,
 } from "@/lib/db/queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +11,10 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, FileText, CheckCircle } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { RiskScoreCard } from "@/components/risk-score-card";
+import { ViolationsTable } from "@/components/violations-table";
+import { ExportPDFButton } from "@/components/export-pdf-button";
+import { DownloadBatchCorrectionsButton } from "@/components/download-batch-corrections-button";
 
 interface BatchResultsPageProps {
   params: {
@@ -27,6 +32,7 @@ export default async function BatchResultsPage({
   if (!batch) redirect("/dashboard");
 
   const checks = await getComplianceChecksByBatch(params.batchId, userId);
+  const violations = await getViolationsByBatch(params.batchId, userId);
   const user = await getUser(userId);
   if (!user) redirect("/sign-in");
 
@@ -34,30 +40,38 @@ export default async function BatchResultsPage({
   const totalEmployees = checks.reduce((sum, c) => sum + c.total_employees, 0);
   const totalViolations = checks.reduce(
     (sum, c) => sum + c.violations_found,
-    0
+    0,
   );
+
+  const complianceScores = checks
+    .map((c) => c.compliance_score)
+    .filter((s): s is number => s !== null && s !== undefined);
   const avgComplianceScore =
-    checks.length > 0
-      ? checks.reduce((sum, c) => sum + (c.compliance_score || 0), 0) /
-        checks.length
+    complianceScores.length > 0
+      ? complianceScores.reduce((sum, s) => sum + s, 0) /
+        complianceScores.length
       : 0;
 
-  const severityBreakdown = {
-    critical: 0,
-    high: 0,
-    medium: 0,
-    low: 0,
-  };
+  const riskScores = checks
+    .map((c) => c.risk_score)
+    .filter((s): s is number => s !== null && s !== undefined);
+  const avgRiskScore =
+    riskScores.length > 0
+      ? Math.round(
+          riskScores.reduce((sum, s) => sum + s, 0) / riskScores.length,
+        )
+      : null;
 
-  checks.forEach((check) => {
-    if (check.violations) {
-      const bySeverity = check.violations.by_severity || {};
-      severityBreakdown.critical += bySeverity.critical || 0;
-      severityBreakdown.high += bySeverity.high || 0;
-      severityBreakdown.medium += bySeverity.medium || 0;
-      severityBreakdown.low += bySeverity.low || 0;
-    }
-  });
+  const severityBreakdown = violations.reduce(
+    (acc, v) => {
+      const sev = v.severity as keyof typeof acc;
+      if (sev in acc) acc[sev] += 1;
+      return acc;
+    },
+    { critical: 0, high: 0, medium: 0, low: 0 },
+  );
+
+  const isCompleted = batch.status === "completed";
 
   return (
     <div className="min-h-screen bg-background">
@@ -69,21 +83,46 @@ export default async function BatchResultsPage({
               Back to Dashboard
             </Button>
           </Link>
+
+          {/* Export buttons */}
+          {isCompleted && (
+            <div className="flex items-center gap-2">
+              <DownloadBatchCorrectionsButton
+                batchId={batch.id}
+                totalFiles={batch.total_files}
+                violations={violations}
+              />
+            </div>
+          )}
         </div>
 
         <div className="space-y-6">
+          {/* Batch summary card */}
           <Card className="p-6 border-purple-500/20">
-            <div className="space-y-2">
-              <h1 className="text-3xl font-bold">Batch Analysis Results</h1>
-              <p className="text-muted-foreground">
-                {new Date(batch.created_at).toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </p>
+            <div className="flex items-start justify-between">
+              <div className="space-y-2">
+                <h1 className="text-3xl font-bold">Batch Analysis Results</h1>
+                <p className="text-muted-foreground">
+                  {new Date(batch.created_at).toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
+              </div>
+              <Badge
+                variant={
+                  batch.status === "completed"
+                    ? "default"
+                    : batch.status === "processing"
+                      ? "secondary"
+                      : "destructive"
+                }
+              >
+                {batch.status}
+              </Badge>
             </div>
           </Card>
 
@@ -97,6 +136,10 @@ export default async function BatchResultsPage({
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{batch.total_files}</div>
+                <p className="text-xs text-muted-foreground">
+                  {batch.completed_files} completed
+                  {batch.failed_files > 0 && ` · ${batch.failed_files} failed`}
+                </p>
               </CardContent>
             </Card>
 
@@ -137,6 +180,9 @@ export default async function BatchResultsPage({
               </CardContent>
             </Card>
           </div>
+
+          {/* Risk score */}
+          {avgRiskScore !== null && <RiskScoreCard riskScore={avgRiskScore} />}
 
           {/* Aggregated Violations Breakdown */}
           <Card>
@@ -220,6 +266,9 @@ export default async function BatchResultsPage({
               </div>
             </CardContent>
           </Card>
+
+          {/* Aggregated violations table */}
+          {violations.length > 0 && <ViolationsTable violations={violations} />}
         </div>
       </div>
     </div>

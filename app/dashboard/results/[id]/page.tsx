@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, Download } from "lucide-react";
 import Link from "next/link";
 import { ExportPDFButton } from "@/components/export-pdf-button";
+import { DownloadCorrectionsButton } from "@/components/download-corrections-button";
 import { Badge } from "@/components/ui/badge";
 import { ResultsLayout } from "@/components/results-layout";
 
@@ -208,8 +209,12 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
               </CardContent>
             </Card>
 
-            {/* Export PDF Button */}
-            <div className="flex justify-end">
+            {/* Export Buttons */}
+            <div className="flex justify-end gap-3">
+              <DownloadCorrectionsButton
+                check={check}
+                violations={violations}
+              />
               <ExportPDFButton
                 check={check}
                 violations={violations}

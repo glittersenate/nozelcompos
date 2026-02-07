@@ -1,0 +1,11 @@
+# Nozel Payroll Corrections - Sample File
+# Payroll System: Rippling
+# Format: One row per correction with earning codes
+
+Employee ID,Employee Name,Earning Code,Hours,Rate,Amount,Pay Period Start,Pay Period End,Memo
+jane_smith,Jane Smith,MEAL_PREM,1.00,25.00,25.00,01/01/2025,01/15/2025,Missed meal break penalty - CA Labor Code §512
+jane_smith,Jane Smith,REST_PREM,1.00,25.00,25.00,01/01/2025,01/15/2025,Missed rest break penalty
+john_doe,John Doe,BACKWAGES,40.00,4.00,160.00,01/01/2025,01/15/2025,Minimum wage shortfall $12.00 vs $16.00/hr - CA Labor Code §1182.12
+maria_garcia,Maria Garcia,OT,5.00,30.00,150.00,01/01/2025,01/15/2025,Unpaid overtime at 1.5x rate - CA Labor Code §510
+alex_johnson,Alex Johnson,FINAL_PEN,,,250.00,01/01/2025,01/15/2025,Final wages penalty - waiting time
+sarah_lee,Sarah Lee,DT,2.00,44.00,88.00,01/01/2025,01/15/2025,Double overtime hours at 2x rate

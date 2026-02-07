@@ -1,0 +1,10 @@
+# Nozel Payroll Corrections - Sample File
+# Payroll System: Gusto
+# Format: Aggregated - one row per employee
+
+Employee Name,Regular Hours,Overtime Hours,Double Time Hours,Hourly Rate,Bonus,Adjustment,Notes
+Jane Smith,,,,,75.00,,"[Meal Break Premium] Missed meal break penalty - 1hr at regular rate; [Rest Break Premium] Missed rest break penalty"
+John Doe,40,,,,,,\"[Back Wages] Paid $12.00/hr below CA minimum $16.00/hr for 40 hours worked\"
+Maria Garcia,,5,,20.00,,,"[Overtime] 5 overtime hours unpaid at 1.5x rate"
+Alex Johnson,,,,,,250.00,"[Adjustment] Final wages penalty - waiting time penalty"
+Sarah Lee,,,2,22.00,,,"[Double Time] 2 hours double overtime unpaid"

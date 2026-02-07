@@ -694,6 +694,25 @@ X-RateLimit-Reset: 1705315200`}
 
         <Separator className="mb-12" />
 
+        {/* Correction Files */}
+        <section className="mb-12">
+          <h2 className="text-2xl font-bold mb-4">Correction Files</h2>
+          <p className="text-muted-foreground mb-6">
+            Export payroll correction CSVs formatted for Gusto, Rippling, ADP,
+            QuickBooks, or a universal Generic format. Includes earning code
+            mappings, upload guides, and batch export options.
+          </p>
+
+          <Link href="/docs/corrections">
+            <Button variant="outline" className="gap-2">
+              View Correction Files Documentation
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Link>
+        </section>
+
+        <Separator className="mb-12" />
+
         {/* Error Handling */}
         <section className="mb-12">
           <h2 className="text-2xl font-bold mb-4">Error Handling</h2>

@@ -220,3 +220,15 @@ export type CompliancePatternInsert = Omit<
   CompliancePattern,
   "id" | "created_at" | "updated_at"
 >;
+
+export interface CorrectionFile {
+  id: string;
+  check_id: string;
+  payroll_system: "gusto" | "rippling" | "adp" | "quickbooks" | "generic";
+  total_corrections: number;
+  total_adjustment_amount: number;
+  downloaded_at: string;
+  created_at: string;
+}
+
+export type CorrectionFileInsert = Omit<CorrectionFile, "id" | "created_at">;

@@ -58,3 +58,20 @@ export interface WebhookPayload {
     employees_processed?: number;
   };
 }
+
+// ─── Correction Export Types ──────────────────────────────────────────────────
+
+export interface CorrectionExportRequest {
+  analysisId: string;
+  payrollSystem: "gusto" | "rippling" | "adp" | "quickbooks" | "generic";
+}
+
+export interface CorrectionExportResponse {
+  success: boolean;
+  csv?: string;
+  filename: string;
+  system: string;
+  totalCorrections: number;
+  totalAmount: number;
+  error?: string;
+}

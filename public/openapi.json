@@ -481,6 +481,148 @@
           }
         }
       }
+    },
+    "/corrections/generate": {
+      "servers": [
+        {
+          "url": "https://nozel.in/api",
+          "description": "Corrections API (not versioned under /v1)"
+        }
+      ],
+      "post": {
+        "summary": "Generate payroll correction CSV",
+        "description": "Generates a payroll correction CSV file from compliance analysis results. Supports single-check (analysisId) or batch (batchId) requests with five payroll system formats. Use preview mode to get a JSON summary before downloading.",
+        "operationId": "generateCorrections",
+        "tags": ["Corrections"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionRequest"
+              },
+              "examples": {
+                "single_check": {
+                  "summary": "Single check correction",
+                  "value": {
+                    "analysisId": "check_abc123",
+                    "payrollSystem": "gusto"
+                  }
+                },
+                "batch_consolidated": {
+                  "summary": "Batch corrections (consolidated CSV)",
+                  "value": {
+                    "batchId": "batch_xyz789",
+                    "payrollSystem": "rippling",
+                    "mode": "consolidated"
+                  }
+                },
+                "batch_separate": {
+                  "summary": "Batch corrections (per-file ZIP)",
+                  "value": {
+                    "batchId": "batch_xyz789",
+                    "payrollSystem": "adp",
+                    "mode": "separate"
+                  }
+                },
+                "preview": {
+                  "summary": "Preview corrections summary",
+                  "value": {
+                    "analysisId": "check_abc123",
+                    "preview": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Correction CSV file or preview JSON",
+            "headers": {
+              "X-Corrections-Count": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Total number of corrections in the file"
+              },
+              "X-Total-Amount": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Total adjustment amount in USD"
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "description": "CSV file with payroll corrections. Format varies by payrollSystem parameter."
+                }
+              },
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "ZIP archive containing one CSV per source file (batch separate mode only)"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionPreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (missing fields, invalid payroll system, batch still processing)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Missing or invalid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Analysis or batch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "schema": { "type": "integer" },
+                "description": "Request limit"
+              },
+              "X-RateLimit-Remaining": {
+                "schema": { "type": "integer" },
+                "description": "Remaining requests"
+              },
+              "X-RateLimit-Reset": {
+                "schema": { "type": "integer" },
+                "description": "Reset timestamp"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -806,6 +948,92 @@
             "format": "date-time"
           }
         }
+      },
+      "CorrectionRequest": {
+        "type": "object",
+        "properties": {
+          "analysisId": {
+            "type": "string",
+            "description": "Single compliance check ID. Provide either analysisId or batchId, not both."
+          },
+          "batchId": {
+            "type": "string",
+            "description": "Batch upload ID for multi-file corrections. Provide either analysisId or batchId, not both."
+          },
+          "payrollSystem": {
+            "type": "string",
+            "enum": ["gusto", "rippling", "adp", "quickbooks", "generic"],
+            "description": "Target payroll system format. Required for CSV generation; not required when preview is true."
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "If true, returns a JSON correction summary instead of a CSV file.",
+            "default": false
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["consolidated", "separate"],
+            "description": "Batch only: 'consolidated' returns a single CSV with all corrections; 'separate' returns a ZIP with one CSV per source file.",
+            "default": "consolidated"
+          }
+        }
+      },
+      "CorrectionPreviewResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "total_employees": {
+                "type": "integer",
+                "description": "Number of unique employees with corrections"
+              },
+              "total_corrections": {
+                "type": "integer",
+                "description": "Total number of correction line items"
+              },
+              "total_adjustment_amount": {
+                "type": "number",
+                "description": "Total dollar amount owed across all corrections"
+              },
+              "by_earning_type": {
+                "type": "object",
+                "description": "Breakdown of corrections by earning type (BACK_WAGES, OVERTIME, MEAL_BREAK_PREMIUM, etc.)",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "count": { "type": "integer" },
+                    "amount": { "type": "number" }
+                  }
+                }
+              },
+              "by_severity": {
+                "type": "object",
+                "properties": {
+                  "critical": { "type": "integer" },
+                  "high": { "type": "integer" },
+                  "medium": { "type": "integer" },
+                  "low": { "type": "integer" }
+                }
+              },
+              "employees_affected": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "employee_id": { "type": "string" },
+                    "employee_name": { "type": "string" },
+                    "total_owed": { "type": "number" },
+                    "pay_period": { "type": "string", "nullable": true }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -824,6 +1052,10 @@
     {
       "name": "Batch Processing",
       "description": "Batch processing for multiple employees"
+    },
+    {
+      "name": "Corrections",
+      "description": "Payroll correction CSV generation for Gusto, Rippling, ADP, QuickBooks, and Generic formats"
     },
     {
       "name": "Management",

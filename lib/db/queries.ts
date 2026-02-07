@@ -21,6 +21,8 @@ import type {
   CompliancePatternInsert,
   TempUpload,
   TempUploadInsert,
+  CorrectionFile,
+  CorrectionFileInsert,
 } from "@/types/database";
 import crypto from "crypto";
 
@@ -521,6 +523,24 @@ export async function getComplianceChecksByBatch(
   return (data ?? []) as ComplianceCheck[];
 }
 
+export async function getViolationsByBatch(
+  batchId: string,
+  userId: string,
+): Promise<Violation[]> {
+  const checks = await getComplianceChecksByBatch(batchId, userId);
+  const checkIds = checks.map((c) => c.id);
+  if (!checkIds.length) return [];
+
+  const { data, error } = await supabaseAdmin
+    .from("violations")
+    .select("*")
+    .in("check_id", checkIds)
+    .order("created_at", { ascending: false });
+
+  if (error) handleError(error);
+  return (data ?? []) as Violation[];
+}
+
 // Generate cryptographically secure API key
 export function generateApiKey(): string {
   const prefix = "api_nozel_";
@@ -944,4 +964,142 @@ export async function cleanupExpiredTempUploads(): Promise<void> {
     .delete()
     .lt("expires_at", new Date().toISOString());
   if (error) handleError(error);
+}
+
+// ─── Correction Files Functions ───────────────────────────────────────────────
+
+export async function createCorrectionFile(
+  data: CorrectionFileInsert,
+): Promise<CorrectionFile> {
+  const { data: row, error } = await supabaseAdmin
+    .from("correction_files")
+    .insert(data)
+    .select()
+    .single();
+  if (error) handleError(error);
+  const typed = row as CorrectionFile;
+  // Supabase returns numeric columns as strings – coerce to number
+  typed.total_adjustment_amount = Number(typed.total_adjustment_amount);
+  return typed;
+}
+
+export async function getCorrectionFilesByCheckId(
+  checkId: string,
+): Promise<CorrectionFile[]> {
+  const { data, error } = await supabaseAdmin
+    .from("correction_files")
+    .select("*")
+    .eq("check_id", checkId)
+    .order("downloaded_at", { ascending: false });
+  if (error) handleError(error);
+  // Supabase returns numeric columns as strings – coerce to number
+  return ((data ?? []) as CorrectionFile[]).map((f) => ({
+    ...f,
+    total_adjustment_amount: Number(f.total_adjustment_amount),
+  }));
+}
+
+export async function getPayrollSystemStats(userId: string): Promise<{
+  total_downloads: number;
+  by_system: Record<string, number>;
+  most_used_system: string | null;
+}> {
+  // Get all checks for user
+  const { data: checks, error: checksError } = await supabaseAdmin
+    .from("compliance_checks")
+    .select("id")
+    .eq("user_id", userId);
+
+  if (checksError) handleError(checksError);
+
+  const checkIds = ((checks ?? []) as Array<Pick<ComplianceCheck, "id">>).map(
+    (c) => c.id,
+  );
+  if (!checkIds.length) {
+    return { total_downloads: 0, by_system: {}, most_used_system: null };
+  }
+
+  // Get correction files for those checks
+  const { data: files, error: filesError } = await supabaseAdmin
+    .from("correction_files")
+    .select("payroll_system")
+    .in("check_id", checkIds);
+
+  if (filesError) handleError(filesError);
+
+  const typedFiles = (files ?? []) as Array<
+    Pick<CorrectionFile, "payroll_system">
+  >;
+
+  // Aggregate by system
+  const bySystem: Record<string, number> = {};
+  typedFiles.forEach((f) => {
+    bySystem[f.payroll_system] = (bySystem[f.payroll_system] ?? 0) + 1;
+  });
+
+  // Find most used
+  let mostUsed: string | null = null;
+  let maxCount = 0;
+  Object.entries(bySystem).forEach(([system, count]) => {
+    if (count > maxCount) {
+      maxCount = count;
+      mostUsed = system;
+    }
+  });
+
+  return {
+    total_downloads: typedFiles.length,
+    by_system: bySystem,
+    most_used_system: mostUsed,
+  };
+}
+
+export async function getGlobalPayrollSystemStats(): Promise<{
+  total_downloads: number;
+  by_system: Record<string, number>;
+  recent_downloads: Array<{
+    payroll_system: string;
+    total_corrections: number;
+    total_adjustment_amount: number;
+    downloaded_at: string;
+  }>;
+}> {
+  // Get all correction files
+  const { data: files, error } = await supabaseAdmin
+    .from("correction_files")
+    .select(
+      "payroll_system, total_corrections, total_adjustment_amount, downloaded_at",
+    )
+    .order("downloaded_at", { ascending: false })
+    .limit(100);
+
+  if (error) handleError(error);
+
+  // Supabase returns numeric columns as strings – coerce to number
+  const typedFiles = (
+    (files ?? []) as Array<
+      Pick<
+        CorrectionFile,
+        | "payroll_system"
+        | "total_corrections"
+        | "total_adjustment_amount"
+        | "downloaded_at"
+      >
+    >
+  ).map((f) => ({
+    ...f,
+    total_adjustment_amount: Number(f.total_adjustment_amount),
+  }));
+
+  // Aggregate by system
+  const bySystem: Record<string, number> = {};
+  typedFiles.forEach((f) => {
+    bySystem[f.payroll_system] = (bySystem[f.payroll_system] ?? 0) + 1;
+  });
+
+  return {
+    total_downloads: typedFiles.length,
+    by_system: bySystem,
+    recent_downloads: typedFiles.slice(0, 10),
+  };
 }
