@@ -56,9 +56,9 @@ export async function createUser(data: UserInsert): Promise<User> {
     return row as User;
   }
 
-  // If upsert fails with duplicate key error (23505 or PGRST116), fetch existing user by email
+  // If upsert fails, try to find existing user by email and update ID
   if (error.code === "23505" || error.code === "PGRST116") {
-    console.warn("User already exists, fetching by email:", data.email);
+    console.warn("User lookup by email:", data.email);
     const { data: existingUser, error: fetchError } = await supabaseAdmin
       .from("users")
       .select()
@@ -66,22 +66,39 @@ export async function createUser(data: UserInsert): Promise<User> {
       .single();
 
     if (!fetchError && existingUser) {
-      return existingUser as User;
-    }
+      // Update the existing user with new ID if different
+      if (existingUser.id !== data.id) {
+        console.log(
+          `Updating user ID from ${existingUser.id} to ${data.id}`,
+        );
+        // Delete old record if new ID is being assigned
+        const { error: deleteError } = await supabaseAdmin
+          .from("users")
+          .delete()
+          .eq("id", existingUser.id);
 
-    // If still no user found, try updating by ID
-    if (fetchError) {
-      console.warn("Could not find by email, updating by ID:", data.id);
-      const { data: updatedUser } = await supabaseAdmin
-        .from("users")
-        .update(data)
-        .eq("id", data.id)
-        .select()
-        .single();
+        if (deleteError) {
+          console.error("Error deleting old user record:", deleteError);
+        }
 
-      if (updatedUser) {
-        return updatedUser as User;
+        // Insert new record with current ID
+        const { data: newUser, error: insertError } = await supabaseAdmin
+          .from("users")
+          .insert(data)
+          .select()
+          .single();
+
+        if (!insertError && newUser) {
+          console.log("✓ User migrated with new ID:", data.id);
+          return newUser as User;
+        }
+
+        if (insertError) {
+          console.error("Error inserting user with new ID:", insertError);
+        }
       }
+
+      return existingUser as User;
     }
   }
 

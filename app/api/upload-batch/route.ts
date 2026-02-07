@@ -46,13 +46,7 @@ export async function POST(req: Request) {
           email_notifications_enabled: true,
         });
 
-        console.log("✓ User created on-demand:", userId, user.email);
-
-        // Verify user was actually created
-        const verifyUser = await getUser(userId);
-        if (!verifyUser) {
-          throw new Error("User creation succeeded but verification failed");
-        }
+        console.log("✓ User initialized:", userId, user.email);
       } catch (createError) {
         console.error("Failed to create user on-demand:", createError);
         return NextResponse.json(
