@@ -68,9 +68,7 @@ export async function createUser(data: UserInsert): Promise<User> {
     if (!fetchError && existingUser) {
       // Update the existing user with new ID if different
       if (existingUser.id !== data.id) {
-        console.log(
-          `Updating user ID from ${existingUser.id} to ${data.id}`,
-        );
+        console.log(`Updating user ID from ${existingUser.id} to ${data.id}`);
         // Delete old record if new ID is being assigned
         const { error: deleteError } = await supabaseAdmin
           .from("users")
