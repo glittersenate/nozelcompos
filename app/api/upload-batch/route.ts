@@ -25,25 +25,49 @@ export async function POST(req: Request) {
 
     let user = await getUser(userId);
     if (!user) {
-      const clerk = await clerkClient();
-      const clerkUser = await clerk.users.getUser(userId);
-      const email = clerkUser.emailAddresses[0]?.emailAddress || "";
-      const name =
-        clerkUser.fullName ||
-        [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
-        clerkUser.username ||
-        null;
+      try {
+        const clerk = await clerkClient();
+        const clerkUser = await clerk.users.getUser(userId);
+        const email = clerkUser.emailAddresses[0]?.emailAddress || "";
+        const name =
+          clerkUser.fullName ||
+          [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
+          clerkUser.username ||
+          null;
 
-      user = await createUser({
-        id: userId,
-        email,
-        name,
-        trial_started_at: new Date().toISOString(),
-        trial_checks_used: 0,
-        subscription_status: "trial",
-        dodo_payment_id: null,
-        email_notifications_enabled: true,
-      });
+        user = await createUser({
+          id: userId,
+          email,
+          name,
+          trial_started_at: new Date().toISOString(),
+          trial_checks_used: 0,
+          subscription_status: "trial",
+          dodo_payment_id: null,
+          email_notifications_enabled: true,
+        });
+
+        console.log("✓ User created on-demand:", userId, user.email);
+
+        // Verify user was actually created
+        const verifyUser = await getUser(userId);
+        if (!verifyUser) {
+          throw new Error("User creation succeeded but verification failed");
+        }
+      } catch (createError) {
+        console.error("Failed to create user on-demand:", createError);
+        return NextResponse.json(
+          { error: "Failed to initialize user account. Please try again." },
+          { status: 500 },
+        );
+      }
+    }
+
+    if (!user) {
+      console.error("User still null after creation attempt:", userId);
+      return NextResponse.json(
+        { error: "User account initialization failed" },
+        { status: 500 },
+      );
     }
 
     const trialStatus = await getTrialStatus(user);
