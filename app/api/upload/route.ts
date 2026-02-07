@@ -24,7 +24,8 @@ export async function POST(req: Request) {
     // Get user from database (create on-demand if missing)
     let user = await getUser(userId);
     if (!user) {
-      const clerkUser = await clerkClient.users.getUser(userId);
+      const clerk = await clerkClient();
+      const clerkUser = await clerk.users.getUser(userId);
       const email = clerkUser.emailAddresses[0]?.emailAddress || "";
       const name =
         clerkUser.fullName ||
