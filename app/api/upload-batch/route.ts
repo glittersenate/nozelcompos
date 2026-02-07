@@ -1,7 +1,8 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth, clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import {
   getUser,
+  createUser,
   createBatchUpload,
   createComplianceCheck,
   incrementTrialChecks,
@@ -22,9 +23,26 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const user = await getUser(userId);
+    let user = await getUser(userId);
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      const clerkUser = await clerkClient.users.getUser(userId);
+      const email = clerkUser.emailAddresses[0]?.emailAddress || "";
+      const name =
+        clerkUser.fullName ||
+        [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
+        clerkUser.username ||
+        null;
+
+      user = await createUser({
+        id: userId,
+        email,
+        name,
+        trial_started_at: new Date().toISOString(),
+        trial_checks_used: 0,
+        subscription_status: "trial",
+        dodo_payment_id: null,
+        email_notifications_enabled: true,
+      });
     }
 
     const trialStatus = await getTrialStatus(user);
