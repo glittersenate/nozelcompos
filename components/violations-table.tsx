@@ -79,6 +79,10 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [severityFilter, setSeverityFilter] = useState("all");
   const [showUnresolved, setShowUnresolved] = useState(false);
+  const [selectedRowIndex, setSelectedRowIndex] = useState<number>(-1);
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const tableContainerRef = useRef<HTMLDivElement>(null);
 
   // Debounce search input (300ms)
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -144,7 +148,81 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
     setDebouncedSearch("");
     setSeverityFilter("all");
     setShowUnresolved(false);
+    setSelectedRowIndex(-1);
   }, []);
+
+  // Reset selected row when filtered results change
+  useEffect(() => {
+    setSelectedRowIndex(-1);
+  }, [debouncedSearch, severityFilter, showUnresolved]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ctrl+K / Cmd+K: focus search input
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      // Esc: clear filters (if search is focused, blur it first)
+      if (e.key === "Escape") {
+        if (document.activeElement === searchInputRef.current) {
+          searchInputRef.current?.blur();
+        }
+        if (activeFilterCount > 0) {
+          clearFilters();
+        }
+        setSelectedRowIndex(-1);
+        return;
+      }
+
+      // Arrow keys & Enter only when search is NOT focused
+      if (document.activeElement === searchInputRef.current) return;
+
+      const rowCount = filteredViolations.length;
+      if (rowCount === 0) return;
+
+      if (e.key === "ArrowDown" || e.key === "j") {
+        e.preventDefault();
+        setSelectedRowIndex((prev) => Math.min(prev + 1, rowCount - 1));
+      } else if (e.key === "ArrowUp" || e.key === "k") {
+        e.preventDefault();
+        setSelectedRowIndex((prev) => Math.max(prev - 1, 0));
+      } else if (e.key === "Enter" && selectedRowIndex >= 0) {
+        e.preventDefault();
+        const violation = filteredViolations[selectedRowIndex];
+        if (
+          violation?.suggested_fix &&
+          isMultiStepFix(violation.suggested_fix)
+        ) {
+          toggleRow(violation.id);
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [
+    activeFilterCount,
+    clearFilters,
+    filteredViolations,
+    selectedRowIndex,
+    toggleRow,
+  ]);
+
+  // Scroll selected row into view
+  useEffect(() => {
+    if (selectedRowIndex < 0) return;
+    const rows = tableContainerRef.current?.querySelectorAll(
+      "tbody tr[data-violation-row]",
+    );
+    rows?.[selectedRowIndex]?.scrollIntoView({
+      block: "nearest",
+      behavior: "smooth",
+    });
+  }, [selectedRowIndex]);
 
   if (violations.length === 0) {
     return (
@@ -165,7 +243,8 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
           <div className="relative w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search by employee name or violation type..."
+              ref={searchInputRef}
+              placeholder="Search by employee name or violation (Ctrl+K)"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9 h-11 text-sm"
@@ -252,14 +331,17 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
           </Button>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <div
+          ref={tableContainerRef}
+          className="overflow-x-auto rounded-lg border border-border"
+        >
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="py-4 text-sm">Employee Name</TableHead>
-                <TableHead className="py-4 text-sm">Violation Type</TableHead>
-                <TableHead className="py-4 text-sm">Severity</TableHead>
-                <TableHead className="py-4 text-sm w-[50%]">Description & Details</TableHead>
+                <TableHead>Employee Name</TableHead>
+                <TableHead>Violation Type</TableHead>
+                <TableHead>Severity</TableHead>
+                <TableHead>Description & Details</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -270,16 +352,31 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
                   isMultiStepFix(violation.suggested_fix);
                 const isExpanded = expandedRows.has(violation.id);
 
+                const isSelected =
+                  filteredViolations.indexOf(violation) === selectedRowIndex;
+
                 return (
                   <Fragment key={violation.id}>
-                    <TableRow>
-                      <TableCell className="font-medium py-5 text-sm align-top">
+                    <TableRow
+                      data-violation-row
+                      className={
+                        isSelected
+                          ? "ring-2 ring-inset ring-purple-500/50 bg-accent/50"
+                          : ""
+                      }
+                      onClick={() =>
+                        setSelectedRowIndex(
+                          filteredViolations.indexOf(violation),
+                        )
+                      }
+                    >
+                      <TableCell className="font-medium">
                         {violation.employee_name}
                       </TableCell>
-                      <TableCell className="capitalize py-5 text-sm align-top">
+                      <TableCell className="capitalize">
                         {violation.violation_type.replace(/_/g, " ")}
                       </TableCell>
-                      <TableCell className="py-5 align-top">
+                      <TableCell>
                         <div className="flex items-center gap-2">
                           <SeverityIcon
                             className={`h-4 w-4 ${getSeverityTextColor(
@@ -291,9 +388,9 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
                           </Badge>
                         </div>
                       </TableCell>
-                      <TableCell className="py-5 text-sm">
-                        <div className="space-y-3">
-                          <p className="leading-relaxed">{violation.description}</p>
+                      <TableCell>
+                        <div className="space-y-2">
+                          <p>{violation.description}</p>
                           {violation.law_citation && (
                             <p className="text-xs text-muted-foreground">
                               <strong>📋 Citation:</strong>{" "}
@@ -307,7 +404,7 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
                             </p>
                           )}
                           {violation.suggested_fix && (
-                            <div className="bg-green-50 dark:bg-green-950/30 p-3 rounded-md border border-green-200 dark:border-green-800">
+                            <div className="bg-green-50 dark:bg-green-950/30 p-2 rounded border border-green-200 dark:border-green-800">
                               <div className="flex items-start gap-2">
                                 <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
                                 <div className="flex-1">

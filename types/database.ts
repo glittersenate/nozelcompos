@@ -116,7 +116,10 @@ export type ComplianceCheckInsert = Omit<
   current_phase?: string | null;
   phase_details?: Record<string, any> | null;
 };
-export type ViolationInsert = Omit<Violation, "id" | "created_at" | "resolved"> & {
+export type ViolationInsert = Omit<
+  Violation,
+  "id" | "created_at" | "resolved"
+> & {
   resolved?: boolean;
 };
 export type ChatSessionInsert = Omit<
