@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { validateApiKey } from "@/lib/auth-utils";
+import { auth } from "@clerk/nextjs/server";
 import { getComplianceCheck } from "@/lib/db/queries";
 
-// Phase descriptions
+// Reuse the same phase descriptions as /api/v1/batch/[id]/status
 const phaseDescriptions: Record<string, string> = {
   initializing: "Initializing analysis",
   cache_lookup: "Checking cache and patterns",
@@ -12,25 +12,24 @@ const phaseDescriptions: Record<string, string> = {
   completed: "Completed",
 };
 
+/**
+ * Session-authenticated progress endpoint for dashboard polling.
+ * Mirrors the response shape of /api/v1/batch/[id]/status but uses
+ * Clerk session auth instead of API-key auth.
+ */
 export async function GET(
   _req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
-    const authHeader = _req.headers.get("authorization");
-    const validation = await validateApiKey(authHeader);
-    if (!validation.valid || !validation.apiKey) {
-      return NextResponse.json(
-        { error: validation.error || "Invalid API key" },
-        { status: 401 }
-      );
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const apiKey = validation.apiKey;
-    const batchId = params.id;
-    const check = await getComplianceCheck(batchId, apiKey.user_id);
+    const check = await getComplianceCheck(params.id, userId);
     if (!check) {
-      return NextResponse.json({ error: "Batch not found" }, { status: 404 });
+      return NextResponse.json({ error: "Check not found" }, { status: 404 });
     }
 
     const status =
@@ -50,7 +49,7 @@ export async function GET(
       const estimatedTotal = (elapsedSeconds / check.progress_percentage) * 100;
       estimatedTimeRemaining = Math.max(
         0,
-        Math.ceil(estimatedTotal - elapsedSeconds)
+        Math.ceil(estimatedTotal - elapsedSeconds),
       );
     }
 
@@ -78,7 +77,7 @@ export async function GET(
     console.error("/api/v1/batch/[id]/progress error:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

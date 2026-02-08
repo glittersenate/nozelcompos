@@ -74,6 +74,7 @@ export interface Violation {
   suggested_fix: string | null;
   combo_violations: string[] | null;
   industry_context: string | null;
+  resolved: boolean;
   created_at: string;
 }
 
@@ -115,7 +116,9 @@ export type ComplianceCheckInsert = Omit<
   current_phase?: string | null;
   phase_details?: Record<string, any> | null;
 };
-export type ViolationInsert = Omit<Violation, "id" | "created_at">;
+export type ViolationInsert = Omit<Violation, "id" | "created_at" | "resolved"> & {
+  resolved?: boolean;
+};
 export type ChatSessionInsert = Omit<
   ChatSession,
   "id" | "created_at" | "updated_at"

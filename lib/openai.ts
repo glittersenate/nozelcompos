@@ -8,7 +8,7 @@ export const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-export const GPT_MODEL = "gpt-5";
+export const GPT_MODEL = "gpt-4o";
 /**
  * Build batch compliance analysis prompt for multiple employees.
  * Each employee is keyed by fingerprint to avoid duplicate name collisions.
