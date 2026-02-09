@@ -237,74 +237,68 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
   return (
     <TooltipProvider>
       {/* Filter Controls */}
-      <div className="space-y-4 mb-6">
-        <div className="flex flex-col gap-4">
-          {/* Search Input - full width row */}
-          <div className="relative w-full">
+      <div className="space-y-3 mb-4">
+        <div className="flex flex-col md:flex-row gap-3 items-start md:items-center">
+          {/* Search Input */}
+          <div className="relative flex-1 w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               ref={searchInputRef}
               placeholder="Search by employee name or violation (Ctrl+K)"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 h-11 text-sm"
+              className="pl-9"
               aria-label="Search violations by employee name or violation type"
             />
           </div>
 
-          {/* Filters row */}
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
-            {/* Severity Filter */}
-            <div className="w-full sm:w-52">
-              <Select value={severityFilter} onValueChange={setSeverityFilter}>
-                <SelectTrigger aria-label="Filter by severity" className="h-10">
-                  <SelectValue placeholder="All Severities" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Severities</SelectItem>
-                  <SelectItem value="critical">Critical</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="low">Low</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Show Only Unresolved Toggle */}
-            <div className="flex items-center gap-2.5 h-10">
-              <Switch
-                id="show-unresolved"
-                checked={showUnresolved}
-                onCheckedChange={setShowUnresolved}
-                aria-label="Show only unresolved violations"
-              />
-              <Label
-                htmlFor="show-unresolved"
-                className="text-sm whitespace-nowrap cursor-pointer"
-              >
-                Show only unresolved
-              </Label>
-            </div>
-
-            {/* Spacer */}
-            <div className="flex-1" />
-
-            {/* Clear Filters + Badge */}
-            {activeFilterCount > 0 && (
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={clearFilters}
-                  className="flex items-center gap-1"
-                >
-                  <X className="h-3 w-3" />
-                  Clear Filters
-                </Button>
-                <Badge variant="secondary">{activeFilterCount} active</Badge>
-              </div>
-            )}
+          {/* Severity Filter */}
+          <div className="w-full md:w-44">
+            <Select value={severityFilter} onValueChange={setSeverityFilter}>
+              <SelectTrigger aria-label="Filter by severity">
+                <SelectValue placeholder="All Severities" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Severities</SelectItem>
+                <SelectItem value="critical">Critical</SelectItem>
+                <SelectItem value="high">High</SelectItem>
+                <SelectItem value="medium">Medium</SelectItem>
+                <SelectItem value="low">Low</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
+
+          {/* Show Only Unresolved Toggle */}
+          <div className="flex items-center gap-2 h-10">
+            <Switch
+              id="show-unresolved"
+              checked={showUnresolved}
+              onCheckedChange={setShowUnresolved}
+              aria-label="Show only unresolved violations"
+            />
+            <Label
+              htmlFor="show-unresolved"
+              className="text-sm whitespace-nowrap cursor-pointer"
+            >
+              Show only unresolved
+            </Label>
+          </div>
+
+          {/* Clear Filters + Badge */}
+          {activeFilterCount > 0 && (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={clearFilters}
+                className="flex items-center gap-1"
+              >
+                <X className="h-3 w-3" />
+                Clear Filters
+              </Button>
+              <Badge variant="secondary">{activeFilterCount} active</Badge>
+            </div>
+          )}
         </div>
 
         {/* Results count */}
