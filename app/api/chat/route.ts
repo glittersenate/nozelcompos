@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabase";
+import { parseIntent, isActionableIntent } from "@/lib/copilot/intent-parser";
+import { queryViolations } from "@/lib/copilot/violation-query";
+import { createCorrectionWorkflow } from "@/lib/copilot/correction-workflow";
+import { isCopilotEnabledForUser } from "@/lib/feature-flags";
+import {
+  trackCommandSent,
+  trackPreviewShown,
+  trackError,
+} from "@/lib/analytics";
 import OpenAI from "openai";
+import { GPT_MODEL } from "@/lib/openai";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 const perplexityApiKey = process.env.PERPLEXITY_API_KEY;
@@ -13,11 +23,13 @@ interface Citation {
 }
 
 export async function POST(req: NextRequest) {
+  let currentUserId: string | null = null;
   try {
     const { userId } = await auth();
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    currentUserId = userId;
 
     const {
       message,
@@ -76,6 +88,129 @@ export async function POST(req: NextRequest) {
         { error: "Failed to save message" },
         { status: 500 },
       );
+    }
+
+    // Copilot routing (high-confidence commands only)
+    try {
+      if (analysisId) {
+        const copilotEnabled = await isCopilotEnabledForUser(userId);
+        if (!copilotEnabled) {
+          throw new Error("Copilot disabled for user");
+        }
+
+        const intent = parseIntent(message);
+        const actionable = isActionableIntent(intent);
+
+        if (actionable) {
+          await trackCommandSent(userId, message, intent, analysisId);
+          const queryResult = await queryViolations({
+            analysisId,
+            state: intent.state || undefined,
+            violationType: intent.violationType || undefined,
+          });
+
+          if (queryResult.violations.length === 0) {
+            const noViolationsMessage =
+              "No violations found for this query. Try a different state or violation type.";
+
+            const { error: assistantMsgError } = await supabaseAdmin
+              .from("chat_messages")
+              .insert({
+                chat_session_id: sessionId,
+                role: "assistant",
+                content: noViolationsMessage,
+                citations: [],
+                file_urls: null,
+                metadata: {
+                  copilot: true,
+                  intent,
+                },
+              });
+
+            if (assistantMsgError) {
+              console.error(
+                "Error saving copilot assistant message:",
+                assistantMsgError,
+              );
+            }
+
+            return NextResponse.json({
+              success: true,
+              chatSessionId: sessionId,
+              response: noViolationsMessage,
+              citations: [],
+            });
+          }
+
+          const workflow = await createCorrectionWorkflow(
+            {
+              analysisId,
+              violations: queryResult.violations,
+              state: intent.state || undefined,
+              violationType: intent.violationType || undefined,
+            },
+            userId,
+            {
+              parsedIntent: intent,
+              commandText: message,
+            },
+          );
+
+          await trackPreviewShown(
+            userId,
+            workflow.actionId,
+            workflow.preview,
+            analysisId,
+          );
+
+          const copilotResponse = {
+            type: "preview",
+            preview: workflow.preview,
+            actionId: workflow.actionId,
+            intent,
+          };
+
+          const { error: assistantMsgError } = await supabaseAdmin
+            .from("chat_messages")
+            .insert({
+              chat_session_id: sessionId,
+              role: "assistant",
+              content: "Here is a correction preview based on your request.",
+              citations: [],
+              file_urls: null,
+              metadata: {
+                copilot: true,
+                actionId: workflow.actionId,
+                preview: workflow.preview,
+                intent,
+              },
+            });
+
+          if (assistantMsgError) {
+            console.error(
+              "Error saving copilot assistant message:",
+              assistantMsgError,
+            );
+          }
+
+          return NextResponse.json({
+            success: true,
+            chatSessionId: sessionId,
+            response: "Here is a correction preview based on your request.",
+            citations: [],
+            copilotResponse,
+          });
+        }
+      }
+    } catch (copilotError) {
+      console.error("Copilot routing error:", copilotError);
+      if (currentUserId) {
+        await trackError(currentUserId, copilotError, {
+          location: "chat_copilot_routing",
+          analysisId,
+        });
+      }
+      // Fall through to GPT flow
     }
 
     // Get chat history for context
@@ -217,13 +352,13 @@ export async function POST(req: NextRequest) {
     } else {
       // Use OpenAI for general chat
       console.log(
-        "Calling GPT-5 with system prompt length:",
+        "Calling GPT-4o with system prompt length:",
         `${contextInfo}${fullViolationContext}`.length,
       );
 
       try {
         const completion = await openai.chat.completions.create({
-          model: "gpt-5",
+          model: GPT_MODEL,
           messages: [
             {
               role: "system",
@@ -290,6 +425,9 @@ Instructions: Answer using the database above. Be direct and cite laws when disc
     });
   } catch (error) {
     console.error("Chat API error:", error);
+    if (currentUserId) {
+      await trackError(currentUserId, error, { location: "chat_handler" });
+    }
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

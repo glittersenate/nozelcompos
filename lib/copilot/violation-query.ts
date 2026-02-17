@@ -1,0 +1,339 @@
+/**
+ * Violation Query Engine for Compliance Copilot
+ *
+ * Queries violations from the database and provides filtered, aggregated results
+ * for the copilot workflow system.
+ */
+
+import { getViolationsByCheck } from "@/lib/db/queries";
+import type { Violation, ViolationSeverity } from "@/types/database";
+import type { ViolationResult } from "@/lib/compliance-analyzer";
+import {
+  generateCorrectionsFromViolations,
+  calculateTotalAdjustment,
+} from "@/lib/correction-model";
+import {
+  recordCacheHit,
+  recordCacheMiss,
+  logSlowOperation,
+} from "@/lib/performance-monitor";
+
+export interface ViolationQuery {
+  analysisId: string;
+  state?: string;
+  violationType?: string;
+  severity?: ViolationSeverity;
+}
+
+export interface ViolationQueryResult {
+  violations: Violation[];
+  totalCount: number;
+  totalAdjustment: number;
+  breakdown: Record<string, number>;
+  employeeCount: number;
+  states: string[];
+}
+
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const queryCache = new Map<
+  string,
+  { expiresAt: number; value: ViolationQueryResult }
+>();
+
+function buildCacheKey(query: ViolationQuery): string {
+  const stateKey = query.state ? query.state.toUpperCase() : "all";
+  const typeKey = query.violationType || "all";
+  const severityKey = query.severity || "all";
+  return `${query.analysisId}-${stateKey}-${typeKey}-${severityKey}`;
+}
+
+function getCachedResult(key: string): ViolationQueryResult | null {
+  const cached = queryCache.get(key);
+  if (!cached) return null;
+  if (cached.expiresAt < Date.now()) {
+    queryCache.delete(key);
+    return null;
+  }
+  return cached.value;
+}
+
+export function invalidateViolationCache(analysisId: string): void {
+  for (const key of queryCache.keys()) {
+    if (key.startsWith(`${analysisId}-`)) {
+      queryCache.delete(key);
+    }
+  }
+}
+
+/**
+ * Extract state from violation description or metadata
+ * Uses fuzzy matching for state codes in common formats
+ */
+function extractStateFromViolation(violation: Violation): string | null {
+  const text = [
+    violation.description || "",
+    violation.current_value || "",
+    violation.required_value || "",
+    violation.law_citation || "",
+  ]
+    .join(" ")
+    .toUpperCase();
+
+  // Look for state codes
+  if (
+    text.includes("CALIFORNIA") ||
+    text.includes("CA") ||
+    text.includes("CA.")
+  ) {
+    return "CA";
+  }
+  if (
+    text.includes("NEW YORK") ||
+    (text.includes("NY") && !text.includes("NYC"))
+  ) {
+    return "NY";
+  }
+  if (text.includes("TEXAS") || text.includes("TX")) {
+    return "TX";
+  }
+
+  // Look for specific city/region indicators
+  if (
+    text.includes("ORANGE COUNTY") ||
+    text.includes("LOS ANGELES") ||
+    text.includes("SAN FRANCISCO") ||
+    text.includes("SILICON VALLEY")
+  ) {
+    return "CA";
+  }
+  if (
+    text.includes("NEW YORK CITY") ||
+    text.includes("BROOKLYN") ||
+    text.includes("MANHATTAN")
+  ) {
+    return "NY";
+  }
+  if (
+    text.includes("AUSTIN") ||
+    text.includes("HOUSTON") ||
+    text.includes("DALLAS")
+  ) {
+    return "TX";
+  }
+
+  return null;
+}
+
+/**
+ * Categorize violation by type based on the violation_type field
+ */
+function categorizeViolationType(violationType: string): string {
+  const normalized = violationType.toLowerCase();
+
+  if (normalized.includes("overtime") || normalized.includes("ot")) {
+    return "overtime";
+  }
+  if (normalized.includes("minimum") || normalized.includes("wage")) {
+    return "minimum_wage";
+  }
+  if (
+    normalized.includes("meal") ||
+    normalized.includes("rest") ||
+    normalized.includes("break")
+  ) {
+    return "meal_rest_break";
+  }
+
+  return normalized;
+}
+
+/**
+ * Calculate adjustment amount for a violation using the canonical correction model
+ * Ensures totals match system-wide correction calculations
+ */
+function calculateViolationAdjustment(violation: Violation): number {
+  // Cast Violation to ViolationResult (compatible structure)
+  const violationResult: ViolationResult = {
+    employee_name: violation.employee_name,
+    violation_type: violation.violation_type,
+    severity: violation.severity,
+    description: violation.description,
+    law_citation: violation.law_citation,
+    penalty_estimate: violation.penalty_estimate,
+    current_value: violation.current_value,
+    required_value: violation.required_value,
+    suggested_fix: violation.suggested_fix,
+    combo_violations: violation.combo_violations || [],
+    industry_context: violation.industry_context,
+    detected_loopholes: [],
+  };
+
+  // Use the canonical correction model to calculate adjust amount
+  const corrections = generateCorrectionsFromViolations([violationResult]);
+  const totalAdjustment = calculateTotalAdjustment(corrections);
+  return totalAdjustment;
+}
+
+/**
+ * Filter violations by state and type
+ * State filtering is normalized to uppercase for case-insensitive matching
+ */
+function filterViolations(
+  violations: Violation[],
+  state?: string,
+  violationType?: string,
+): Violation[] {
+  // Normalize state to uppercase for consistent comparison
+  const normalizedState = state ? state.toUpperCase() : undefined;
+
+  return violations.filter((v) => {
+    // Filter by state if specified
+    if (normalizedState) {
+      const violationState = extractStateFromViolation(v);
+      // Both normalized to uppercase for comparison
+      if (violationState?.toUpperCase() !== normalizedState) {
+        return false;
+      }
+    }
+
+    // Filter by violation type if specified
+    if (violationType) {
+      const categorized = categorizeViolationType(v.violation_type);
+      if (categorized !== violationType) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+}
+
+/**
+ * Get all unique states from violations
+ */
+function extractAllStates(violations: Violation[]): string[] {
+  const states = new Set<string>();
+  violations.forEach((v) => {
+    const state = extractStateFromViolation(v);
+    if (state) states.add(state);
+  });
+  return Array.from(states).sort();
+}
+
+/**
+ * Build breakdown of violations by sub-type
+ */
+function buildBreakdown(violations: Violation[]): Record<string, number> {
+  const breakdown: Record<string, number> = {};
+
+  violations.forEach((v) => {
+    const category = categorizeViolationType(v.violation_type);
+    breakdown[category] = (breakdown[category] || 0) + 1;
+  });
+
+  return breakdown;
+}
+
+/**
+ * Count unique employees affected
+ */
+function countEmployees(violations: Violation[]): number {
+  const employees = new Set(violations.map((v) => v.employee_name));
+  return employees.size;
+}
+
+/**
+ * Main function to query violations with filters
+ */
+export async function queryViolations(
+  query: ViolationQuery,
+): Promise<ViolationQueryResult> {
+  const { analysisId, state, violationType, severity } = query;
+
+  const cacheKey = buildCacheKey(query);
+  const cachedResult = getCachedResult(cacheKey);
+  if (cachedResult) {
+    recordCacheHit("copilot_violation_query");
+    return cachedResult;
+  }
+  recordCacheMiss("copilot_violation_query");
+
+  const startTime = Date.now();
+
+  // Get all violations for the compliance check
+  const allViolations = await getViolationsByCheck(analysisId);
+
+  // Normalize state to uppercase for consistent filtering
+  const normalizedState = state ? state.toUpperCase() : state;
+
+  // Apply filters
+  let filtered = filterViolations(
+    allViolations,
+    normalizedState,
+    violationType,
+  );
+
+  // Filter by severity if specified
+  if (severity) {
+    filtered = filtered.filter((v) => v.severity === severity);
+  }
+
+  // Calculate totals
+  const totalAdjustment = filtered.reduce((sum, v) => {
+    return sum + calculateViolationAdjustment(v);
+  }, 0);
+
+  const breakdown = buildBreakdown(filtered);
+  const employeeCount = countEmployees(filtered);
+  const states = extractAllStates(filtered);
+
+  const result = {
+    violations: filtered,
+    totalCount: filtered.length,
+    totalAdjustment,
+    breakdown,
+    employeeCount,
+    states,
+  };
+
+  queryCache.set(cacheKey, {
+    expiresAt: Date.now() + CACHE_TTL_MS,
+    value: result,
+  });
+
+  logSlowOperation("queryViolations", startTime);
+
+  return result;
+}
+
+/**
+ * Get a preview summary of violations for display
+ * Returns top-level stats without full violation list
+ */
+export async function getViolationPreview(query: ViolationQuery): Promise<{
+  state: string | null;
+  violationType: string | null;
+  employeeCount: number;
+  violationCount: number;
+  totalAdjustment: number;
+  breakdown: Record<string, number>;
+}> {
+  const result = await queryViolations(query);
+
+  return {
+    state: query.state || null,
+    violationType: query.violationType || null,
+    employeeCount: result.employeeCount,
+    violationCount: result.totalCount,
+    totalAdjustment: result.totalAdjustment,
+    breakdown: result.breakdown,
+  };
+}
+
+/**
+ * Check if violations exist for a given query
+ */
+export async function hasViolations(query: ViolationQuery): Promise<boolean> {
+  const result = await queryViolations(query);
+  return result.totalCount > 0;
+}

@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.36.7",
@@ -40,12 +43,14 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-dropzone": "^14.2.3",
+    "react-markdown": "^9.0.1",
     "resend": "^3.2.0",
     "svix": "^1.84.1",
     "tailwind-merge": "^2.5.3"
   },
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.7",
+    "@playwright/test": "^1.40.0",
     "@types/jszip": "^3.4.0",
     "@types/node": "^22.10.1",
     "@types/papaparse": "^5.3.14",

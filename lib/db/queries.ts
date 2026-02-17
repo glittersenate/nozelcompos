@@ -23,6 +23,8 @@ import type {
   TempUploadInsert,
   CorrectionFile,
   CorrectionFileInsert,
+  CopilotAction,
+  CopilotActionInsert,
 } from "@/types/database";
 import crypto from "crypto";
 
@@ -1117,4 +1119,81 @@ export async function getGlobalPayrollSystemStats(): Promise<{
     by_system: bySystem,
     recent_downloads: typedFiles.slice(0, 10),
   };
+}
+
+/**
+ * Create a new copilot action record
+ */
+export async function createCopilotAction(
+  data: CopilotActionInsert,
+): Promise<CopilotAction> {
+  const { data: record, error } = await supabaseAdmin
+    .from("copilot_actions")
+    .insert(data)
+    .select()
+    .single();
+
+  if (error) handleError(error);
+  return record as CopilotAction;
+}
+
+/**
+ * Update a copilot action record
+ */
+export async function updateCopilotAction(
+  actionId: string,
+  data: Partial<CopilotAction>,
+): Promise<CopilotAction> {
+  const { data: record, error } = await supabaseAdmin
+    .from("copilot_actions")
+    .update(data)
+    .eq("id", actionId)
+    .select()
+    .single();
+
+  if (error) handleError(error);
+  return record as CopilotAction;
+}
+
+/**
+ * Get copilot actions by user
+ */
+export async function getCopilotActionsByUser(
+  userId: string,
+  limit?: number,
+): Promise<CopilotAction[]> {
+  let query = supabaseAdmin
+    .from("copilot_actions")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (limit) {
+    query = query.limit(limit);
+  }
+
+  const { data, error } = await query;
+
+  if (error) handleError(error);
+  return (data ?? []) as CopilotAction[];
+}
+
+/**
+ * Get a single copilot action by ID
+ */
+export async function getCopilotAction(
+  actionId: string,
+): Promise<CopilotAction | null> {
+  const { data, error } = await supabaseAdmin
+    .from("copilot_actions")
+    .select("*")
+    .eq("id", actionId)
+    .single();
+
+  if (error) {
+    if (error.code === "PGRST116") return null;
+    handleError(error);
+  }
+
+  return data as CopilotAction;
 }

@@ -1,3 +1,6 @@
+// Import ParsedIntent type from copilot module
+import type { ParsedIntent } from "@/lib/copilot/intent-parser";
+
 export type SubscriptionStatus = "trial" | "active" | "expired";
 export type ViolationSeverity = "critical" | "high" | "medium" | "low";
 export type TempUploadStatus = "pending" | "corrected" | "uploaded" | "expired";
@@ -94,6 +97,19 @@ export interface ChatMessage {
   content: string;
   citations: Array<{ title: string; url: string; snippet: string }>;
   file_urls: string[] | null;
+  // Copilot metadata schemas:
+  // {
+  //   copilot: boolean;
+  //   actionId: string;
+  //   preview: CorrectionPreview;
+  //   intent: ParsedIntent;
+  // }
+  // {
+  //   downloads: {
+  //     csv?: { content: string; filename: string; mimeType: string };
+  //     emails?: { content: string; filename: string; mimeType: string };
+  //   };
+  // }
   metadata: Record<string, any> | null;
   created_at: string;
 }
@@ -238,3 +254,17 @@ export interface CorrectionFile {
 }
 
 export type CorrectionFileInsert = Omit<CorrectionFile, "id" | "created_at">;
+
+export interface CopilotAction {
+  id: string;
+  user_id: string;
+  analysis_id: string | null;
+  command_text: string;
+  parsed_intent: ParsedIntent; // Properly typed intent structure
+  violations_count: number;
+  total_adjustment_amount: number | null;
+  action_taken: "csv_only" | "both" | "cancelled" | "preview_only" | null;
+  created_at: string;
+}
+
+export type CopilotActionInsert = Omit<CopilotAction, "id" | "created_at">;

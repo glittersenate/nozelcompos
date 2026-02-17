@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,10 +14,32 @@ import {
   Trash2,
   Plus,
   Clock,
+  HelpCircle,
 } from "lucide-react";
-import { ChatMessage, ChatSession } from "@/types/database";
 import { generateSuggestions } from "@/lib/chat-suggestions";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import {
+  CopilotPreviewCard,
+  type PayrollSystem,
+} from "@/components/copilot-preview-card";
+import { CopilotDownloadCard } from "@/components/copilot-download-card";
+import { CopilotLoadingState } from "@/components/copilot-loading-state";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import type { CorrectionPreview } from "@/lib/copilot/correction-workflow";
+import type { ParsedIntent } from "@/lib/copilot/intent-parser";
 
 interface ComplianceChatProps {
   analysisId: string;
@@ -30,6 +53,16 @@ interface Message {
   citations: Array<{ title: string; url: string; snippet: string }>;
   file_urls: string[] | null;
   created_at: string;
+  copilotData?: {
+    type: "preview";
+    preview: CorrectionPreview;
+    actionId: string;
+    intent: ParsedIntent;
+  };
+  downloads?: {
+    csv?: { content: string; filename: string; mimeType: string };
+    emails?: { content: string; filename: string; mimeType: string };
+  };
 }
 
 interface HistorySession {
@@ -39,7 +72,14 @@ interface HistorySession {
   messageCount: number;
 }
 
+const COPILOT_EXAMPLES = [
+  "Fix CA overtime violations",
+  "Show NY minimum wage violations",
+  "Fix TX meal break violations",
+];
+
 export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
+  const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -52,6 +92,18 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(true);
+  const [showHelp, setShowHelp] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [copilotOnboarded, setCopilotOnboarded] = useState(false);
+  const [generatingCopilot, setGeneratingCopilot] = useState(false);
+  const [copilotStep, setCopilotStep] = useState("Generating files...");
+  const [currentActionId, setCurrentActionId] = useState<string | null>(null);
+  const [copilotDownloads, setCopilotDownloads] = useState<{
+    csv?: { content: string; filename: string; mimeType: string };
+    emails?: { content: string; filename: string; mimeType: string };
+  } | null>(null);
+  const [selectedPayrollSystem, setSelectedPayrollSystem] =
+    useState<PayrollSystem>("gusto");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -62,7 +114,27 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
 
       if (data.session && data.messages) {
         setChatSessionId(sessionId);
-        setMessages(data.messages);
+        const enrichedMessages = data.messages.map((message: any) => {
+          const metadata = message.metadata || {};
+          const copilotData = metadata.copilot
+            ? {
+                type: "preview" as const,
+                preview: metadata.preview,
+                actionId: metadata.actionId,
+                intent: metadata.intent,
+              }
+            : undefined;
+
+          const downloads = metadata.downloads || undefined;
+
+          return {
+            ...message,
+            copilotData,
+            downloads,
+          };
+        });
+
+        setMessages(enrichedMessages);
         setShowHistory(false);
       }
     } catch (error) {
@@ -74,7 +146,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
     setLoadingHistory(true);
     try {
       const response = await fetch(
-        `/api/chat/history?analysisId=${analysisId}`
+        `/api/chat/history?analysisId=${analysisId}`,
       );
       const data = await response.json();
       if (data.success) {
@@ -123,9 +195,30 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
     scrollToBottom();
   }, [messages]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onboarded =
+      window.localStorage.getItem("copilot_onboarded") === "true";
+    setCopilotOnboarded(onboarded);
+  }, []);
+
+  useEffect(() => {
+    if (copilotOnboarded) return;
+    const hasCopilotMessage = messages.some((message) => message.copilotData);
+    if (hasCopilotMessage) {
+      setShowOnboarding(true);
+    }
+  }, [messages, copilotOnboarded]);
+
+  useEffect(() => {
+    if (copilotDownloads) {
+      setCopilotStep("Files ready for download...");
+    }
+  }, [copilotDownloads]);
+
   const sendMessage = async (
     message: string,
-    metadata?: Record<string, any>
+    metadata?: Record<string, any>,
   ) => {
     if (!message.trim() || isLoading) return;
 
@@ -172,10 +265,21 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
           citations: data.citations || [],
           file_urls: null,
           created_at: new Date().toISOString(),
+          copilotData: data.copilotResponse
+            ? {
+                type: data.copilotResponse.type,
+                preview: data.copilotResponse.preview,
+                actionId: data.copilotResponse.actionId,
+                intent: data.copilotResponse.intent,
+              }
+            : undefined,
         };
 
         setMessages((prev) => [...prev, assistantMessage]);
         setLastMessageId(assistantMessage.id);
+        if (data.copilotResponse?.actionId) {
+          setCurrentActionId(data.copilotResponse.actionId);
+        }
 
         // Hide suggestions after first message
         setShowSuggestions(false);
@@ -258,6 +362,8 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
     setInputValue("");
     setLastMessageId(null);
     setShowSuggestions(true);
+    setCurrentActionId(null);
+    setCopilotDownloads(null);
   };
 
   const handleDeleteChat = async () => {
@@ -276,6 +382,14 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
       }
     } catch (error) {
       console.error("Error deleting chat:", error);
+    }
+  };
+
+  const handleCloseOnboarding = () => {
+    setShowOnboarding(false);
+    setCopilotOnboarded(true);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("copilot_onboarded", "true");
     }
   };
 
@@ -344,6 +458,66 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
     }
   };
 
+  const trimmedInput = inputValue.trim();
+  const copilotHints = trimmedInput
+    ? COPILOT_EXAMPLES.filter((example) =>
+        example.toLowerCase().startsWith(trimmedInput.toLowerCase()),
+      ).slice(0, 3)
+    : [];
+
+  const handleCopilotGenerate = async (
+    outputType: "csv_only" | "both",
+    actionId: string,
+  ) => {
+    if (generatingCopilot) return;
+
+    setGeneratingCopilot(true);
+    setCopilotStep("Generating files...");
+    setCurrentActionId(actionId);
+
+    try {
+      const response = await fetch("/api/copilot/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          actionId,
+          outputType,
+          payrollSystem: selectedPayrollSystem,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || "Failed to generate corrections");
+      }
+
+      const data = await response.json();
+      const downloads = data.downloads;
+      setCopilotDownloads(downloads);
+
+      const downloadMessage: Message = {
+        id: `download-${Date.now()}`,
+        role: "assistant",
+        content: "Files ready for download.",
+        citations: [],
+        file_urls: null,
+        created_at: new Date().toISOString(),
+        downloads,
+      };
+
+      setMessages((prev) => [...prev, downloadMessage]);
+    } catch (error: any) {
+      console.error("Copilot generate error:", error);
+      toast({
+        title: "Error",
+        description: "Failed to generate corrections. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setGeneratingCopilot(false);
+    }
+  };
+
   return (
     <div className="flex h-full flex-col bg-background border-l border-purple-500/20">
       {/* Header */}
@@ -355,6 +529,22 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
           <h3 className="font-semibold">Compliance Assistant</h3>
         </div>
         <div className="flex items-center gap-2">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowHelp(true)}
+                  title="Copilot Help"
+                  className="h-8 w-8"
+                >
+                  <HelpCircle className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Copilot command help</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <Button
             variant="ghost"
             size="icon"
@@ -404,6 +594,22 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               Ask me anything about compliance, labor laws, or payroll
               regulations.
             </p>
+            <div className="mb-6 w-full max-w-md rounded-lg border border-purple-500/20 bg-purple-500/5 p-4 text-left">
+              <p className="text-xs font-semibold text-purple-400 uppercase tracking-wide">
+                Try these commands
+              </p>
+              <div className="mt-3 flex flex-col gap-2">
+                {COPILOT_EXAMPLES.map((example) => (
+                  <button
+                    key={example}
+                    onClick={() => handleSuggestionClick(example)}
+                    className="rounded-lg border border-purple-500/20 bg-purple-500/10 px-3 py-2 text-left text-sm text-foreground hover:border-purple-500/40"
+                  >
+                    {example}
+                  </button>
+                ))}
+              </div>
+            </div>
             {showSuggestions && suggestions.length > 0 && (
               <div className="w-full max-w-md space-y-3">
                 <p className="text-xs font-semibold text-purple-400 uppercase tracking-wide">
@@ -437,46 +643,158 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
             )}
           </div>
         ) : (
-          messages.map((message, idx) => (
-            <div
-              key={message.id || idx}
-              className={cn(
-                "flex",
-                message.role === "user" ? "justify-end" : "justify-start"
-              )}
-            >
+          messages.map((message, idx) => {
+            if (message.copilotData) {
+              const isGeneratingForAction =
+                generatingCopilot &&
+                currentActionId === message.copilotData.actionId;
+
+              return (
+                <div key={message.id || idx} className="flex justify-start">
+                  <div className="max-w-[85%]">
+                    <CopilotPreviewCard
+                      preview={message.copilotData.preview}
+                      actionId={message.copilotData.actionId}
+                      loading={isGeneratingForAction}
+                      payrollSystem={selectedPayrollSystem}
+                      onPayrollSystemChange={setSelectedPayrollSystem}
+                      onGenerateCSV={(id) =>
+                        handleCopilotGenerate("csv_only", id)
+                      }
+                      onGenerateBoth={(id) => handleCopilotGenerate("both", id)}
+                    />
+                  </div>
+                </div>
+              );
+            }
+
+            if (message.downloads) {
+              return (
+                <div key={message.id || idx} className="flex justify-start">
+                  <div className="max-w-[85%]">
+                    <CopilotDownloadCard downloads={message.downloads} />
+                  </div>
+                </div>
+              );
+            }
+
+            return (
               <div
+                key={message.id || idx}
                 className={cn(
-                  "max-w-[85%] rounded-lg px-4 py-3 text-sm",
-                  message.role === "user"
-                    ? "bg-purple-500/20 text-foreground border border-purple-500/30"
-                    : "bg-slate-800/50 dark:bg-slate-900/70 text-foreground"
+                  "flex",
+                  message.role === "user" ? "justify-end" : "justify-start",
                 )}
               >
-                <div className="whitespace-pre-wrap break-words">
-                  {message.content}
-                </div>
-                {message.citations && message.citations.length > 0 && (
-                  <div className="mt-3 space-y-2 border-t border-border/50 pt-2">
-                    <p className="text-xs font-semibold text-purple-400">
-                      Sources:
-                    </p>
-                    {message.citations.map((citation, citIdx) => (
-                      <a
-                        key={citIdx}
-                        href={citation.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block text-xs text-purple-400 hover:underline"
-                      >
-                        [{citIdx + 1}] {citation.title}
-                      </a>
-                    ))}
+                <div
+                  className={cn(
+                    "max-w-[85%] rounded-lg px-4 py-3 text-sm",
+                    message.role === "user"
+                      ? "bg-purple-500/20 text-foreground border border-purple-500/30"
+                      : "bg-slate-800/50 dark:bg-slate-900/70 text-foreground",
+                  )}
+                >
+                  <div className="whitespace-pre-wrap break-words text-sm">
+                    <ReactMarkdown
+                      components={{
+                        h1: ({ node, ...props }) => (
+                          <h1
+                            className="text-lg font-bold mb-0 mt-0"
+                            {...props}
+                          />
+                        ),
+                        h2: ({ node, ...props }) => (
+                          <h2
+                            className="text-base font-bold mb-0 mt-0"
+                            {...props}
+                          />
+                        ),
+                        h3: ({ node, ...props }) => (
+                          <h3
+                            className="text-sm font-bold mb-0 mt-0"
+                            {...props}
+                          />
+                        ),
+                        strong: ({ node, ...props }) => (
+                          <strong className="font-bold" {...props} />
+                        ),
+                        em: ({ node, ...props }) => (
+                          <em className="italic" {...props} />
+                        ),
+                        p: ({ node, ...props }) => (
+                          <p className="mb-0 mt-0 leading-tight" {...props} />
+                        ),
+                        ul: ({ node, ...props }) => (
+                          <ul
+                            className="list-disc list-inside mb-0 mt-0 space-y-0 ml-2"
+                            {...props}
+                          />
+                        ),
+                        ol: ({ node, ...props }) => (
+                          <ol
+                            className="list-decimal list-inside mb-0 mt-0 space-y-0 ml-2"
+                            {...props}
+                          />
+                        ),
+                        li: ({ node, ...props }) => (
+                          <li className="mb-0 mt-0 leading-tight" {...props} />
+                        ),
+                        code: ({ inline, children, ...props }: any) =>
+                          inline ? (
+                            <code
+                              className="bg-slate-700/50 px-1 py-0 rounded text-xs font-mono"
+                              {...props}
+                            >
+                              {children}
+                            </code>
+                          ) : (
+                            <code
+                              className="block bg-slate-700/50 p-1 rounded text-xs font-mono overflow-x-auto mb-0 mt-0"
+                              {...props}
+                            >
+                              {children}
+                            </code>
+                          ),
+                        blockquote: ({ node, ...props }) => (
+                          <blockquote
+                            className="border-l-4 border-purple-500/50 pl-2 mb-0 mt-0 italic text-slate-300"
+                            {...props}
+                          />
+                        ),
+                      }}
+                    >
+                      {message.content}
+                    </ReactMarkdown>
                   </div>
-                )}
+                  {message.citations && message.citations.length > 0 && (
+                    <div className="mt-3 space-y-2 border-t border-border/50 pt-2">
+                      <p className="text-xs font-semibold text-purple-400">
+                        Sources:
+                      </p>
+                      {message.citations.map((citation, citIdx) => (
+                        <a
+                          key={citIdx}
+                          href={citation.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block text-xs text-purple-400 hover:underline"
+                        >
+                          [{citIdx + 1}] {citation.title}
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
+            );
+          })
+        )}
+        {generatingCopilot && (
+          <div className="flex justify-start">
+            <div className="max-w-[85%]">
+              <CopilotLoadingState step={copilotStep} />
             </div>
-          ))
+          </div>
         )}
         {isLoading && (
           <div className="flex justify-start">
@@ -504,6 +822,11 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               placeholder="Ask about violations, regulations, or compliance..."
               className="min-h-[80px] resize-none border-purple-500/20 focus-visible:ring-purple-500/50"
               onKeyDown={(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+                if (e.key === "Tab" && copilotHints.length > 0) {
+                  e.preventDefault();
+                  setInputValue(copilotHints[0]);
+                  return;
+                }
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   handleSubmit(e as any);
@@ -511,6 +834,25 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               }}
             />
           </div>
+          {copilotHints.length > 0 && (
+            <div className="rounded-lg border border-purple-500/20 bg-purple-500/5 p-2 text-xs">
+              <p className="text-purple-400 font-semibold mb-2">
+                Copilot suggestions (Tab to accept)
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {copilotHints.map((hint) => (
+                  <button
+                    key={hint}
+                    type="button"
+                    onClick={() => setInputValue(hint)}
+                    className="rounded-full border border-purple-500/30 px-3 py-1 text-purple-200 hover:bg-purple-500/10"
+                  >
+                    {hint}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <div className="flex gap-2">
               <input
@@ -555,6 +897,66 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
         </form>
       </div>
 
+      <Dialog open={showHelp} onOpenChange={setShowHelp}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Copilot Command Help</DialogTitle>
+            <DialogDescription>
+              Use these commands to generate correction previews and downloads.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <div>
+              <p className="font-semibold">Fix commands</p>
+              <ul className="list-disc pl-5 text-muted-foreground">
+                <li>Fix CA overtime violations</li>
+                <li>Fix NY minimum wage violations</li>
+                <li>Fix TX meal break violations</li>
+              </ul>
+            </div>
+            <div>
+              <p className="font-semibold">Query commands</p>
+              <ul className="list-disc pl-5 text-muted-foreground">
+                <li>Show CA overtime violations</li>
+                <li>Show NY minimum wage violations</li>
+              </ul>
+            </div>
+            <a href="/docs/copilot" className="text-purple-400 hover:underline">
+              View full Copilot guide
+            </a>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {showOnboarding && !copilotOnboarded && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
+          <div className="max-w-md rounded-lg border border-purple-500/30 bg-card p-6 shadow-xl">
+            <h4 className="text-lg font-semibold">
+              Welcome to Compliance Copilot
+            </h4>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Copilot helps you generate correction previews and downloadable
+              files. Use commands like "Fix CA overtime violations" to get a
+              preview card with next steps.
+            </p>
+            <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+              <li>• Review the preview summary and breakdown.</li>
+              <li>• Select a payroll system before generating files.</li>
+              <li>• Download CSV and email templates in one click.</li>
+            </ul>
+            <div className="mt-6 flex justify-end">
+              <Button
+                type="button"
+                className="bg-purple-500 text-white hover:bg-purple-600"
+                onClick={handleCloseOnboarding}
+              >
+                Got it
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* History Overlay */}
       {showHistory && (
         <div className="absolute inset-0 z-50 bg-background flex flex-col">
@@ -594,7 +996,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                     className={cn(
                       "p-4 cursor-pointer transition-all hover:border-purple-500/30 hover:bg-purple-500/5",
                       chatSessionId === session.id &&
-                        "border-purple-500/50 bg-purple-500/10"
+                        "border-purple-500/50 bg-purple-500/10",
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
