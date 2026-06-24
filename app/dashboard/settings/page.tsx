@@ -79,7 +79,7 @@ export default async function SettingsPage() {
     key: `api_nozel_...${k.key.slice(-8)}`,
   }));
 
-  const trialStatus = getTrialStatus(user);
+  const trialStatus = await getTrialStatus(user);
   const trialBanner = formatTrialBanner(user);
 
   // Determine subscription badge
@@ -183,14 +183,7 @@ export default async function SettingsPage() {
                       Days Remaining
                     </p>
                     <p className="text-2xl font-bold">
-                      {Math.max(
-                        0,
-                        7 -
-                          Math.floor(
-                            (Date.now() - new Date(user.created_at).getTime()) /
-                              (1000 * 60 * 60 * 24),
-                          ),
-                      )}
+                      {trialStatus.daysRemaining}
                     </p>
                   </div>
                 </div>

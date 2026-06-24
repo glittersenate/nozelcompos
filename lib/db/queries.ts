@@ -46,19 +46,21 @@ export async function getUser(userId: string): Promise<User | null> {
 }
 
 export async function createUser(data: UserInsert): Promise<User> {
-  // Try to upsert the user
-  const { data: row, error } = await supabaseAdmin
+  // Try to upsert the user with ignoreDuplicates to avoid overwriting existing rows
+  const { error } = await supabaseAdmin
     .from("users")
-    .upsert(data, { onConflict: "id" })
-    .select()
-    .single();
+    .upsert(data, { onConflict: "id", ignoreDuplicates: true });
 
-  // If upsert succeeds, return the user
+  // If upsert succeeds, fetch and return the live DB record
   if (!error) {
-    return row as User;
+    const user = await getUser(data.id);
+    if (user) {
+      return user;
+    }
+    throw new Error("User not found after upsert");
   }
 
-  // If upsert fails, try to find existing user by email and update ID
+  // If upsert fails, try to find existing user by email
   if (error.code === "23505" || error.code === "PGRST116") {
     console.warn("User lookup by email:", data.email);
     const { data: existingUser, error: fetchError } = await supabaseAdmin
@@ -68,36 +70,30 @@ export async function createUser(data: UserInsert): Promise<User> {
       .single();
 
     if (!fetchError && existingUser) {
-      // Update the existing user with new ID if different
+      // If the existing user has a different ID, reconcile by updating the old record
+      // to use the new data.id (preserving auth consistency)
       if (existingUser.id !== data.id) {
-        console.log(`Updating user ID from ${existingUser.id} to ${data.id}`);
-        // Delete old record if new ID is being assigned
-        const { error: deleteError } = await supabaseAdmin
-          .from("users")
-          .delete()
-          .eq("id", existingUser.id);
+        // Delete the old record to avoid ID conflicts
+        await supabaseAdmin.from("users").delete().eq("id", existingUser.id);
 
-        if (deleteError) {
-          console.error("Error deleting old user record:", deleteError);
-        }
-
-        // Insert new record with current ID
-        const { data: newUser, error: insertError } = await supabaseAdmin
+        // Insert the new record with the requested data.id
+        const { error: insertError } = await supabaseAdmin
           .from("users")
           .insert(data)
           .select()
           .single();
 
-        if (!insertError && newUser) {
-          console.log("✓ User migrated with new ID:", data.id);
-          return newUser as User;
-        }
+        if (insertError) handleError(insertError);
 
-        if (insertError) {
-          console.error("Error inserting user with new ID:", insertError);
+        // Fetch and return the newly inserted user
+        const newUser = await getUser(data.id);
+        if (newUser) {
+          return newUser;
         }
+        throw new Error("User not found after ID reconciliation");
       }
 
+      // If IDs already match, return the existing user with any field updates
       return existingUser as User;
     }
   }
