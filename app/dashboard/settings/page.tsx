@@ -3,15 +3,14 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import {
   getUser,
   getUserStats,
-  getApiKeys,
   createUser,
 } from "@/lib/db/queries";
 import { formatTrialBanner, getTrialStatus } from "@/lib/auth-utils";
-import { ApiKeysManager } from "@/components/api-keys-manager";
 import { UpgradeButton } from "@/components/upgrade-button";
 import { ManageBillingButton } from "@/components/manage-billing-button";
 import { EmailNotificationToggle } from "@/components/email-notification-toggle";
 import { CancelSubscriptionButton } from "@/components/cancel-subscription-button";
+import { DashboardNav } from "@/app/_components/DashboardNav";
 import {
   Card,
   CardContent,
@@ -20,7 +19,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -73,11 +71,6 @@ export default async function SettingsPage() {
   }
 
   const stats = await getUserStats(userId);
-  const apiKeys = await getApiKeys(userId);
-  const maskedApiKeys = apiKeys.map((k) => ({
-    ...k,
-    key: `api_nozel_...${k.key.slice(-8)}`,
-  }));
 
   const trialStatus = await getTrialStatus(user);
   const trialBanner = formatTrialBanner(user);
@@ -92,20 +85,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border bg-background">
-        <div className="mx-auto flex h-16 max-w-3xl items-center px-4 sm:px-6 lg:px-8">
-          <Link
-            href="/dashboard"
-            className="text-base font-medium tracking-tight text-foreground"
-          >
-            Nozel
-          </Link>
-          <span className="ml-3 text-xs uppercase tracking-wider text-muted-foreground">
-            Settings
-          </span>
-        </div>
-      </header>
+      <DashboardNav />
 
       <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
         {/* Back Button */}
@@ -270,7 +250,6 @@ export default async function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Separator className="mb-6" />
             <EmailNotificationToggle
               userId={userId}
               initialEnabled={user.email_notifications_enabled}
@@ -278,31 +257,10 @@ export default async function SettingsPage() {
           </CardContent>
         </Card>
 
-        {/* API Keys Section */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-              API keys
-            </CardTitle>
-            <CardDescription>
-              Manage API keys for programmatic access to Nozel compliance checks
-            </CardDescription>
-            <div className="mt-4">
-              <Link href="/docs">
-                <Button variant="tertiary" size="sm">
-                  View API documentation →
-                </Button>
-              </Link>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Separator className="mb-6" />
-            <ApiKeysManager
-              initialKeys={maskedApiKeys}
-              isProUser={user.subscription_status === "active"}
-            />
-          </CardContent>
-        </Card>
+        {/* API Keys Section — removed with the public API surface. The
+            `api_keys` table and Supabase-side machinery remain in place
+            in case internal automations need them; nothing in the user
+            surface references them anymore. */}
       </main>
     </div>
   );

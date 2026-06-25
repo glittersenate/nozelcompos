@@ -922,9 +922,6 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                 <li>Show CA minimum wage violations</li>
               </ul>
             </div>
-            <a href="/docs/copilot" className="text-muted-foreground hover:text-foreground hover:underline">
-              View full Copilot guide
-            </a>
           </div>
         </DialogContent>
       </Dialog>

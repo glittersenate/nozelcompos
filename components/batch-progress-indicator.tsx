@@ -45,7 +45,7 @@ export function BatchProgressIndicator({
 
     const fetchStatus = async () => {
       try {
-        const response = await fetch(`/api/v1/batch/${checkId}/progress`);
+        const response = await fetch(`/api/batch/${checkId}/progress`);
         if (!response.ok) {
           throw new Error(`Status check failed: ${response.status}`);
         }

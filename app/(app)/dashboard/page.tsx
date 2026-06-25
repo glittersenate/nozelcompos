@@ -7,14 +7,12 @@ import {
   getUserStats,
   createUser,
 } from "@/lib/db/queries";
-import { formatTrialBanner, getTrialStatus } from "@/lib/auth-utils";
 import { CSVUpload } from "@/components/csv-upload";
-import { UserProfile } from "@/components/user-profile";
-import { UpgradeButton } from "@/components/upgrade-button";
+import { ConnectCard } from "@/components/connect-card";
+import { DashboardNav } from "@/app/_components/DashboardNav";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -27,12 +25,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
 import {
   FileText,
   AlertTriangle,
   TrendingUp,
-  BookOpen,
   Shield,
 } from "lucide-react";
 
@@ -64,70 +60,33 @@ export default async function DashboardPage() {
     redirect("/sign-in");
   }
 
-  // Check and enforce trial expiration
-  const trialStatus = await getTrialStatus(user);
-
   const recentChecks = await getComplianceChecks(userId, 5);
   const stats = await getUserStats(userId);
-  const trialBanner = formatTrialBanner(user);
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border bg-background">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link
-            href="/dashboard"
-            className="text-base font-medium tracking-tight text-foreground"
-          >
-            Nozel
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/docs"
-              className="hidden text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline-flex sm:items-center sm:gap-1.5"
-            >
-              <BookOpen className="h-4 w-4" />
-              API docs
-            </Link>
-            <UserProfile />
+      <DashboardNav />
+
+      <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+        {/* Page header */}
+        <div className="mb-12 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-2">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              Dashboard
+            </p>
+            <h1 className="text-balance text-3xl font-medium tracking-tight sm:text-4xl">
+              {clerkUser?.firstName
+                ? `Welcome back, ${clerkUser.firstName}.`
+                : "Welcome back."}
+            </h1>
           </div>
         </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        {/* Trial Banner */}
-        {user.subscription_status !== "active" && (
-          <div className="mb-8 rounded-md border border-border bg-card p-4">
-            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                <div>
-                  <p className="font-medium text-foreground">{trialBanner}</p>
-                  <p className="mt-0.5 text-sm text-muted-foreground">
-                    {user.subscription_status === "expired"
-                      ? "Your trial has ended. Talk to sales to continue using Nozel."
-                      : "Talk to sales to extend your workspace beyond the trial."}
-                  </p>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <UpgradeButton size="sm" />
-                <Link href="/dashboard/settings">
-                  <Button variant="quiet" size="sm">
-                    Settings
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Stats Cards */}
         <div className="mb-12 grid gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
           <Card className="rounded-none border-0 bg-card">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+              <CardTitle className="text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
                 Total checks
               </CardTitle>
               <FileText className="h-3.5 w-3.5 text-muted-foreground" />
@@ -142,7 +101,7 @@ export default async function DashboardPage() {
 
           <Card className="rounded-none border-0 bg-card">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+              <CardTitle className="text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
                 Violations found
               </CardTitle>
               <AlertTriangle className="h-3.5 w-3.5 text-muted-foreground" />
@@ -159,7 +118,7 @@ export default async function DashboardPage() {
 
           <Card className="rounded-none border-0 bg-card">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+              <CardTitle className="text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
                 Avg compliance score
               </CardTitle>
               <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
@@ -176,7 +135,7 @@ export default async function DashboardPage() {
 
           <Card className="rounded-none border-0 bg-card">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+              <CardTitle className="text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
                 Avg risk score
               </CardTitle>
               <Shield className="h-3.5 w-3.5 text-muted-foreground" />
@@ -202,49 +161,47 @@ export default async function DashboardPage() {
 
         <div className="grid gap-12 lg:grid-cols-2">
           {/* Upload Section */}
-          <div>
-            <h2 className="mb-4 text-base font-medium tracking-tight">
+          <div className="space-y-4">
+            <h2 className="text-base font-medium tracking-tight">
               Run a compliance check
             </h2>
-            <CSVUpload disabled={user.subscription_status === "expired"} />
+            <CSVUpload />
           </div>
 
           {/* Recent Checks */}
-          <div>
-            <h2 className="mb-4 text-base font-medium tracking-tight">
+          <div className="space-y-4">
+            <h2 className="text-base font-medium tracking-tight">
               Recent checks
             </h2>
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm font-normal uppercase tracking-wider text-muted-foreground">
+                <CardTitle className="text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
                   Check history
                 </CardTitle>
-                <CardDescription>
-                  Your most recent compliance checks
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 {recentChecks.length === 0 ? (
-                  <div className="flex min-h-[200px] items-center justify-center text-center">
-                    <div>
-                      <FileText className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
-                      <p className="text-sm text-muted-foreground">
-                        No checks yet. Upload your first payroll CSV to get
-                        started.
-                      </p>
-                    </div>
+                  <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 text-center">
+                    <FileText className="h-7 w-7 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">
+                      No checks yet.
+                    </p>
+                    <p className="max-w-xs text-xs text-muted-foreground">
+                      Drop in a payroll CSV — we'll catch any California wage
+                      or hour issues before your next pay run.
+                    </p>
                   </div>
                 ) : (
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                        <TableHead className="text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
                           File name
                         </TableHead>
-                        <TableHead className="text-right text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                        <TableHead className="text-right text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
                           Employees
                         </TableHead>
-                        <TableHead className="text-right text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                        <TableHead className="text-right text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
                           Score
                         </TableHead>
                       </TableRow>
@@ -268,7 +225,7 @@ export default async function DashboardPage() {
                               {check.batch_id && (
                                 <Badge
                                   variant="outline"
-                                  className="ml-2 text-[10px] font-normal uppercase tracking-wider"
+                                  className="ml-2 text-[10px] font-normal uppercase tracking-[0.22em]"
                                 >
                                   Batch
                                 </Badge>
@@ -297,6 +254,11 @@ export default async function DashboardPage() {
               </CardContent>
             </Card>
           </div>
+        </div>
+
+        {/* Connect — payroll provider support */}
+        <div className="mt-16">
+          <ConnectCard />
         </div>
       </main>
     </div>

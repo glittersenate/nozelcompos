@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { User, Settings, LogOut, BookOpen } from "lucide-react";
+import { User, Settings, LogOut } from "lucide-react";
 import Link from "next/link";
 
 export function UserProfile() {
@@ -69,13 +69,6 @@ export function UserProfile() {
           >
             <Settings className="mr-2 h-4 w-4" />
             <span>Settings</span>
-          </Link>
-        </DropdownMenuItem>
-
-        <DropdownMenuItem asChild>
-          <Link href="/docs" className="flex items-center cursor-pointer">
-            <BookOpen className="mr-2 h-4 w-4" />
-            <span>API Documentation</span>
           </Link>
         </DropdownMenuItem>
 

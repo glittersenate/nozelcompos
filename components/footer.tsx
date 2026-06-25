@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export function Footer() {
@@ -9,12 +10,22 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Brand */}
           <div className="md:col-span-6 space-y-3">
-            <Link href="/" className="text-base font-medium tracking-tight">
-              Nozel
+            <Link href="/" className="flex items-center gap-2.5">
+              <Image
+                src="/logo.png"
+                alt=""
+                width={30}
+                height={30}
+                className="h-[30px] w-[30px] saturate-0 opacity-90"
+              />
+              <span className="text-base font-medium tracking-tight">Nozel</span>
             </Link>
             <p className="max-w-sm text-sm text-muted-foreground">
               California payroll compliance. Checked before it becomes
               expensive.
+            </p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              California, USA
             </p>
           </div>
 

@@ -185,7 +185,7 @@ export async function POST(req: Request) {
           success: true,
           checkId: check.id,
           fileName: file.name,
-          status_url: `/api/v1/batch/${check.id}/status`,
+          status_url: `/api/batch/${check.id}/status`,
           poll_interval_seconds: 2,
         };
       } catch (error) {

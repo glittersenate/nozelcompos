@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { MobileMenu } from "@/app/_components/MobileMenu";
@@ -14,6 +15,12 @@ const CHECKS = [
   "Misclassification signals — 1099 vs. W-2 heuristics against hours and control",
 ];
 
+const STATS = [
+  { value: "1", label: "jurisdiction" },
+  { value: "0", label: "states we'll pretend to know" },
+  { value: "10+", label: "checks per payroll run" },
+];
+
 const FAQS = [
   {
     q: "Do you handle multiple states?",
@@ -24,12 +31,16 @@ const FAQS = [
     a: "Every check is grounded in the California Labor Code and the current Wage Orders, refreshed weekly. Your report cites the exact section that applies to each finding so you can verify it yourself before acting on it.",
   },
   {
-    q: "Will Nozel make changes to my payroll?",
-    a: "No. Nozel flags issues and proposes corrections — you and your payroll provider decide whether to apply them. We surface the calculation; you decide.",
+    q: "How long does a check take?",
+    a: "Most checks complete in under a minute for a single pay period. A 12-month export typically takes 3–5 minutes. The actual time is spent reviewing flagged items, not waiting on the engine.",
   },
   {
-    q: "How is my data handled?",
-    a: "Encrypted in transit (TLS 1.2+) and at rest (AES-256). We never train models on your payroll data. Files are deleted after each check, or on request, whichever comes first.",
+    q: "Do you sign a BAA or DPA?",
+    a: "Yes. We sign a Data Processing Agreement before any payroll data is uploaded, and we're happy to align with your security review. Email hello@nozel.io and we'll send the standard paperwork same day.",
+  },
+  {
+    q: "Will Nozel make changes to my payroll?",
+    a: "No. Nozel flags issues and proposes corrections — you and your payroll provider decide whether to apply them. We surface the calculation; you decide.",
   },
   {
     q: "What does Nozel cost?",
@@ -44,22 +55,22 @@ export default function HomePage() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="border-b border-border">
-          <div className="mx-auto max-w-3xl px-6 py-24 sm:py-32 lg:py-40">
-            <div className="animate-fade-up space-y-7">
-              <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+        <section className="relative border-b border-border">
+          <div className="mx-auto max-w-4xl px-6 pt-16 pb-24 sm:pt-20 sm:pb-32 lg:pt-24 lg:pb-40">
+            <div className="animate-fade-up space-y-8">
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
                 California payroll compliance
               </p>
-              <h1 className="text-4xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+              <h1 className="text-balance text-4xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
                 California payroll compliance. Checked before it becomes
                 expensive.
               </h1>
-              <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">
+              <p className="max-w-2xl text-balance text-base text-muted-foreground sm:text-lg">
                 We flag California wage, hour, and misclassification issues
                 against your actual payroll export — before they turn into
                 penalties, back pay, or an audit.
               </p>
-              <div className="flex flex-col items-start gap-4 pt-2 sm:flex-row sm:items-center">
+              <div className="flex flex-col items-start gap-5 pt-2 sm:flex-row sm:items-center">
                 <Button asChild size="lg" className="group">
                   <Link href="/book-demo">
                     Book a demo
@@ -71,14 +82,49 @@ export default function HomePage() {
                     </span>
                   </Link>
                 </Button>
-                <Link
-                  href="/sign-in"
-                  className="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-                >
-                  Already a customer? Sign in
-                </Link>
+                <div className="space-y-1">
+                  <p className="text-sm text-muted-foreground">
+                    30 min · no prep · we'll show you a real finding on your
+                    stack.
+                  </p>
+                  <Link
+                    href="/sign-in"
+                    className="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                  >
+                    Already a customer? Sign in
+                  </Link>
+                </div>
               </div>
             </div>
+          </div>
+
+          {/* Stat strip */}
+          <div className="border-t border-border">
+            <div className="mx-auto grid max-w-4xl grid-cols-1 divide-y divide-border px-6 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              {STATS.map((stat) => (
+                <div
+                  key={stat.label}
+                  className="flex flex-col items-start gap-1 py-6 sm:items-center sm:py-8"
+                >
+                  <span className="font-mono text-2xl font-medium tabular-nums text-foreground sm:text-3xl">
+                    {stat.value}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {stat.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Scroll marker */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+            <span
+              aria-hidden
+              className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground/60"
+            >
+              scroll ↓
+            </span>
           </div>
         </section>
 
@@ -87,15 +133,15 @@ export default function HomePage() {
           id="how-it-works"
           className="border-b border-border"
         >
-          <div className="mx-auto max-w-6xl px-6 py-20 sm:py-28">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+          <div className="mx-auto max-w-6xl px-6 py-24 sm:py-32 lg:py-40">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
               How it works
             </p>
-            <h2 className="mt-3 max-w-2xl text-2xl font-medium tracking-tight sm:text-3xl">
+            <h2 className="mt-3 max-w-2xl text-balance text-2xl font-medium tracking-tight sm:text-3xl">
               Three steps. The work is on us.
             </h2>
 
-            <ol className="mt-14 grid gap-12 sm:grid-cols-3">
+            <ol className="mt-16 grid gap-12 sm:grid-cols-3">
               {[
                 {
                   n: "01",
@@ -127,24 +173,51 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* Who this is for */}
+        <section
+          id="who"
+          className="border-b border-border"
+        >
+          <div className="mx-auto max-w-4xl px-6 py-24 sm:py-32 lg:py-40">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              Who this is for
+            </p>
+            <h2 className="mt-3 text-balance text-2xl font-medium tracking-tight sm:text-3xl">
+              Built for the person who owns the bill.
+            </h2>
+            <p className="mt-8 text-base leading-relaxed text-muted-foreground">
+              Head of People, Head of Finance, or founder-operator at a 50–500
+              person California employer. You don't have a payroll lawyer on
+              retainer. You're the one who gets the call when an issue lands —
+              and you don't want to find out about it from the Labor
+              Commissioner.
+            </p>
+            <p className="mt-6 text-base leading-relaxed text-muted-foreground">
+              Nozel is the weekly check that runs in the background while you
+              run the company. If something is off, you know on Monday, not in
+              October.
+            </p>
+          </div>
+        </section>
+
         {/* What we check */}
         <section
           id="coverage"
           className="border-b border-border"
         >
-          <div className="mx-auto max-w-3xl px-6 py-20 sm:py-28">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+          <div className="mx-auto max-w-4xl px-6 py-24 sm:py-32 lg:py-40">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
               What we check
             </p>
-            <h2 className="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
+            <h2 className="mt-3 text-balance text-2xl font-medium tracking-tight sm:text-3xl">
               One jurisdiction, in depth.
             </h2>
-            <p className="mt-6 text-base text-muted-foreground">
+            <p className="mt-8 text-base text-muted-foreground">
               Nozel covers the rules that drive the largest payroll exposure in
               California. Each check cites the controlling statute or wage
               order so your team can verify the finding before acting.
             </p>
-            <ul className="mt-10 space-y-3 text-sm leading-relaxed text-foreground">
+            <ul className="mt-12 space-y-3 text-sm leading-relaxed text-foreground">
               {CHECKS.map((check) => (
                 <li key={check} className="flex gap-4">
                   <span aria-hidden className="select-none text-muted-foreground">
@@ -162,20 +235,21 @@ export default function HomePage() {
           id="report"
           className="border-b border-border"
         >
-          <div className="mx-auto max-w-3xl px-6 py-20 sm:py-28">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+          <div className="mx-auto max-w-4xl px-6 py-24 sm:py-32 lg:py-40">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
               An example report
             </p>
-            <h2 className="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
+            <h2 className="mt-3 text-balance text-2xl font-medium tracking-tight sm:text-3xl">
               What a check actually returns.
             </h2>
-            <p className="mt-6 text-base text-muted-foreground">
+            <p className="mt-8 text-base text-muted-foreground">
               Every check returns a structured, exportable list of findings with
-              citations and a suggested correction.
+              citations and a suggested correction. Each row shows the
+              violation and the exact fix.
             </p>
 
-            <div className="mt-10 overflow-hidden rounded-md border border-border bg-card">
-              <div className="border-b border-border px-5 py-3 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+            <div className="mt-12 overflow-hidden rounded-md border border-border bg-card">
+              <div className="border-b border-border px-5 py-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
                 nozel · acme-roofing · 2026-04-18
               </div>
               <div className="divide-y divide-border font-mono text-xs">
@@ -186,6 +260,8 @@ export default function HomePage() {
                     severity: "HIGH",
                     amount: "$612.00",
                     cite: "Labor Code §510",
+                    before: "44.0 hrs · $24.00/hr · $1,056.00",
+                    after: "44.0 hrs · $24.00/hr + 4.0 OT @ $36.00 · $1,200.00",
                   },
                   {
                     id: "EMP-1108",
@@ -193,6 +269,8 @@ export default function HomePage() {
                     severity: "MED",
                     amount: "$144.00",
                     cite: "Labor Code §1182.12",
+                    before: "164.0 hrs · $15.50/hr · $2,542.00",
+                    after: "164.0 hrs · $16.00/hr · $2,624.00",
                   },
                   {
                     id: "EMP-0334",
@@ -200,34 +278,53 @@ export default function HomePage() {
                     severity: "LOW",
                     amount: "$36.00",
                     cite: "IWC Wage Order §4",
+                    before: "1 missed meal · 0 premium",
+                    after: "1 missed meal · +1 hr @ $24.00 · $24.00",
                   },
                 ].map((row) => (
-                  <div
-                    key={row.id}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-foreground"
-                  >
-                    <span className="text-muted-foreground">{row.id}</span>
-                    <span aria-hidden className="text-border">·</span>
-                    <span>{row.kind}</span>
-                    <span aria-hidden className="text-border">·</span>
-                    <span
-                      className={
-                        row.severity === "HIGH"
-                          ? "text-foreground"
-                          : "text-muted-foreground"
-                      }
-                    >
-                      {row.severity}
-                    </span>
-                    <span aria-hidden className="text-border">·</span>
-                    <span className="text-foreground">{row.amount}</span>
-                    <span aria-hidden className="text-border">·</span>
-                    <span className="text-muted-foreground">{row.cite}</span>
+                  <div key={row.id} className="px-5 py-4 space-y-2">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-foreground">
+                      <span className="text-muted-foreground">{row.id}</span>
+                      <span aria-hidden className="text-border">·</span>
+                      <span>{row.kind}</span>
+                      <span aria-hidden className="text-border">·</span>
+                      <span
+                        className={
+                          row.severity === "HIGH"
+                            ? "text-foreground"
+                            : "text-muted-foreground"
+                        }
+                      >
+                        {row.severity}
+                      </span>
+                      <span aria-hidden className="text-border">·</span>
+                      <span className="text-foreground">{row.amount}</span>
+                      <span aria-hidden className="text-border">·</span>
+                      <span className="text-muted-foreground">{row.cite}</span>
+                    </div>
+                    <div className="grid gap-1 pl-4 text-[11px] sm:grid-cols-2">
+                      <div>
+                        <span className="text-muted-foreground">before · </span>
+                        <span className="text-foreground/80">{row.before}</span>
+                      </div>
+                      <div>
+                        <span className="text-foreground">after · </span>
+                        <span className="text-foreground">{row.after}</span>
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
-              <div className="border-t border-border px-5 py-3 font-mono text-[11px] text-muted-foreground">
-                4 findings · 1 critical · export as PDF / CSV
+              <div className="flex flex-col gap-3 border-t border-border px-5 py-3 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+                <p className="font-mono">
+                  3 findings · 1 high · 1 med · 1 low
+                </p>
+                <Link
+                  href="/book-demo"
+                  className="font-mono text-foreground underline-offset-4 hover:underline"
+                >
+                  View full report →
+                </Link>
               </div>
             </div>
           </div>
@@ -238,14 +335,14 @@ export default function HomePage() {
           id="security"
           className="border-b border-border"
         >
-          <div className="mx-auto max-w-3xl px-6 py-20 sm:py-28">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+          <div className="mx-auto max-w-4xl px-6 py-24 sm:py-32 lg:py-40">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
               Security
             </p>
-            <h2 className="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
+            <h2 className="mt-3 text-balance text-2xl font-medium tracking-tight sm:text-3xl">
               How your data is handled.
             </h2>
-            <dl className="mt-10 space-y-7 text-sm leading-relaxed">
+            <dl className="mt-12 space-y-8 text-sm leading-relaxed">
               <div>
                 <dt className="font-medium">Encrypted in transit and at rest.</dt>
                 <dd className="mt-1 text-muted-foreground">
@@ -281,13 +378,14 @@ export default function HomePage() {
 
         {/* CTA strip */}
         <section className="border-b border-border">
-          <div className="mx-auto max-w-3xl px-6 py-20 sm:py-28">
-            <h2 className="text-2xl font-medium tracking-tight sm:text-3xl">
+          <div className="mx-auto max-w-4xl px-6 py-24 sm:py-32 lg:py-40">
+            <h2 className="text-balance text-2xl font-medium tracking-tight sm:text-3xl">
               Book a demo.
             </h2>
-            <p className="mt-4 text-base text-muted-foreground">
+            <p className="mt-6 max-w-2xl text-base text-muted-foreground">
               We'll walk through your stack and show you what Nozel catches in
-              a sample of your payroll.
+              a sample of your payroll. 30 minutes, no prep, and you'll leave
+              with at least one real finding.
             </p>
             <div className="mt-8">
               <Button asChild size="lg" className="group">
@@ -314,14 +412,14 @@ export default function HomePage() {
           id="faq"
           className="border-b border-border"
         >
-          <div className="mx-auto max-w-3xl px-6 py-20 sm:py-28">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+          <div className="mx-auto max-w-4xl px-6 py-24 sm:py-32 lg:py-40">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
               FAQ
             </p>
-            <h2 className="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
+            <h2 className="mt-3 text-balance text-2xl font-medium tracking-tight sm:text-3xl">
               What teams ask first.
             </h2>
-            <div className="mt-10 divide-y divide-border border-y border-border">
+            <div className="mt-12 divide-y divide-border border-y border-border">
               {FAQS.map((faq) => (
                 <details
                   key={faq.q}

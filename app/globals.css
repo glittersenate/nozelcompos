@@ -100,4 +100,28 @@
     -ms-overflow-style: none; /* IE and Edge */
     scrollbar-width: none; /* Firefox */
   }
+
+  /* Slow spin for the global loading logo. 6s linear reads as
+   * "thinking, not stuck" — fast enough to be visibly alive,
+   * slow enough to feel calm. */
+  .animate-spin-slow {
+    animation: spin-slow 6s linear infinite;
+  }
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Respect users who don't want motion. The fade-up keyframe and
+ * spin-slow animation both short-circuit to no-op in reduced-motion
+ * mode — content stays where it lands, no spin. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-spin-slow,
+  .animate-spin {
+    animation: none !important;
+  }
 }
