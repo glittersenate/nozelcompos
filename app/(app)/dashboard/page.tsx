@@ -3,7 +3,7 @@ import Link from "next/link";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import {
   getUser,
-  getComplianceChecks,
+  getRecentChecks,
   getUserStats,
   createUser,
 } from "@/lib/db/queries";
@@ -39,29 +39,58 @@ export default async function DashboardPage() {
     redirect("/sign-in");
   }
 
-  const clerkUser = await currentUser();
+  // Resolve the user record (and create one on first sign-in) before
+  // kicking off the rest of the data fetching — the user row is
+  // cheap, sequential, and required before any user-scoped queries
+  // make sense.
   let user = await getUser(userId);
 
-  // Create user in database if they don't exist yet
-  if (!user && clerkUser) {
-    user = await createUser({
-      id: userId,
-      email: clerkUser.emailAddresses[0]?.emailAddress || "",
-      name: clerkUser.fullName || null,
-      trial_started_at: new Date().toISOString(),
-      trial_checks_used: 0,
-      subscription_status: "trial" as const,
-      dodo_payment_id: null,
-      email_notifications_enabled: true,
-    });
+  if (!user) {
+    // First sign-in path: ask Clerk for the profile once, then create
+    // the DB row. Wrapped in a try/catch so a Clerk hiccup doesn't
+    // 500 the entire dashboard — a missing user record is recoverable
+    // on next sign-in via the webhook handler.
+    let clerkProfile: Awaited<ReturnType<typeof currentUser>> | null = null;
+    try {
+      clerkProfile = await currentUser();
+    } catch (err) {
+      console.error("[dashboard] currentUser() failed during user create", err);
+    }
+
+    if (clerkProfile) {
+      user = await createUser({
+        id: userId,
+        email: clerkProfile.emailAddresses[0]?.emailAddress || "",
+        name: clerkProfile.fullName || null,
+        trial_started_at: new Date().toISOString(),
+        trial_checks_used: 0,
+        subscription_status: "trial" as const,
+        dodo_payment_id: null,
+        email_notifications_enabled: true,
+      });
+    }
   }
 
   if (!user) {
     redirect("/sign-in");
   }
 
-  const recentChecks = await getComplianceChecks(userId, 5);
-  const stats = await getUserStats(userId);
+  // Fire all remaining data fetches in parallel. `currentUser()` here
+  // is only used for the greeting (`.firstName`), and we wrap it in a
+  // try/catch so a Clerk outage degrades to "Welcome back." instead
+  // of a 500. Each call independently resolves; the slowest wins.
+  const [recentChecks, stats, clerkUser] = await Promise.all([
+    getRecentChecks(userId, 5),
+    getUserStats(userId),
+    (async () => {
+      try {
+        return await currentUser();
+      } catch (err) {
+        console.error("[dashboard] currentUser() for greeting failed", err);
+        return null;
+      }
+    })(),
+  ]);
 
   return (
     <div className="min-h-screen bg-background">

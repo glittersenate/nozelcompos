@@ -6,12 +6,12 @@ import { renderComplianceReportBuffer } from "@/lib/pdf-report";
 /**
  * Server-side PDF export.
  *
- * Renders the V2 compliance report on the Node server using jsPDF
- * + the bundled Inter Tight and JetBrains Mono TTFs, then returns
- * the buffer as application/pdf. The PDF generation never enters
- * the client bundle — the export button just navigates to this
- * URL, which keeps the results page bundle small (no jsPDF on the
- * client).
+ * Renders the V2 compliance report on the Node server using
+ * @react-pdf/renderer + the bundled Inter Tight (three static
+ * weights) and JetBrains Mono TTFs, then returns the buffer as
+ * application/pdf. The PDF generation never enters the client
+ * bundle — the export button just navigates to this URL, which
+ * keeps the results page bundle small.
  */
 export async function GET(
   _req: NextRequest,

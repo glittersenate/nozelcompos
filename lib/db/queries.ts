@@ -262,6 +262,49 @@ export async function getComplianceChecks(
   return (data ?? []) as ComplianceCheck[];
 }
 
+/**
+ * Narrow summary variant of `getComplianceChecks` for list pages
+ * that don't need the per-row JSON blobs (`raw_data`, `violations`,
+ * `phase_details`). Those columns can carry KBs of JSON per row,
+ * so selecting `*` for a 5-row recent list wastes ~10x the bandwidth.
+ *
+ * The results page and batch page still need the full row — they
+ * call `getComplianceChecks` instead.
+ */
+export async function getRecentChecks(
+  userId: string,
+  limit?: number,
+): Promise<
+  Array<
+    Pick<
+      ComplianceCheck,
+      | "id"
+      | "user_id"
+      | "file_name"
+      | "total_employees"
+      | "compliance_score"
+      | "batch_id"
+      | "created_at"
+    >
+  >
+> {
+  const query = supabaseAdmin
+    .from("compliance_checks")
+    .select(
+      "id, user_id, file_name, total_employees, compliance_score, batch_id, created_at",
+    )
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (limit) {
+    query.limit(limit);
+  }
+
+  const { data, error } = await query;
+  if (error) handleError(error);
+  return (data ?? []) as any;
+}
+
 export async function updateComplianceCheck(
   checkId: string,
   data: Partial<ComplianceCheck>,

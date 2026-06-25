@@ -105,7 +105,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
   } | null>(null);
   const [selectedPayrollSystem, setSelectedPayrollSystem] =
     useState<PayrollSystem>("gusto");
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const loadChatSession = async (sessionId: string) => {
@@ -189,7 +189,14 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
   }, []);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Direct scrollTop write on the chat's own messages container —
+    // NOT `scrollIntoView`, which walks up to every scrollable ancestor
+    // and scrolls ALL of them, including <body>. With the chat pane now
+    // a fixed-height overflow-y-auto container, scrolling the body
+    // would drag the left violations pane along with it. Setting
+    // scrollTop directly targets one element only.
+    const el = messagesContainerRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   };
 
   useEffect(() => {
@@ -626,7 +633,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto scrollbar-hide">
+      <div ref={messagesContainerRef} className="flex-1 overflow-y-auto scrollbar-hide">
         {messages.length === 0 ? (
           <div className="flex h-full flex-col px-5 pt-10 pb-6">
             {/* Title block — sits naturally at the top, no centering hack.
@@ -860,7 +867,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               </div>
             </div>
           )}
-          <div ref={messagesEndRef} />
+          <div />
         </div>
       </div>
 
