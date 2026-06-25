@@ -520,16 +520,42 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
   };
 
   return (
-    <div className="flex h-full flex-col bg-background border-l border-border">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border p-4 bg-card">
-        <div className="flex items-center gap-2">
-          <div className="rounded-md border border-border bg-card p-2">
-            <MessageSquare className="h-4 w-4 text-muted-foreground" />
+    <div className="flex h-full flex-col bg-background">
+      {/* Header — clean horizontal strip. Logo glyph + title on the left,
+          destructive actions (delete, close) grouped at the right. The
+          help / history / new-chat affordances move into the empty-state
+          area below so the bar itself stays tight. */}
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-card">
+            <MessageSquare className="h-3.5 w-3.5 text-foreground" />
           </div>
-          <h3 className="text-sm font-medium text-foreground">Compliance Assistant</h3>
+          <div className="leading-tight">
+            <h3 className="text-sm font-medium text-foreground">
+              Compliance Assistant
+            </h3>
+            <p className="text-[10px] font-normal uppercase tracking-[0.18em] text-muted-foreground">
+              California · Labor Code
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-0.5">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleShowHistory}
+                  title="Chat history"
+                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                >
+                  <Clock className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Chat history</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -537,8 +563,8 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                   variant="ghost"
                   size="icon"
                   onClick={() => setShowHelp(true)}
-                  title="Copilot Help"
-                  className="h-8 w-8"
+                  title="Copilot help"
+                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
                 >
                   <HelpCircle className="h-4 w-4" />
                 </Button>
@@ -546,103 +572,130 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               <TooltipContent>Copilot command help</TooltipContent>
             </Tooltip>
           </TooltipProvider>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleNewChat}
-            title="New Chat"
-            className="h-8 w-8"
-          >
-            <Plus className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleShowHistory}
-            title="Chat History"
-            className="h-8 w-8"
-          >
-            <Clock className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleDeleteChat}
-            title="Delete Chat"
-            className="h-8 w-8 text-muted-foreground hover:text-foreground"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleNewChat}
+                  title="New chat"
+                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>New chat</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleDeleteChat}
+                  title="Clear chat"
+                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Clear chat</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           {onClose && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              className="h-8 w-8"
-            >
-              <X className="h-4 w-4" />
-            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={onClose}
+                    title="Close"
+                    className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Close</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           )}
         </div>
       </div>
 
       {/* Messages */}
-      <div className="flex-1 space-y-4 overflow-y-auto p-4 scrollbar-hide">
+      <div className="flex-1 overflow-y-auto scrollbar-hide">
         {messages.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center text-center px-4">
-            <MessageSquare className="mb-4 h-8 w-8 text-muted-foreground" />
-            <p className="text-sm mb-6 text-muted-foreground">
-              Ask me anything about California payroll compliance and the
-              Labor Code.
+          <div className="flex h-full flex-col px-5 pt-10 pb-6">
+            {/* Title block — sits naturally at the top, no centering hack.
+                Two lines: a quiet uppercase eyebrow and a real h1 that
+                describes what the assistant does. */}
+            <p className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+              Compliance Assistant
             </p>
-            <div className="mb-6 w-full max-w-md rounded-md border border-border bg-card p-4 text-left">
-              <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                Try these commands
+            <h2 className="mt-3 text-balance text-xl font-medium tracking-tight text-foreground">
+              Ask about California payroll
+              <br />
+              compliance and the Labor Code.
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Reference a specific violation, generate a corrections file,
+              or look up a citation.
+            </p>
+
+            {/* Suggested prompts — flat list, no card chrome. Each one is
+                a single-line clickable row that fills the input on click. */}
+            <div className="mt-8 space-y-1">
+              <p className="mb-3 text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                Try
               </p>
-              <div className="mt-3 flex flex-col gap-2">
-                {COPILOT_EXAMPLES.map((example) => (
-                  <button
-                    key={example}
-                    onClick={() => handleSuggestionClick(example)}
-                    className="rounded-md border border-border bg-background px-3 py-2 text-left text-sm text-foreground hover:border-foreground/40 hover:bg-accent"
-                  >
-                    {example}
-                  </button>
-                ))}
-              </div>
+              {COPILOT_EXAMPLES.map((example) => (
+                <button
+                  key={example}
+                  onClick={() => handleSuggestionClick(example)}
+                  className="group flex w-full items-center justify-between rounded-md border border-border bg-card px-3.5 py-2.5 text-left text-sm text-foreground transition-colors hover:border-foreground/40 hover:bg-accent"
+                >
+                  <span>{example}</span>
+                  <span className="text-muted-foreground transition-colors group-hover:text-foreground">↵</span>
+                </button>
+              ))}
             </div>
+
+            {/* Auto-suggested questions from the violation analysis */}
             {showSuggestions && suggestions.length > 0 && (
-              <div className="w-full max-w-md space-y-3">
-                <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                  Suggested Questions
+              <div className="mt-8 space-y-1">
+                <p className="mb-3 text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                  From this check
                 </p>
                 {loadingSuggestions ? (
                   <div className="space-y-2">
                     {[1, 2, 3].map((i) => (
                       <div
                         key={i}
-                        className="h-12 bg-muted/50 rounded-md animate-pulse"
+                        className="h-10 animate-pulse rounded-md border border-border bg-card"
                       />
                     ))}
                   </div>
                 ) : (
-                  <div className="space-y-2">
-                    {suggestions.map((s, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => handleSuggestionClick(s)}
-                        className="w-full text-left p-3 rounded-md border border-border bg-card hover:bg-accent text-sm text-foreground"
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
+                  suggestions.map((s, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => handleSuggestionClick(s)}
+                      className="group flex w-full items-center justify-between rounded-md border border-border bg-background px-3.5 py-2.5 text-left text-sm text-foreground transition-colors hover:border-foreground/40 hover:bg-accent"
+                    >
+                      <span>{s}</span>
+                      <span className="text-muted-foreground transition-colors group-hover:text-foreground">↵</span>
+                    </button>
+                  ))
                 )}
               </div>
             )}
           </div>
         ) : (
-          messages.map((message, idx) => {
+          <div className="space-y-3 px-5 py-6">
+          {messages.map((message, idx) => {
             if (message.copilotData) {
               const isGeneratingForAction =
                 generatingCopilot &&
@@ -786,39 +839,66 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                 </div>
               </div>
             );
-          })
-        )}
-        {generatingCopilot && (
-          <div className="flex justify-start">
-            <div className="max-w-[85%]">
-              <CopilotLoadingState step={copilotStep} />
-            </div>
+          })}
           </div>
         )}
-        {isLoading && (
-          <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-md bg-card border border-border px-4 py-3">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="h-3 w-3 animate-spin" />
-                <span>Thinking…</span>
+        <div className="space-y-3 px-5 py-6">
+          {generatingCopilot && (
+            <div className="flex justify-start">
+              <div className="max-w-[85%]">
+                <CopilotLoadingState step={copilotStep} />
               </div>
             </div>
-          </div>
-        )}
-        <div ref={messagesEndRef} />
+          )}
+          {isLoading && (
+            <div className="flex justify-start">
+              <div className="max-w-[85%] rounded-md bg-card border border-border px-4 py-3">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <span>Thinking…</span>
+                </div>
+              </div>
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
       </div>
 
-      {/* Input */}
-      <div className="border-t border-border p-4">
+      {/* Input — Harvey-style composer. Attach and Send sit inside the
+          text field (left and right corners respectively); a slim
+          auto-grow textarea fills the middle. The shell border rounds
+          as one element so it reads as a single input surface. */}
+      <div className="shrink-0 border-t border-border bg-background px-3 py-3">
         <form onSubmit={handleSubmit} className="space-y-2">
-          <div className="flex gap-2">
+          <div className="relative rounded-lg border border-border bg-background focus-within:border-foreground/40 transition-colors">
+            <input
+              ref={fileInputRef}
+              type="file"
+              className="hidden"
+              accept="image/*,.pdf,.doc,.docx"
+              onChange={handleFileChange}
+            />
+            <button
+              type="button"
+              onClick={handleFileUpload}
+              disabled={uploadingFile}
+              title="Attach file"
+              aria-label="Attach file"
+              className="absolute bottom-2.5 left-2 flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+            >
+              {uploadingFile ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Paperclip className="h-4 w-4" />
+              )}
+            </button>
             <Textarea
               value={inputValue}
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                 setInputValue(e.target.value)
               }
               placeholder="Ask about California compliance, violations, or the Labor Code…"
-              className="min-h-[80px] resize-none"
+              className="min-h-[44px] max-h-32 resize-none border-0 bg-transparent py-3 pl-11 pr-12 text-sm focus-visible:ring-0 focus-visible:ring-offset-0"
               onKeyDown={(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
                 if (e.key === "Tab" && copilotHints.length > 0) {
                   e.preventDefault();
@@ -831,10 +911,23 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                 }
               }}
             />
+            <button
+              type="submit"
+              disabled={!inputValue.trim() || isLoading}
+              title="Send message"
+              aria-label="Send message"
+              className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-md text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent"
+            >
+              {isLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+            </button>
           </div>
           {copilotHints.length > 0 && (
             <div className="rounded-md border border-border bg-card p-2 text-xs">
-              <p className="text-muted-foreground font-normal uppercase tracking-wider mb-2">
+              <p className="mb-2 text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
                 Suggestions (Tab to accept)
               </p>
               <div className="flex flex-wrap gap-2">
@@ -851,46 +944,22 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               </div>
             </div>
           )}
-          <div className="flex items-center justify-between">
-            <div className="flex gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                className="hidden"
-                accept="image/*,.pdf,.doc,.docx"
-                onChange={handleFileChange}
-              />
-              <Button
+          {messages.length > 0 && (
+            <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
+              <span>
+                Enter to send · Shift + Enter for new line
+              </span>
+              <button
                 type="button"
-                variant="ghost"
-                size="icon"
-                onClick={handleFileUpload}
-                title="Upload file"
-                className="h-9 w-9"
+                onClick={handleRegenerate}
+                disabled={isLoading}
+                className="inline-flex items-center gap-1 transition-colors hover:text-foreground disabled:opacity-50"
               >
-                <Paperclip className="h-4 w-4" />
-              </Button>
-              {messages.length > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={handleRegenerate}
-                  disabled={isLoading}
-                  title="Regenerate response"
-                  className="h-9 w-9"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                </Button>
-              )}
+                <RefreshCw className="h-3 w-3" />
+                Regenerate
+              </button>
             </div>
-            <Button
-              type="submit"
-              disabled={!inputValue.trim() || isLoading}
-            >
-              <Send className="h-4 w-4" />
-            </Button>
-          </div>
+          )}
         </form>
       </div>
 

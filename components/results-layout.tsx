@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { Button } from "@/components/ui/button";
-import { MessageSquare, X } from "lucide-react";
+import { useState } from "react";
 import { ComplianceChat } from "@/components/compliance-chat";
+import { ResultsTopBar } from "@/app/_components/ResultsTopBar";
 import { cn } from "@/lib/utils";
 
 interface ResultsLayoutProps {
@@ -11,116 +10,49 @@ interface ResultsLayoutProps {
   children: React.ReactNode;
 }
 
+/**
+ * Results page layout. Owns the split between the violations content and
+ * the Compliance Assistant panel. The split is rendered around a sticky
+ * top bar so neither pane can swallow the toggle.
+ *
+ *   ┌─────────────────────────────────────────────┐
+ *   │ Top bar (logo · back · chat toggle)         │
+ *   ├──────────────────────────┬──────────────────┤
+ *   │ Violations + summary     │ Compliance       │
+ *   │                          │ Assistant        │
+ *   │                          │                  │
+ *   └──────────────────────────┴──────────────────┘
+ *
+ * The chat starts OPEN at 36% width — narrow enough that the violations
+ * surface stays the primary read, wide enough that chat answers render
+ * comfortably. The user can close the chat; the toggle returns to the
+ * top bar (no floating icons).
+ */
 export function ResultsLayout({ analysisId, children }: ResultsLayoutProps) {
   const [showChat, setShowChat] = useState(true);
-  const [chatWidth, setChatWidth] = useState(33); // percentage
-  const [isResizing, setIsResizing] = useState(false);
-  const [status, setStatus] = useState<"processing" | "completed" | null>(null);
-  const [hasRefreshedAfterCompletion, setHasRefreshedAfterCompletion] =
-    useState(false);
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsResizing(true);
-  };
-
-  const handleMouseMove = useCallback(
-    (e: MouseEvent) => {
-      if (!isResizing) return;
-
-      const container = document.getElementById("results-container");
-      if (!container) return;
-
-      const containerRect = container.getBoundingClientRect();
-      const newChatWidth =
-        ((containerRect.right - e.clientX) / containerRect.width) * 100;
-
-      // Clamp between 20% and 50%
-      const clampedWidth = Math.min(Math.max(newChatWidth, 20), 50);
-      setChatWidth(clampedWidth);
-    },
-    [isResizing]
-  );
-
-  const handleMouseUp = () => {
-    setIsResizing(false);
-  };
-
-  useEffect(() => {
-    if (isResizing) {
-      document.addEventListener("mousemove", handleMouseMove);
-      document.addEventListener("mouseup", handleMouseUp);
-      return () => {
-        document.removeEventListener("mousemove", handleMouseMove);
-        document.removeEventListener("mouseup", handleMouseUp);
-      };
-    }
-  }, [isResizing, handleMouseMove]);
-
-  // Poll analysis status while viewing results page
-  // DISABLED: Since analysis is now synchronous, no need to poll
-  useEffect(() => {
-    // Analysis completes before results page loads, so always set to completed
-    setStatus("completed");
-
-    // No polling needed anymore
-    return () => {};
-  }, [analysisId]);
 
   return (
-    <div className="relative">
-      {/* In-progress banner */}
-      {status === "processing" && (
-        <div className="fixed left-1/2 top-2 z-50 -translate-x-1/2 rounded-md border border-border bg-card px-3 py-1 text-xs text-foreground shadow-md">
-          Analysis running — results will update automatically
-        </div>
-      )}
-      {/* Toggle Chat Button - Fixed position */}
-      {!showChat && (
-        <Button
-          onClick={() => setShowChat(true)}
-          className="fixed right-4 top-24 z-50"
-          size="icon"
-          variant="default"
-        >
-          <MessageSquare className="h-5 w-5" />
-        </Button>
-      )}
+    <div className="min-h-screen bg-background">
+      <ResultsTopBar showChat={showChat} onToggleChat={() => setShowChat((v) => !v)} />
 
-      {/* Main Content Area */}
       <div
         id="results-container"
-        className="flex gap-0"
-        style={{ cursor: isResizing ? "col-resize" : "default" }}
+        className="flex"
       >
-        {/* Violations Content */}
+        {/* Violations content — width shrinks to 0 when chat closes via container query */}
         <div
-          className="transition-all duration-300"
-          style={{ width: showChat ? `${100 - chatWidth}%` : "100%" }}
+          className={cn(
+            "min-w-0 transition-[width] duration-200",
+            showChat ? "w-[64%]" : "w-full",
+          )}
         >
           {children}
         </div>
 
-        {/* Resize Handle */}
+        {/* Chat panel */}
         {showChat && (
-          <div
-            onMouseDown={handleMouseDown}
-            className={cn(
-              "group relative flex w-px cursor-col-resize items-center justify-center bg-border hover:bg-foreground/30 transition-colors",
-              isResizing && "bg-foreground/50"
-            )}
-          >
-            <div className="absolute inset-y-0 -left-1 -right-1" />
-          </div>
-        )}
-
-        {/* Chat Panel */}
-        {showChat && (
-          <div
-            className="relative bg-background"
-            style={{ width: `${chatWidth}%` }}
-          >
-            <div className="sticky top-0 h-screen overflow-hidden">
+          <div className="w-[36%] border-l border-border">
+            <div className="sticky top-14 h-[calc(100vh-3.5rem)]">
               <ComplianceChat
                 analysisId={analysisId}
                 onClose={() => setShowChat(false)}

@@ -6,11 +6,12 @@ import {
   getUser,
 } from "@/lib/db/queries";
 import { ViolationsTable } from "@/components/violations-table";
-import { RiskScoreCard } from "@/components/risk-score-card";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { ExportPDFButton } from "@/components/export-pdf-button";
 import { DownloadCorrectionsButton } from "@/components/download-corrections-button";
 import { ResultsLayout } from "@/components/results-layout";
@@ -55,7 +56,7 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
     minute: "2-digit",
   });
 
-  // Calculate severity breakdown
+  // Severity breakdown — drives the merged "At a glance" card below
   const severityBreakdown = {
     critical: violations.filter((v) => v.severity === "critical").length,
     high: violations.filter((v) => v.severity === "high").length,
@@ -63,7 +64,13 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
     low: violations.filter((v) => v.severity === "low").length,
   };
 
-  // Compliance status wordmark — single ink
+  const totalViolations =
+    severityBreakdown.critical +
+    severityBreakdown.high +
+    severityBreakdown.medium +
+    severityBreakdown.low;
+
+  // Compliance wordmark — single ink
   const complianceLabel =
     check.compliance_score === null
       ? "Pending"
@@ -73,121 +80,26 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
           ? "At risk"
           : "High risk";
 
-  return (
-    <div className="min-h-screen bg-background">
-      <div className="container py-8">
-        <div className="mb-8 flex items-center justify-between">
-          <Link href="/dashboard">
-            <Button variant="tertiary" size="sm" className="gap-2">
-              <ArrowLeft className="h-4 w-4" />
-              Back to dashboard
-            </Button>
-          </Link>
-        </div>
+  const processingSeconds = check.processing_time_seconds ?? 0;
 
-        <ResultsLayout analysisId={params.id}>
-          <div className="space-y-8 pr-6">
-            {/* Header */}
-            <div className="space-y-2 border-b border-border pb-6">
-              <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+  return (
+    <ResultsLayout analysisId={params.id}>
+      <div className="space-y-10 px-6 py-8 sm:px-8 sm:py-10 lg:px-10">
+        {/* Page header — file name, date, primary actions */}
+        <div className="space-y-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-2">
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
                 Compliance check
               </p>
-              <h1 className="text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
+              <h1 className="text-balance text-2xl font-medium tracking-tight sm:text-3xl">
                 {check.file_name}
               </h1>
               <p className="font-mono text-xs text-muted-foreground">
                 {checkDate}
               </p>
             </div>
-
-            {/* Risk Score Card */}
-            <RiskScoreCard riskScore={check.risk_score} />
-
-            {/* Stats Cards */}
-            <div className="grid gap-px overflow-hidden rounded-md border border-border bg-border md:grid-cols-2 lg:grid-cols-4">
-              <Card className="rounded-none border-0 bg-card">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                    Total employees
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="font-mono text-2xl font-medium tabular-nums text-foreground">
-                    {check.total_employees}
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-none border-0 bg-card">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                    Violations found
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="font-mono text-2xl font-medium tabular-nums text-foreground">
-                    {check.violations_found}
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-none border-0 bg-card">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                    Compliance status
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="font-mono text-2xl font-medium tabular-nums text-foreground">
-                    {complianceLabel}
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-none border-0 bg-card">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                    Processing time
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="font-mono text-2xl font-medium tabular-nums text-foreground">
-                    {check.processing_time_seconds}s
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Violations Breakdown — single ink severity typography */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                  Violations by severity
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
-                  {[
-                    { label: "Critical", count: severityBreakdown.critical },
-                    { label: "High", count: severityBreakdown.high },
-                    { label: "Medium", count: severityBreakdown.medium },
-                    { label: "Low", count: severityBreakdown.low },
-                  ].map((s) => (
-                    <div key={s.label}>
-                      <dt className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                        {s.label}
-                      </dt>
-                      <dd className="mt-1 font-mono text-2xl font-medium tabular-nums text-foreground">
-                        {s.count}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </CardContent>
-            </Card>
-
-            {/* Export Buttons */}
-            <div className="flex justify-end gap-3">
+            <div className="flex gap-2">
               <DownloadCorrectionsButton
                 check={check}
                 violations={violations}
@@ -198,21 +110,130 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
                 user={user}
               />
             </div>
-
-            {/* Violations Table */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                  Detailed violations
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ViolationsTable violations={violations} />
-              </CardContent>
-            </Card>
           </div>
-        </ResultsLayout>
+        </div>
+
+        {/* At a glance — single dense card. HR managers want a quick read
+            of (a) how many employees, (b) how many issues, (c) overall
+            posture. The previous design spread this across two cards
+            and asked the user to do the math; this one card does the
+            math for them. */}
+        <Card>
+          <CardHeader className="border-b border-border">
+            <CardTitle className="text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
+              At a glance
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <dl className="grid grid-cols-2 divide-y divide-border border-0 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+              <div className="px-6 py-4">
+                <dt className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                  Employees
+                </dt>
+                <dd className="mt-1.5 font-mono text-2xl font-medium tabular-nums text-foreground">
+                  {check.total_employees}
+                </dd>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  in this pay run
+                </p>
+              </div>
+
+              <div className="px-6 py-4">
+                <dt className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                  Issues
+                </dt>
+                <dd className="mt-1.5 flex items-baseline gap-2">
+                  <span className="font-mono text-2xl font-medium tabular-nums text-foreground">
+                    {totalViolations}
+                  </span>
+                  {totalViolations > 0 && (
+                    <span className="text-xs text-muted-foreground">
+                      / {check.total_employees || totalViolations}
+                    </span>
+                  )}
+                </dd>
+                {/* Inline severity dots — the entire breakdown on one line */}
+                {totalViolations > 0 ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                    {severityBreakdown.critical > 0 && (
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-foreground" />
+                        <span className="font-mono tabular-nums text-foreground">
+                          {severityBreakdown.critical}
+                        </span>
+                        <span>critical</span>
+                      </span>
+                    )}
+                    {severityBreakdown.high > 0 && (
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-foreground/60" />
+                        <span className="font-mono tabular-nums text-foreground">
+                          {severityBreakdown.high}
+                        </span>
+                        <span>high</span>
+                      </span>
+                    )}
+                    {severityBreakdown.medium > 0 && (
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-foreground/35" />
+                        <span className="font-mono tabular-nums text-foreground">
+                          {severityBreakdown.medium}
+                        </span>
+                        <span>medium</span>
+                      </span>
+                    )}
+                    {severityBreakdown.low > 0 && (
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-foreground/20" />
+                        <span className="font-mono tabular-nums text-foreground">
+                          {severityBreakdown.low}
+                        </span>
+                        <span>low</span>
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    No issues found
+                  </p>
+                )}
+              </div>
+
+              <div className="px-6 py-4">
+                <dt className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                  Posture
+                </dt>
+                <dd className="mt-1.5 font-mono text-2xl font-medium tabular-nums text-foreground">
+                  {complianceLabel}
+                </dd>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  overall compliance
+                </p>
+              </div>
+
+              <div className="px-6 py-4">
+                <dt className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                  Processed in
+                </dt>
+                <dd className="mt-1.5 font-mono text-2xl font-medium tabular-nums text-foreground">
+                  {processingSeconds}s
+                </dd>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  check duration
+                </p>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+
+        {/* Detailed violations — grouped by employee, see violations-table */}
+        <div>
+          <h2 className="mb-4 text-base font-medium tracking-tight">
+            Detailed violations
+          </h2>
+          <ViolationsTable violations={violations} />
+        </div>
       </div>
-    </div>
+    </ResultsLayout>
   );
 }
