@@ -5,13 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Copy,
-  CheckCircle,
+  Check,
   FileSpreadsheet,
   Download,
   ArrowRight,
   ArrowLeft,
   Layers,
-  Table,
   Upload,
   Code,
   Shield,
@@ -33,7 +32,6 @@ import { Separator } from "@/components/ui/separator";
 
 function CodeBlock({
   code,
-  language,
   section,
 }: {
   code: string;
@@ -48,7 +46,6 @@ function CodeBlock({
       setCopiedSection(sectionId);
       setTimeout(() => setCopiedSection(null), 2000);
     } catch {
-      // Fallback
       const textarea = document.createElement("textarea");
       textarea.value = text;
       document.body.appendChild(textarea);
@@ -62,19 +59,20 @@ function CodeBlock({
 
   return (
     <div className="relative group">
-      <pre className="bg-zinc-950 border border-zinc-800 rounded-lg p-4 overflow-x-auto">
-        <code className="text-sm text-zinc-300 font-mono whitespace-pre">
+      <pre className="rounded-md border border-border bg-muted p-4 overflow-x-auto">
+        <code className="text-xs font-mono whitespace-pre text-foreground">
           {code}
         </code>
       </pre>
       <button
         onClick={() => copyToClipboard(code, section)}
-        className="absolute top-2 right-2 p-2 rounded-md bg-zinc-800 hover:bg-zinc-700 transition-colors opacity-0 group-hover:opacity-100"
+        className="absolute top-2 right-2 p-2 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition-colors opacity-0 group-hover:opacity-100"
+        aria-label="Copy to clipboard"
       >
         {copiedSection === section ? (
-          <CheckCircle className="h-4 w-4 text-green-400" />
+          <Check className="h-4 w-4" />
         ) : (
-          <Copy className="h-4 w-4 text-zinc-400" />
+          <Copy className="h-4 w-4" />
         )}
       </button>
     </div>
@@ -345,17 +343,19 @@ export default function CorrectionsDocsPage() {
   return (
     <main className="min-h-screen bg-background">
       {/* Sticky Nav Header */}
-      <div className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b">
+      <div className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border">
         <div className="max-w-4xl mx-auto px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link href="/docs">
               <Button variant="ghost" size="sm" className="gap-1">
                 <ArrowLeft className="h-4 w-4" />
-                API Docs
+                API docs
               </Button>
             </Link>
             <Separator orientation="vertical" className="h-6" />
-            <h1 className="font-semibold">Correction Files</h1>
+            <h1 className="text-sm font-medium text-foreground">
+              Correction files
+            </h1>
           </div>
           <div className="flex gap-2">
             <Link href="/samples/gusto-sample.csv" download>
@@ -368,72 +368,80 @@ export default function CorrectionsDocsPage() {
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-6 py-12">
+      <div className="max-w-4xl mx-auto px-6 py-16 space-y-12">
         {/* ─── Section 1: Hero ────────────────────────────────────────────── */}
-        <section className="mb-12">
-          <div className="flex items-center gap-3 mb-4">
-            <FileSpreadsheet className="h-10 w-10 text-blue-500" />
+        <section className="space-y-4 border-b border-border pb-10">
+          <div className="flex items-center gap-3">
+            <FileSpreadsheet className="h-8 w-8 text-muted-foreground" />
             <div>
-              <h1 className="text-3xl font-bold">Correction Files</h1>
-              <p className="text-muted-foreground">
-                Export payroll correction CSVs formatted for your payroll system
+              <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                Docs · Correction files
               </p>
+              <h1 className="text-3xl font-medium text-foreground tracking-tight">
+                Correction files
+              </h1>
             </div>
           </div>
 
-          <p className="text-muted-foreground mb-6 leading-relaxed">
+          <p className="text-muted-foreground max-w-2xl">
             When Nozel detects compliance violations, it generates actionable
-            payroll corrections — back-wages, premiums, and adjustments — ready
-            to import into your payroll system. Choose from five supported
-            formats: Gusto, Rippling, ADP, QuickBooks, or a universal Generic
-            format.
+            payroll corrections — back-wages, premiums, and adjustments —
+            ready to import into your payroll system. Choose from five
+            supported formats: Gusto, Rippling, ADP, QuickBooks, or a
+            universal Generic format.
           </p>
 
           {/* Feature Highlights */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card>
-              <CardContent className="pt-6">
-                <Layers className="h-8 w-8 mb-2 text-blue-500" />
-                <h3 className="font-semibold mb-1">5 Payroll Formats</h3>
-                <p className="text-sm text-muted-foreground">
-                  Gusto, Rippling, ADP, QuickBooks, and Generic
+          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3 mt-8">
+            <Card className="border-0 rounded-none bg-card">
+              <CardContent className="pt-6 space-y-2">
+                <Layers className="h-5 w-5 text-muted-foreground" />
+                <p className="text-sm font-medium text-foreground">
+                  Five payroll formats
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Gusto, Rippling, ADP, QuickBooks, and Generic.
                 </p>
               </CardContent>
             </Card>
-            <Card>
-              <CardContent className="pt-6">
-                <Shield className="h-8 w-8 mb-2 text-green-500" />
-                <h3 className="font-semibold mb-1">15 Earning Types</h3>
-                <p className="text-sm text-muted-foreground">
-                  Overtime, premiums, back wages, and more
+            <Card className="border-0 rounded-none bg-card">
+              <CardContent className="pt-6 space-y-2">
+                <Shield className="h-5 w-5 text-muted-foreground" />
+                <p className="text-sm font-medium text-foreground">
+                  Fifteen earning types
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Overtime, premiums, back wages, and more.
                 </p>
               </CardContent>
             </Card>
-            <Card>
-              <CardContent className="pt-6">
-                <Workflow className="h-8 w-8 mb-2 text-purple-500" />
-                <h3 className="font-semibold mb-1">Batch & Single</h3>
-                <p className="text-sm text-muted-foreground">
-                  Consolidated or per-file ZIP for batch exports
+            <Card className="border-0 rounded-none bg-card">
+              <CardContent className="pt-6 space-y-2">
+                <Workflow className="h-5 w-5 text-muted-foreground" />
+                <p className="text-sm font-medium text-foreground">
+                  Batch & single
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Consolidated or per-file ZIP for batch exports.
                 </p>
               </CardContent>
             </Card>
           </div>
         </section>
 
-        <Separator className="mb-12" />
-
         {/* ─── Section 2: Supported Payroll Systems ──────────────────────── */}
-        <section className="mb-12">
-          <h2 className="text-2xl font-bold mb-4">Supported Payroll Systems</h2>
-          <p className="text-muted-foreground mb-6">
+        <section className="space-y-4">
+          <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            Supported payroll systems
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-2xl">
             Each adapter transforms violation corrections into a CSV format
             native to the target payroll system. Select a system to see its
             column structure and sample output.
           </p>
 
           {/* System Selector Tabs */}
-          <div className="flex flex-wrap gap-2 mb-6">
+          <div className="flex flex-wrap gap-2">
             {PAYROLL_SYSTEMS.map((sys) => (
               <Button
                 key={sys.id}
@@ -450,20 +458,32 @@ export default function CorrectionsDocsPage() {
           {PAYROLL_SYSTEMS.filter((s) => s.id === activeSystem).map((sys) => (
             <Card key={sys.id}>
               <CardHeader>
-                <CardTitle>{sys.name} Format</CardTitle>
+                <CardTitle className="text-base font-medium">
+                  {sys.name} format
+                </CardTitle>
                 <CardDescription>{sys.description}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <h4 className="font-semibold mb-2">Row Format</h4>
-                  <Badge variant="secondary">{sys.format}</Badge>
+                  <h4 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-2">
+                    Row format
+                  </h4>
+                  <Badge variant="secondary" className="font-normal">
+                    {sys.format}
+                  </Badge>
                 </div>
 
                 <div>
-                  <h4 className="font-semibold mb-2">Columns</h4>
+                  <h4 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-2">
+                    Columns
+                  </h4>
                   <div className="flex flex-wrap gap-2">
                     {sys.columns.map((col) => (
-                      <Badge key={col} variant="outline">
+                      <Badge
+                        key={col}
+                        variant="outline"
+                        className="font-mono text-xs"
+                      >
                         {col}
                       </Badge>
                     ))}
@@ -471,7 +491,9 @@ export default function CorrectionsDocsPage() {
                 </div>
 
                 <div>
-                  <h4 className="font-semibold mb-2">Sample CSV Output</h4>
+                  <h4 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-2">
+                    Sample CSV output
+                  </h4>
                   <CodeBlock
                     code={
                       SAMPLE_CSVS[sys.id].columns +
@@ -487,7 +509,7 @@ export default function CorrectionsDocsPage() {
                   <Link href={`/samples/${sys.id}-sample.csv`} download>
                     <Button variant="outline" size="sm" className="gap-2">
                       <Download className="h-4 w-4" />
-                      Download Sample
+                      Download sample
                     </Button>
                   </Link>
                 </div>
@@ -496,58 +518,78 @@ export default function CorrectionsDocsPage() {
           ))}
         </section>
 
-        <Separator className="mb-12" />
+        <Separator />
 
         {/* ─── Section 3: Earning Code Reference ─────────────────────────── */}
-        <section className="mb-12">
-          <h2 className="text-2xl font-bold mb-4">Earning Code Reference</h2>
-          <p className="text-muted-foreground mb-6">
-            Nozel maps 15 canonical earning types to system-specific codes. This
-            table shows how each earning type translates across all five payroll
-            systems.
+        <section className="space-y-4">
+          <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            Earning code reference
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-2xl">
+            Nozel maps fifteen canonical earning types to system-specific
+            codes. This table shows how each earning type translates across
+            all five payroll systems.
           </p>
 
-          <div className="border rounded-lg overflow-x-auto">
+          <div className="rounded-md border border-border overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b bg-muted/50">
-                  <th className="text-left p-3 font-semibold">Earning Type</th>
-                  <th className="text-left p-3 font-semibold">Gusto</th>
-                  <th className="text-left p-3 font-semibold">Rippling</th>
-                  <th className="text-left p-3 font-semibold">ADP</th>
-                  <th className="text-left p-3 font-semibold">QuickBooks</th>
-                  <th className="text-left p-3 font-semibold">Generic</th>
+                <tr className="border-b border-border bg-card">
+                  <th className="text-left p-3 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Earning type
+                  </th>
+                  <th className="text-left p-3 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Gusto
+                  </th>
+                  <th className="text-left p-3 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Rippling
+                  </th>
+                  <th className="text-left p-3 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    ADP
+                  </th>
+                  <th className="text-left p-3 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    QuickBooks
+                  </th>
+                  <th className="text-left p-3 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Generic
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {EARNING_CODE_TABLE.map((row, i) => (
                   <tr
                     key={row.earningType}
-                    className={i % 2 === 0 ? "bg-background" : "bg-muted/20"}
+                    className={
+                      i % 2 === 0
+                        ? "border-b border-border bg-background"
+                        : "border-b border-border bg-muted/20"
+                    }
                   >
-                    <td className="p-3 font-medium">{row.earningType}</td>
+                    <td className="p-3 font-medium text-foreground">
+                      {row.earningType}
+                    </td>
                     <td className="p-3">
-                      <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+                      <code className="text-xs rounded bg-muted px-1.5 py-0.5 font-mono">
                         {row.gusto}
                       </code>
                     </td>
                     <td className="p-3">
-                      <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+                      <code className="text-xs rounded bg-muted px-1.5 py-0.5 font-mono">
                         {row.rippling}
                       </code>
                     </td>
                     <td className="p-3">
-                      <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+                      <code className="text-xs rounded bg-muted px-1.5 py-0.5 font-mono">
                         {row.adp}
                       </code>
                     </td>
                     <td className="p-3">
-                      <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+                      <code className="text-xs rounded bg-muted px-1.5 py-0.5 font-mono">
                         {row.quickbooks}
                       </code>
                     </td>
                     <td className="p-3">
-                      <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+                      <code className="text-xs rounded bg-muted px-1.5 py-0.5 font-mono">
                         {row.generic}
                       </code>
                     </td>
@@ -558,237 +600,135 @@ export default function CorrectionsDocsPage() {
           </div>
         </section>
 
-        <Separator className="mb-12" />
+        <Separator />
 
         {/* ─── Section 4: Upload Guides ──────────────────────────────────── */}
-        <section className="mb-12">
-          <h2 className="text-2xl font-bold mb-4">Upload Guides</h2>
-          <p className="text-muted-foreground mb-6">
+        <section className="space-y-4">
+          <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            Upload guides
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-2xl">
             Step-by-step instructions for importing correction CSVs into each
             payroll system.
           </p>
 
-          <div className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Upload className="h-5 w-5" />
-                  Gusto
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
-                  <li>
-                    Navigate to <strong>Payroll → Run Payroll</strong> in your
-                    Gusto dashboard.
-                  </li>
-                  <li>
-                    Click <strong>Import Hours</strong> and select the
-                    downloaded CSV file.
-                  </li>
-                  <li>
-                    Map columns: Employee Name, Regular Hours, Overtime Hours,
-                    etc.
-                  </li>
-                  <li>
-                    Review the imported data and verify totals match the Nozel
-                    summary.
-                  </li>
-                  <li>Submit the payroll run with the corrections applied.</li>
-                </ol>
-                <div className="mt-4 rounded-lg overflow-hidden border border-zinc-800">
-                  <Image
-                    src="/images/docs/corrections/gusto-import.svg"
-                    alt="Gusto payroll import screen showing CSV column mapping for Employee Name, Regular Hours, Overtime Hours, and other correction fields"
-                    width={800}
-                    height={400}
-                    className="w-full h-auto"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Upload className="h-5 w-5" />
-                  Rippling
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
-                  <li>
-                    Go to <strong>Pay → Payroll → Batch Import</strong> in
-                    Rippling.
-                  </li>
-                  <li>
-                    Upload the CSV file and select &quot;Earning
-                    Adjustment&quot; as the import type.
-                  </li>
-                  <li>
-                    Verify the earning codes (REG, OT, MEAL_PREM, etc.) are
-                    recognized.
-                  </li>
-                  <li>
-                    Confirm employee IDs match your Rippling employee records.
-                  </li>
-                  <li>Approve the batch import to apply corrections.</li>
-                </ol>
-                <div className="mt-4 rounded-lg overflow-hidden border border-zinc-800">
-                  <Image
-                    src="/images/docs/corrections/rippling-import.svg"
-                    alt="Rippling batch import screen showing earning code mapping for REG, OT, MEAL_PREM, and BACKWAGES codes"
-                    width={800}
-                    height={400}
-                    className="w-full h-auto"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Upload className="h-5 w-5" />
-                  ADP
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
-                  <li>
-                    Open{" "}
-                    <strong>
-                      ADP Workforce Now → Payroll → Batch Processing
-                    </strong>
-                    .
-                  </li>
-                  <li>
-                    Select <strong>Import &gt; Batch Adjustments</strong> and
-                    upload the CSV.
-                  </li>
-                  <li>
-                    ADP will auto-map EmployeeID, EarningCode, Hours, Rate,
-                    Amount, and CheckDate.
-                  </li>
-                  <li>
-                    Review the preview for any unmapped earning codes (REG, OT,
-                    OT2, MISC, BONUS).
-                  </li>
-                  <li>Submit the batch for processing.</li>
-                </ol>
-                <div className="mt-4 rounded-lg overflow-hidden border border-zinc-800">
-                  <Image
-                    src="/images/docs/corrections/adp-import.svg"
-                    alt="ADP Workforce Now batch processing screen showing EmployeeID, EarningCode, Hours, Rate, Amount, and CheckDate columns"
-                    width={800}
-                    height={400}
-                    className="w-full h-auto"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Upload className="h-5 w-5" />
-                  QuickBooks
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
-                  <li>
-                    Navigate to{" "}
-                    <strong>Payroll → Employees → Import Time Data</strong> in
-                    QuickBooks.
-                  </li>
-                  <li>
-                    Upload the CSV and map Employee, Item Name, Hours, Rate, and
-                    Amount.
-                  </li>
-                  <li>
-                    Ensure the Item Names (Regular Pay, Overtime Pay, Premium
-                    Pay, Adjustment) exist in your payroll items list.
-                  </li>
-                  <li>Review the Memo column for audit trail details.</li>
-                  <li>Process the payroll with corrections applied.</li>
-                </ol>
-                <div className="mt-4 rounded-lg overflow-hidden border border-zinc-800">
-                  <Image
-                    src="/images/docs/corrections/quickbooks-import.svg"
-                    alt="QuickBooks import time data screen showing Employee, Item Name, Hours, Rate, Amount, and Memo columns"
-                    width={800}
-                    height={400}
-                    className="w-full h-auto"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Upload className="h-5 w-5" />
-                  Generic (Manual Import)
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
-                  <li>
-                    Open the Generic CSV in Excel or Google Sheets to review all
-                    correction details.
-                  </li>
-                  <li>
-                    All 12 columns are included: Employee ID, Employee Name, Pay
-                    Type, Earning Type, Hours, Hourly Rate, Amount, Pay Period,
-                    Reason, Violation Type, Severity, and Law Citation.
-                  </li>
-                  <li>
-                    Map the relevant columns to your payroll system&apos;s
-                    import template manually.
-                  </li>
-                  <li>
-                    Use the Violation Type and Law Citation columns for audit
-                    documentation.
-                  </li>
-                </ol>
-                <div className="mt-4 rounded-lg overflow-hidden border border-zinc-800">
-                  <Image
-                    src="/images/docs/corrections/generic-import.svg"
-                    alt="Generic CSV opened in a spreadsheet showing all 12 columns including Employee ID, Pay Type, Earning Type, Violation Type, Severity, and Law Citation"
-                    width={800}
-                    height={400}
-                    className="w-full h-auto"
-                  />
-                </div>
-              </CardContent>
-            </Card>
+          <div className="space-y-px overflow-hidden rounded-md border border-border bg-border">
+            {[
+              {
+                name: "Gusto",
+                steps: [
+                  "Navigate to Payroll → Run Payroll in your Gusto dashboard.",
+                  "Click Import Hours and select the downloaded CSV file.",
+                  "Map columns: Employee Name, Regular Hours, Overtime Hours, etc.",
+                  "Review the imported data and verify totals match the Nozel summary.",
+                  "Submit the payroll run with the corrections applied.",
+                ],
+                image: "/images/docs/corrections/gusto-import.svg",
+                alt: "Gusto payroll import screen showing CSV column mapping for Employee Name, Regular Hours, Overtime Hours, and other correction fields",
+              },
+              {
+                name: "Rippling",
+                steps: [
+                  "Go to Pay → Payroll → Batch Import in Rippling.",
+                  "Upload the CSV file and select \"Earning Adjustment\" as the import type.",
+                  "Verify the earning codes (REG, OT, MEAL_PREM, etc.) are recognized.",
+                  "Confirm employee IDs match your Rippling employee records.",
+                  "Approve the batch import to apply corrections.",
+                ],
+                image: "/images/docs/corrections/rippling-import.svg",
+                alt: "Rippling batch import screen showing earning code mapping for REG, OT, MEAL_PREM, and BACKWAGES codes",
+              },
+              {
+                name: "ADP",
+                steps: [
+                  "Open ADP Workforce Now → Payroll → Batch Processing.",
+                  "Select Import > Batch Adjustments and upload the CSV.",
+                  "ADP will auto-map EmployeeID, EarningCode, Hours, Rate, Amount, and CheckDate.",
+                  "Review the preview for any unmapped earning codes (REG, OT, OT2, MISC, BONUS).",
+                  "Submit the batch for processing.",
+                ],
+                image: "/images/docs/corrections/adp-import.svg",
+                alt: "ADP Workforce Now batch processing screen showing EmployeeID, EarningCode, Hours, Rate, Amount, and CheckDate columns",
+              },
+              {
+                name: "QuickBooks",
+                steps: [
+                  "Navigate to Payroll → Employees → Import Time Data in QuickBooks.",
+                  "Upload the CSV and map Employee, Item Name, Hours, Rate, and Amount.",
+                  "Ensure the Item Names (Regular Pay, Overtime Pay, Premium Pay, Adjustment) exist in your payroll items list.",
+                  "Review the Memo column for audit trail details.",
+                  "Process the payroll with corrections applied.",
+                ],
+                image: "/images/docs/corrections/quickbooks-import.svg",
+                alt: "QuickBooks import time data screen showing Employee, Item Name, Hours, Rate, Amount, and Memo columns",
+              },
+              {
+                name: "Generic (Manual Import)",
+                steps: [
+                  "Open the Generic CSV in Excel or Google Sheets to review all correction details.",
+                  "All 12 columns are included: Employee ID, Employee Name, Pay Type, Earning Type, Hours, Hourly Rate, Amount, Pay Period, Reason, Violation Type, Severity, and Law Citation.",
+                  "Map the relevant columns to your payroll system's import template manually.",
+                  "Use the Violation Type and Law Citation columns for audit documentation.",
+                ],
+                image: "/images/docs/corrections/generic-import.svg",
+                alt: "Generic CSV opened in a spreadsheet showing all 12 columns including Employee ID, Pay Type, Earning Type, Violation Type, Severity, and Law Citation",
+              },
+            ].map((guide) => (
+              <Card key={guide.name} className="border-0 rounded-none bg-card">
+                <CardHeader>
+                  <CardTitle className="text-base font-medium flex items-center gap-2">
+                    <Upload className="h-4 w-4 text-muted-foreground" />
+                    {guide.name}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
+                    {guide.steps.map((step, i) => (
+                      <li key={i}>{step}</li>
+                    ))}
+                  </ol>
+                  <div className="rounded-md overflow-hidden border border-border">
+                    <Image
+                      src={guide.image}
+                      alt={guide.alt}
+                      width={800}
+                      height={400}
+                      className="w-full h-auto"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         </section>
 
-        <Separator className="mb-12" />
+        <Separator />
 
         {/* ─── Section 5: API Endpoint ───────────────────────────────────── */}
-        <section className="mb-12">
-          <h2 className="text-2xl font-bold mb-4">API Endpoint</h2>
+        <section className="space-y-4">
+          <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            API endpoint
+          </h2>
 
-          <Card className="mb-8">
+          <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <Badge className="bg-green-500/20 text-green-400">POST</Badge>
+                <Badge variant="outline" className="font-mono text-xs">POST</Badge>
                 <code className="text-sm font-mono">
                   /api/corrections/generate
                 </code>
               </div>
               <CardDescription>
                 Generate payroll correction CSVs from compliance analysis
-                results
+                results.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               {/* Request Body */}
               <div>
-                <h4 className="font-semibold mb-2">Request Body</h4>
+                <h4 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-2">
+                  Request body
+                </h4>
                 <CodeBlock
                   code={`{
   // Single check mode
@@ -810,92 +750,109 @@ export default function CorrectionsDocsPage() {
 
               {/* Parameters Table */}
               <div>
-                <h4 className="font-semibold mb-2">Parameters</h4>
-                <div className="border rounded-lg overflow-hidden">
+                <h4 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-2">
+                  Parameters
+                </h4>
+                <div className="rounded-md border border-border overflow-hidden">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b bg-muted/50">
-                        <th className="text-left p-3">Parameter</th>
-                        <th className="text-left p-3">Type</th>
-                        <th className="text-left p-3">Required</th>
-                        <th className="text-left p-3">Description</th>
+                      <tr className="border-b border-border bg-card">
+                        <th className="text-left p-3 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                          Parameter
+                        </th>
+                        <th className="text-left p-3 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                          Type
+                        </th>
+                        <th className="text-left p-3 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                          Required
+                        </th>
+                        <th className="text-left p-3 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                          Description
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
-                      <tr className="border-b">
-                        <td className="p-3">
-                          <code className="text-xs">analysisId</code>
-                        </td>
-                        <td className="p-3">string</td>
-                        <td className="p-3">
-                          <Badge variant="secondary">One of</Badge>
-                        </td>
-                        <td className="p-3 text-muted-foreground">
-                          Single compliance check ID
-                        </td>
-                      </tr>
-                      <tr className="border-b">
-                        <td className="p-3">
-                          <code className="text-xs">batchId</code>
-                        </td>
-                        <td className="p-3">string</td>
-                        <td className="p-3">
-                          <Badge variant="secondary">One of</Badge>
-                        </td>
-                        <td className="p-3 text-muted-foreground">
-                          Batch upload ID for multi-file corrections
-                        </td>
-                      </tr>
-                      <tr className="border-b">
-                        <td className="p-3">
-                          <code className="text-xs">payrollSystem</code>
-                        </td>
-                        <td className="p-3">string</td>
-                        <td className="p-3">
-                          <Badge variant="destructive">Required*</Badge>
-                        </td>
-                        <td className="p-3 text-muted-foreground">
-                          Target payroll system: gusto, rippling, adp,
-                          quickbooks, generic
-                        </td>
-                      </tr>
-                      <tr className="border-b">
-                        <td className="p-3">
-                          <code className="text-xs">preview</code>
-                        </td>
-                        <td className="p-3">boolean</td>
-                        <td className="p-3">
-                          <Badge variant="outline">Optional</Badge>
-                        </td>
-                        <td className="p-3 text-muted-foreground">
-                          If true, returns JSON summary instead of CSV
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3">
-                          <code className="text-xs">mode</code>
-                        </td>
-                        <td className="p-3">string</td>
-                        <td className="p-3">
-                          <Badge variant="outline">Optional</Badge>
-                        </td>
-                        <td className="p-3 text-muted-foreground">
-                          Batch only: &quot;consolidated&quot; (single CSV) or
-                          &quot;separate&quot; (ZIP with per-file CSVs)
-                        </td>
-                      </tr>
+                      {[
+                        {
+                          name: "analysisId",
+                          type: "string",
+                          required: "One of",
+                          desc: "Single compliance check ID",
+                        },
+                        {
+                          name: "batchId",
+                          type: "string",
+                          required: "One of",
+                          desc: "Batch upload ID for multi-file corrections",
+                        },
+                        {
+                          name: "payrollSystem",
+                          type: "string",
+                          required: "Required*",
+                          desc: "Target payroll system: gusto, rippling, adp, quickbooks, generic",
+                        },
+                        {
+                          name: "preview",
+                          type: "boolean",
+                          required: "Optional",
+                          desc: "If true, returns JSON summary instead of CSV",
+                        },
+                        {
+                          name: "mode",
+                          type: "string",
+                          required: "Optional",
+                          desc: 'Batch only: "consolidated" (single CSV) or "separate" (ZIP with per-file CSVs)',
+                        },
+                      ].map((row, i, arr) => (
+                        <tr
+                          key={row.name}
+                          className={
+                            i === arr.length - 1
+                              ? "bg-background"
+                              : "border-b border-border bg-background"
+                          }
+                        >
+                          <td className="p-3">
+                            <code className="text-xs font-mono">
+                              {row.name}
+                            </code>
+                          </td>
+                          <td className="p-3 text-foreground font-mono text-xs">
+                            {row.type}
+                          </td>
+                          <td className="p-3">
+                            <Badge
+                              variant={
+                                row.required === "Required*"
+                                  ? "destructive"
+                                  : row.required === "Optional"
+                                    ? "outline"
+                                    : "secondary"
+                              }
+                              className="font-normal"
+                            >
+                              {row.required}
+                            </Badge>
+                          </td>
+                          <td className="p-3 text-muted-foreground">
+                            {row.desc}
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
                   * Required for CSV generation; not required when{" "}
-                  <code>preview: true</code>
+                  <code className="font-mono">preview: true</code>
                 </p>
               </div>
 
               {/* Response: CSV */}
               <div>
-                <h4 className="font-semibold mb-2">Response — CSV (200 OK)</h4>
+                <h4 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-2">
+                  Response — CSV (200 OK)
+                </h4>
                 <CodeBlock
                   code={`# Nozel Payroll Corrections - Review before upload
 # Generated: 2025-01-15T10:30:00.000Z
@@ -911,11 +868,11 @@ Jane Smith,,,75.00,,...`}
                 <div className="mt-2 text-sm text-muted-foreground">
                   <p>
                     Response headers include{" "}
-                    <code className="text-xs bg-muted px-1 py-0.5 rounded">
+                    <code className="text-xs bg-muted px-1 py-0.5 rounded font-mono">
                       X-Corrections-Count
                     </code>{" "}
                     and{" "}
-                    <code className="text-xs bg-muted px-1 py-0.5 rounded">
+                    <code className="text-xs bg-muted px-1 py-0.5 rounded font-mono">
                       X-Total-Amount
                     </code>{" "}
                     for quick summary access.
@@ -925,8 +882,8 @@ Jane Smith,,,75.00,,...`}
 
               {/* Response: Preview JSON */}
               <div>
-                <h4 className="font-semibold mb-2">
-                  Response — Preview JSON (200 OK)
+                <h4 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-2">
+                  Response — preview JSON (200 OK)
                 </h4>
                 <CodeBlock
                   code={`{
@@ -963,17 +920,17 @@ Jane Smith,,,75.00,,...`}
 
               {/* Response: ZIP */}
               <div>
-                <h4 className="font-semibold mb-2">
-                  Response — ZIP (Separate Mode, 200 OK)
+                <h4 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-2">
+                  Response — ZIP (separate mode, 200 OK)
                 </h4>
                 <p className="text-sm text-muted-foreground mb-2">
                   When{" "}
-                  <code className="text-xs bg-muted px-1 py-0.5 rounded">
+                  <code className="text-xs bg-muted px-1 py-0.5 rounded font-mono">
                     mode: &quot;separate&quot;
                   </code>{" "}
                   is set for batch requests, the response is a ZIP archive
                   containing one CSV per source file. Content-Type is{" "}
-                  <code className="text-xs bg-muted px-1 py-0.5 rounded">
+                  <code className="text-xs bg-muted px-1 py-0.5 rounded font-mono">
                     application/zip
                   </code>
                   .
@@ -990,9 +947,11 @@ Jane Smith,,,75.00,,...`}
 
               {/* cURL Example */}
               <div>
-                <h4 className="font-semibold mb-2">cURL Example</h4>
+                <h4 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-2">
+                  cURL
+                </h4>
                 <CodeBlock
-                  code={`curl -X POST https://nozel.in/api/corrections/generate \\
+                  code={`curl -X POST https://nozel.io/api/corrections/generate \\
   -H "Content-Type: application/json" \\
   -H "Cookie: __session=<clerk-session>" \\
   -d '{
@@ -1007,7 +966,9 @@ Jane Smith,,,75.00,,...`}
 
               {/* JavaScript Example */}
               <div>
-                <h4 className="font-semibold mb-2">JavaScript Example</h4>
+                <h4 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-2">
+                  JavaScript
+                </h4>
                 <CodeBlock
                   code={`// Generate and download correction CSV
 const response = await fetch('/api/corrections/generate', {
@@ -1027,7 +988,7 @@ a.href = url;
 a.download = 'corrections.csv';
 a.click();
 
-// ─── Preview mode ───────────────────────────────
+// Preview mode
 const preview = await fetch('/api/corrections/generate', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
@@ -1048,314 +1009,246 @@ console.log(\`Employees affected: \${summary.total_employees}\`);`}
           </Card>
         </section>
 
-        <Separator className="mb-12" />
+        <Separator />
 
         {/* ─── Section 6: Workflow Diagram ────────────────────────────────── */}
-        <section className="mb-12">
-          <h2 className="text-2xl font-bold mb-4">How It Works</h2>
-          <p className="text-muted-foreground mb-6">
+        <section className="space-y-4">
+          <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            How it works
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-2xl">
             The correction pipeline transforms compliance violations into
             payroll-ready CSV files in four stages.
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card className="text-center">
-              <CardContent className="pt-6">
-                <div className="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center mx-auto mb-3">
-                  <span className="text-blue-500 font-bold">1</span>
-                </div>
-                <h4 className="font-semibold mb-1">Analyze</h4>
-                <p className="text-xs text-muted-foreground">
-                  Upload payroll data and run compliance analysis
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="text-center">
-              <CardContent className="pt-6">
-                <div className="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-3">
-                  <span className="text-green-500 font-bold">2</span>
-                </div>
-                <h4 className="font-semibold mb-1">Transform</h4>
-                <p className="text-xs text-muted-foreground">
-                  Violations → canonical PayrollCorrection objects
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="text-center">
-              <CardContent className="pt-6">
-                <div className="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center mx-auto mb-3">
-                  <span className="text-purple-500 font-bold">3</span>
-                </div>
-                <h4 className="font-semibold mb-1">Adapt</h4>
-                <p className="text-xs text-muted-foreground">
-                  Map corrections to system-specific CSV format
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="text-center">
-              <CardContent className="pt-6">
-                <div className="w-10 h-10 rounded-full bg-orange-500/20 flex items-center justify-center mx-auto mb-3">
-                  <span className="text-orange-500 font-bold">4</span>
-                </div>
-                <h4 className="font-semibold mb-1">Import</h4>
-                <p className="text-xs text-muted-foreground">
-                  Upload CSV into your payroll system
-                </p>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-4">
+            {[
+              {
+                step: 1,
+                title: "Analyze",
+                body: "Upload payroll data and run compliance analysis.",
+              },
+              {
+                step: 2,
+                title: "Transform",
+                body: "Violations → canonical PayrollCorrection objects.",
+              },
+              {
+                step: 3,
+                title: "Adapt",
+                body: "Map corrections to system-specific CSV format.",
+              },
+              {
+                step: 4,
+                title: "Import",
+                body: "Upload CSV into your payroll system.",
+              },
+            ].map((item) => (
+              <Card key={item.step} className="border-0 rounded-none bg-card">
+                <CardContent className="pt-6 space-y-2">
+                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                    0{item.step}
+                  </span>
+                  <p className="text-sm font-medium text-foreground">
+                    {item.title}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {item.body}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
           </div>
 
-          <div className="mt-6 p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg">
-            <div className="flex items-start gap-3">
-              <Info className="h-5 w-5 text-blue-500 mt-0.5" />
-              <div>
-                <p className="text-sm font-semibold mb-1">
-                  Violation → Correction Mapping
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Each violation type maps to a specific earning type. For
-                  example,{" "}
-                  <code className="text-xs bg-muted px-1 py-0.5 rounded">
-                    minimum_wage
-                  </code>{" "}
-                  →{" "}
-                  <code className="text-xs bg-muted px-1 py-0.5 rounded">
-                    BACK_WAGES
-                  </code>
-                  ,{" "}
-                  <code className="text-xs bg-muted px-1 py-0.5 rounded">
-                    meal_rest_break
-                  </code>{" "}
-                  →{" "}
-                  <code className="text-xs bg-muted px-1 py-0.5 rounded">
-                    MEAL_BREAK_PREMIUM
-                  </code>
-                  ,{" "}
-                  <code className="text-xs bg-muted px-1 py-0.5 rounded">
-                    overtime
-                  </code>{" "}
-                  →{" "}
-                  <code className="text-xs bg-muted px-1 py-0.5 rounded">
-                    OVERTIME
-                  </code>
-                  . Corrections are aggregated by employee and earning type
-                  before export.
-                </p>
-              </div>
+          <div className="rounded-md border border-border bg-card p-4 flex items-start gap-3">
+            <Info className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+            <div>
+              <p className="text-sm font-medium text-foreground mb-1">
+                Violation → correction mapping
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Each violation type maps to a specific earning type. For
+                example,{" "}
+                <code className="text-xs bg-muted px-1 py-0.5 rounded font-mono">
+                  minimum_wage
+                </code>{" "}
+                →{" "}
+                <code className="text-xs bg-muted px-1 py-0.5 rounded font-mono">
+                  BACK_WAGES
+                </code>
+                ,{" "}
+                <code className="text-xs bg-muted px-1 py-0.5 rounded font-mono">
+                  meal_rest_break
+                </code>{" "}
+                →{" "}
+                <code className="text-xs bg-muted px-1 py-0.5 rounded font-mono">
+                  MEAL_BREAK_PREMIUM
+                </code>
+                ,{" "}
+                <code className="text-xs bg-muted px-1 py-0.5 rounded font-mono">
+                  overtime
+                </code>{" "}
+                →{" "}
+                <code className="text-xs bg-muted px-1 py-0.5 rounded font-mono">
+                  OVERTIME
+                </code>
+                . Corrections are aggregated by employee and earning type
+                before export.
+              </p>
             </div>
           </div>
         </section>
 
-        <Separator className="mb-12" />
+        <Separator />
 
         {/* ─── Section 7: Best Practices ─────────────────────────────────── */}
-        <section className="mb-12">
-          <h2 className="text-2xl font-bold mb-4">Best Practices</h2>
+        <section className="space-y-4">
+          <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            Best practices
+          </h2>
 
-          <div className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">
-                  Always Preview Before Downloading
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Use{" "}
-                  <code className="text-xs bg-muted px-1 py-0.5 rounded">
-                    preview: true
-                  </code>{" "}
-                  to get a JSON summary of corrections before generating the
-                  CSV. This lets you verify the total adjustment amount,
-                  employee count, and severity breakdown without downloading a
-                  file.
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">
-                  Review the CSV Header Block
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Every generated CSV starts with a comment header containing
-                  the generation timestamp, analysis/batch ID, payroll system,
-                  and total corrections count. Use this for audit traceability.
-                  Note: some payroll systems may skip comment lines
-                  automatically; others may require you to remove them before
-                  import.
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">
-                  Use Generic Format for Audits
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  The Generic format includes all 12 columns — including
-                  Violation Type, Severity, and Law Citation — making it ideal
-                  for compliance audit documentation. Download both your
-                  payroll-specific CSV and a Generic CSV for record-keeping.
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">
-                  Use Separate Mode for Large Batches
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  When exporting corrections for a batch with many source files,
-                  use{" "}
-                  <code className="text-xs bg-muted px-1 py-0.5 rounded">
-                    mode: &quot;separate&quot;
-                  </code>{" "}
-                  to get a ZIP with one CSV per source file. This makes it
-                  easier to review and import corrections per pay period or
-                  department.
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">
-                  Verify Employee ID Matching
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Correction CSVs use derived employee IDs from the analyzed
-                  payroll data. Before importing, verify that employee IDs or
-                  names in the CSV match your payroll system&apos;s records. ADP
-                  and Rippling use ID-based matching; Gusto and QuickBooks use
-                  name-based matching.
-                </p>
-              </CardContent>
-            </Card>
+          <div className="space-y-px overflow-hidden rounded-md border border-border bg-border">
+            {[
+              {
+                title: "Always preview before downloading",
+                body: "Use preview: true to get a JSON summary of corrections before generating the CSV. This lets you verify the total adjustment amount, employee count, and severity breakdown without downloading a file.",
+              },
+              {
+                title: "Review the CSV header block",
+                body: "Every generated CSV starts with a comment header containing the generation timestamp, analysis/batch ID, payroll system, and total corrections count. Use this for audit traceability. Note: some payroll systems may skip comment lines automatically; others may require you to remove them before import.",
+              },
+              {
+                title: "Use Generic format for audits",
+                body: "The Generic format includes all 12 columns — including Violation Type, Severity, and Law Citation — making it ideal for compliance audit documentation. Download both your payroll-specific CSV and a Generic CSV for record-keeping.",
+              },
+              {
+                title: "Use separate mode for large batches",
+                body: 'When exporting corrections for a batch with many source files, use mode: "separate" to get a ZIP with one CSV per source file. This makes it easier to review and import corrections per pay period or department.',
+              },
+              {
+                title: "Verify employee ID matching",
+                body: "Correction CSVs use derived employee IDs from the analyzed payroll data. Before importing, verify that employee IDs or names in the CSV match your payroll system's records. ADP and Rippling use ID-based matching; Gusto and QuickBooks use name-based matching.",
+              },
+            ].map((item) => (
+              <Card key={item.title} className="border-0 rounded-none bg-card">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base font-medium">
+                    {item.title}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">{item.body}</p>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         </section>
 
-        <Separator className="mb-12" />
+        <Separator />
 
         {/* ─── Section 8: Error Codes ────────────────────────────────────── */}
-        <section className="mb-12">
-          <h2 className="text-2xl font-bold mb-4">Error Responses</h2>
-          <p className="text-muted-foreground mb-6">
+        <section className="space-y-4">
+          <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            Error responses
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-2xl">
             The corrections endpoint returns standard HTTP error codes with
             descriptive messages.
           </p>
 
-          <div className="border rounded-lg overflow-hidden">
+          <div className="rounded-md border border-border overflow-hidden">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b bg-muted/50">
-                  <th className="text-left p-3">Status</th>
-                  <th className="text-left p-3">Error</th>
-                  <th className="text-left p-3">Description</th>
+                <tr className="border-b border-border bg-card">
+                  <th className="text-left p-3 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Status
+                  </th>
+                  <th className="text-left p-3 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Error
+                  </th>
+                  <th className="text-left p-3 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Description
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b">
-                  <td className="p-3">
-                    <Badge className="bg-red-500/20 text-red-400">401</Badge>
-                  </td>
-                  <td className="p-3">Unauthorized</td>
-                  <td className="p-3 text-muted-foreground">
-                    Missing or invalid Clerk session
-                  </td>
-                </tr>
-                <tr className="border-b">
-                  <td className="p-3">
-                    <Badge className="bg-yellow-500/20 text-yellow-400">
-                      400
-                    </Badge>
-                  </td>
-                  <td className="p-3">Missing analysisId/batchId</td>
-                  <td className="p-3 text-muted-foreground">
-                    Must provide exactly one of analysisId or batchId
-                  </td>
-                </tr>
-                <tr className="border-b">
-                  <td className="p-3">
-                    <Badge className="bg-yellow-500/20 text-yellow-400">
-                      400
-                    </Badge>
-                  </td>
-                  <td className="p-3">Invalid payroll system</td>
-                  <td className="p-3 text-muted-foreground">
-                    payrollSystem must be one of: gusto, rippling, adp,
-                    quickbooks, generic
-                  </td>
-                </tr>
-                <tr className="border-b">
-                  <td className="p-3">
-                    <Badge className="bg-yellow-500/20 text-yellow-400">
-                      400
-                    </Badge>
-                  </td>
-                  <td className="p-3">Batch still processing</td>
-                  <td className="p-3 text-muted-foreground">
-                    Cannot generate corrections while batch is processing
-                  </td>
-                </tr>
-                <tr className="border-b">
-                  <td className="p-3">
-                    <Badge className="bg-red-500/20 text-red-400">404</Badge>
-                  </td>
-                  <td className="p-3">Not found</td>
-                  <td className="p-3 text-muted-foreground">
-                    Analysis or batch not found, or access denied
-                  </td>
-                </tr>
-                <tr>
-                  <td className="p-3">
-                    <Badge className="bg-red-500/20 text-red-400">429</Badge>
-                  </td>
-                  <td className="p-3">Rate limit exceeded</td>
-                  <td className="p-3 text-muted-foreground">
-                    Too many requests — check X-RateLimit-Reset header
-                  </td>
-                </tr>
+                {[
+                  {
+                    code: "401",
+                    name: "Unauthorized",
+                    desc: "Missing or invalid Clerk session",
+                  },
+                  {
+                    code: "400",
+                    name: "Missing analysisId/batchId",
+                    desc: "Must provide exactly one of analysisId or batchId",
+                  },
+                  {
+                    code: "400",
+                    name: "Invalid payroll system",
+                    desc: "payrollSystem must be one of: gusto, rippling, adp, quickbooks, generic",
+                  },
+                  {
+                    code: "400",
+                    name: "Batch still processing",
+                    desc: "Cannot generate corrections while batch is processing",
+                  },
+                  {
+                    code: "404",
+                    name: "Not found",
+                    desc: "Analysis or batch not found, or access denied",
+                  },
+                  {
+                    code: "429",
+                    name: "Rate limit exceeded",
+                    desc: "Too many requests — check X-RateLimit-Reset header",
+                  },
+                ].map((row, i, arr) => (
+                  <tr
+                    key={i}
+                    className={
+                      i === arr.length - 1
+                        ? "bg-background"
+                        : "border-b border-border bg-background"
+                    }
+                  >
+                    <td className="p-3">
+                      <span className="font-mono text-sm tabular-nums text-foreground">
+                        {row.code}
+                      </span>
+                    </td>
+                    <td className="p-3 text-foreground">{row.name}</td>
+                    <td className="p-3 text-muted-foreground">{row.desc}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         </section>
 
-        <Separator className="mb-12" />
+        <Separator />
 
         {/* ─── Section 9: Need Help ──────────────────────────────────────── */}
-        <section className="mb-12">
-          <h2 className="text-2xl font-bold mb-4">Need Help?</h2>
-          <p className="text-muted-foreground mb-6">
+        <section className="space-y-4">
+          <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            Need help?
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-2xl">
             For questions about correction file formats, payroll system
-            compatibility, or integration assistance:
+            compatibility, or integration assistance.
           </p>
 
-          <div className="flex gap-3">
+          <div className="flex gap-3 flex-wrap">
             <Link href="/contact">
               <Button className="gap-2">
-                Contact Support
+                Contact support
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
             <Link href="/docs">
               <Button variant="outline" className="gap-2">
                 <Code className="h-4 w-4" />
-                API Documentation
+                API documentation
               </Button>
             </Link>
           </div>
@@ -1363,7 +1256,7 @@ console.log(\`Employees affected: \${summary.total_employees}\`);`}
 
         <div className="py-8">
           <p className="text-xs text-muted-foreground text-center">
-            Last updated: February 2025 | Corrections API v1.0
+            Last updated · February 2025 · Corrections API v1.0
           </p>
         </div>
       </div>

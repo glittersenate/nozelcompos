@@ -26,15 +26,15 @@ export function getSeverityColor(
 export function getSeverityTextColor(severity: ViolationSeverity): string {
   switch (severity) {
     case "critical":
-      return "text-red-500";
+      return "text-foreground";
     case "high":
-      return "text-orange-500";
+      return "text-foreground";
     case "medium":
-      return "text-yellow-500";
+      return "text-foreground";
     case "low":
-      return "text-blue-500";
+      return "text-muted-foreground";
     default:
-      return "text-gray-500";
+      return "text-muted-foreground";
   }
 }
 
@@ -89,17 +89,15 @@ export function calculateComplianceRiskScore(
 }
 
 export function getSeverityBgColor(severity: ViolationSeverity): string {
+  // V2 single-ink: all severity rows share the same neutral row chrome.
+  // Severity is communicated via the label and the icon, not row tint.
   switch (severity) {
     case "critical":
-      return "bg-red-900/30";
     case "high":
-      return "bg-orange-900/30";
     case "medium":
-      return "bg-yellow-900/30";
     case "low":
-      return "bg-blue-900/30";
     default:
-      return "bg-gray-900/30";
+      return "bg-transparent";
   }
 }
 

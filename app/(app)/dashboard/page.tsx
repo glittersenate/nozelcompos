@@ -29,7 +29,6 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
-  BarChart3,
   FileText,
   AlertTriangle,
   TrendingUp,
@@ -75,50 +74,47 @@ export default async function DashboardPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
+      <header className="sticky top-0 z-50 border-b border-border bg-background">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold">
-              <span className="bg-gradient-to-r from-purple-400 to-pink-600 bg-clip-text text-transparent">
-                N
-              </span>
-              OZEL
-            </h1>
-          </div>
+          <Link
+            href="/dashboard"
+            className="text-base font-medium tracking-tight text-foreground"
+          >
+            Nozel
+          </Link>
           <div className="flex items-center gap-4">
-            <Link href="/docs">
-              <Button variant="outline" size="sm" className="gap-2">
-                <BookOpen className="h-4 w-4" />
-                API Access
-              </Button>
+            <Link
+              href="/docs"
+              className="hidden text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline-flex sm:items-center sm:gap-1.5"
+            >
+              <BookOpen className="h-4 w-4" />
+              API docs
             </Link>
             <UserProfile />
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         {/* Trial Banner */}
         {user.subscription_status !== "active" && (
-          <div className="mb-6 rounded-lg border border-purple-500/20 bg-purple-500/10 p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="rounded-full bg-purple-500/20 p-2">
-                  <AlertTriangle className="h-5 w-5 text-purple-400" />
-                </div>
+          <div className="mb-8 rounded-md border border-border bg-card p-4">
+            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <div>
-                  <p className="font-medium text-purple-400">{trialBanner}</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="font-medium text-foreground">{trialBanner}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
                     {user.subscription_status === "expired"
-                      ? "Your trial has expired. Upgrade to Pro for unlimited compliance checks and priority support."
-                      : "Upgrade to Pro for unlimited compliance checks and priority support."}
+                      ? "Your trial has ended. Talk to sales to continue using Nozel."
+                      : "Talk to sales to extend your workspace beyond the trial."}
                   </p>
                 </div>
               </div>
               <div className="flex gap-2">
                 <UpgradeButton size="sm" />
                 <Link href="/dashboard/settings">
-                  <Button variant="outline" size="sm">
+                  <Button variant="quiet" size="sm">
                     Settings
                   </Button>
                 </Link>
@@ -128,130 +124,101 @@ export default async function DashboardPage() {
         )}
 
         {/* Stats Cards */}
-        <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          <Card>
+        <div className="mb-12 grid gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+          <Card className="rounded-none border-0 bg-card">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Total Checks
+              <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                Total checks
               </CardTitle>
-              <FileText className="h-4 w-4 text-muted-foreground" />
+              <FileText className="h-3.5 w-3.5 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.total_checks}</div>
-              <p className="text-xs text-muted-foreground">All time</p>
+              <div className="font-mono text-2xl font-medium tabular-nums text-foreground">
+                {stats.total_checks}
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">All time</p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="rounded-none border-0 bg-card">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Violations Found
+              <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                Violations found
               </CardTitle>
-              <AlertTriangle className="h-4 w-4 text-muted-foreground" />
+              <AlertTriangle className="h-3.5 w-3.5 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.total_violations}</div>
-              <p className="text-xs text-muted-foreground">Across all checks</p>
+              <div className="font-mono text-2xl font-medium tabular-nums text-foreground">
+                {stats.total_violations}
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Across all checks
+              </p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="rounded-none border-0 bg-card">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Avg Compliance Score
+              <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                Avg compliance score
               </CardTitle>
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+              <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="font-mono text-2xl font-medium tabular-nums text-foreground">
                 {stats.avg_compliance_score.toFixed(1)}%
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Overall performance
               </p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="rounded-none border-0 bg-card">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Avg Risk Score
+              <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                Avg risk score
               </CardTitle>
-              <Shield
-                className={`h-4 w-4 ${
-                  stats.avg_risk_score === null
-                    ? "text-muted-foreground"
-                    : stats.avg_risk_score <= 30
-                      ? "text-green-500"
-                      : stats.avg_risk_score <= 70
-                        ? "text-yellow-500"
-                        : "text-red-500"
-                }`}
-              />
+              <Shield className="h-3.5 w-3.5 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div
-                className={`text-2xl font-bold ${
-                  stats.avg_risk_score === null
-                    ? "text-muted-foreground"
-                    : stats.avg_risk_score <= 30
-                      ? "text-green-500"
-                      : stats.avg_risk_score <= 70
-                        ? "text-yellow-500"
-                        : "text-red-500"
-                }`}
-              >
+              <div className="font-mono text-2xl font-medium tabular-nums text-foreground">
                 {stats.avg_risk_score === null
-                  ? "N/A"
+                  ? "—"
                   : stats.avg_risk_score.toFixed(0)}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {stats.avg_risk_score === null
                   ? "No data yet"
                   : stats.avg_risk_score <= 30
-                    ? "Low Risk"
+                    ? "Low"
                     : stats.avg_risk_score <= 70
-                      ? "Moderate Risk"
-                      : "High Risk"}
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Checks Remaining
-              </CardTitle>
-              <BarChart3 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {user.subscription_status === "active"
-                  ? "∞"
-                  : Math.max(0, 3 - user.trial_checks_used)}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {user.subscription_status === "active"
-                  ? "Unlimited"
-                  : "In trial"}
+                      ? "Moderate"
+                      : "High"}
               </p>
             </CardContent>
           </Card>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-12 lg:grid-cols-2">
           {/* Upload Section */}
           <div>
-            <h2 className="mb-4 text-2xl font-bold">Run Compliance Check</h2>
+            <h2 className="mb-4 text-base font-medium tracking-tight">
+              Run a compliance check
+            </h2>
             <CSVUpload disabled={user.subscription_status === "expired"} />
           </div>
 
           {/* Recent Checks */}
           <div>
-            <h2 className="mb-4 text-2xl font-bold">Recent Checks</h2>
+            <h2 className="mb-4 text-base font-medium tracking-tight">
+              Recent checks
+            </h2>
             <Card>
               <CardHeader>
-                <CardTitle>Check History</CardTitle>
+                <CardTitle className="text-sm font-normal uppercase tracking-wider text-muted-foreground">
+                  Check history
+                </CardTitle>
                 <CardDescription>
                   Your most recent compliance checks
                 </CardDescription>
@@ -260,7 +227,7 @@ export default async function DashboardPage() {
                 {recentChecks.length === 0 ? (
                   <div className="flex min-h-[200px] items-center justify-center text-center">
                     <div>
-                      <FileText className="mx-auto mb-2 h-12 w-12 text-muted-foreground" />
+                      <FileText className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
                       <p className="text-sm text-muted-foreground">
                         No checks yet. Upload your first payroll CSV to get
                         started.
@@ -271,9 +238,15 @@ export default async function DashboardPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>File Name</TableHead>
-                        <TableHead className="text-right">Employees</TableHead>
-                        <TableHead className="text-right">Score</TableHead>
+                        <TableHead className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                          File name
+                        </TableHead>
+                        <TableHead className="text-right text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                          Employees
+                        </TableHead>
+                        <TableHead className="text-right text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                          Score
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -295,29 +268,25 @@ export default async function DashboardPage() {
                               {check.batch_id && (
                                 <Badge
                                   variant="outline"
-                                  className="ml-2 text-xs"
+                                  className="ml-2 text-[10px] font-normal uppercase tracking-wider"
                                 >
                                   Batch
                                 </Badge>
                               )}
                             </Link>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right font-mono tabular-nums">
                             {check.total_employees}
                           </TableCell>
                           <TableCell className="text-right">
                             {check.compliance_score !== null ? (
-                              <Badge
-                                variant={
-                                  check.compliance_score >= 90
-                                    ? "default"
-                                    : "destructive"
-                                }
-                              >
+                              <span className="font-mono tabular-nums">
                                 {check.compliance_score.toFixed(0)}%
-                              </Badge>
+                              </span>
                             ) : (
-                              <Badge variant="outline">Pending</Badge>
+                              <span className="text-muted-foreground">
+                                Pending
+                              </span>
                             )}
                           </TableCell>
                         </TableRow>

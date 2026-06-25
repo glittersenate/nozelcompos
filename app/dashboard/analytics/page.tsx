@@ -35,11 +35,16 @@ export default async function AnalyticsPage() {
 
   if (!isAdmin) {
     return (
-      <main className="mx-auto max-w-5xl px-6 py-10">
-        <h1 className="text-3xl font-bold mb-6">Access Denied</h1>
-        <p className="text-gray-600">
-          You don't have permission to access this page. Only administrators can
-          view analytics.
+      <main className="mx-auto max-w-3xl px-6 py-16">
+        <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+          Access denied
+        </p>
+        <h1 className="mt-3 text-2xl font-medium tracking-tight">
+          Admins only.
+        </h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Analytics are restricted to administrators. If you need access, ask an
+          admin in your workspace.
         </p>
       </main>
     );
@@ -48,27 +53,52 @@ export default async function AnalyticsPage() {
   const counts = await getAnalyticsSummary();
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-10">
-      <h1 className="text-3xl font-bold mb-6">Copilot Analytics</h1>
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
+    <main className="mx-auto max-w-5xl px-6 py-12">
+      <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+        Internal · admin only
+      </p>
+      <h1 className="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
+        Copilot analytics
+      </h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Last 7 days of compliance-copilot events.
+      </p>
+
+      <div className="mt-10 grid gap-px overflow-hidden rounded-md border border-border bg-border md:grid-cols-3">
+        <Card className="rounded-none border-0 bg-card">
           <CardHeader>
-            <CardTitle>Commands Sent</CardTitle>
-          </CardHeader>
-          <CardContent>{counts.command_sent || 0}</CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Previews Shown</CardTitle>
-          </CardHeader>
-          <CardContent>{counts.preview_shown || 0}</CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Files Generated</CardTitle>
+            <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+              Commands sent
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            {(counts.csv_generated || 0) + (counts.emails_generated || 0)}
+            <div className="font-mono text-2xl font-medium tabular-nums">
+              {counts.command_sent || 0}
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="rounded-none border-0 bg-card">
+          <CardHeader>
+            <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+              Previews shown
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="font-mono text-2xl font-medium tabular-nums">
+              {counts.preview_shown || 0}
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="rounded-none border-0 bg-card">
+          <CardHeader>
+            <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+              Files generated
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="font-mono text-2xl font-medium tabular-nums">
+              {(counts.csv_generated || 0) + (counts.emails_generated || 0)}
+            </div>
           </CardContent>
         </Card>
       </div>

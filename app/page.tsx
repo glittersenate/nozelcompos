@@ -1,652 +1,352 @@
-"use client";
-
-import React from "react";
-import { motion } from "framer-motion";
 import Link from "next/link";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Zap,
-  BarChart3,
-  CheckCircle2,
-  FileText,
-  ArrowRight,
-  Menu,
-  X,
-  Shield,
-  Lock,
-  Server,
-} from "lucide-react";
+import { MobileMenu } from "@/app/_components/MobileMenu";
 import { Footer } from "@/components/footer";
 
-const features = [
-  {
-    icon: Zap,
-    title: "30-second analysis",
-    description:
-      "Lightning-fast compliance checks powered by AI. Upload, analyze, fix.",
-  },
-  {
-    icon: BarChart3,
-    title: "Multi-state compliance",
-    description:
-      "Covers CA, NY, TX, and all 50 states. Stay compliant everywhere you operate.",
-  },
-  {
-    icon: CheckCircle2,
-    title: "Auto-fix suggestions",
-    description:
-      "Get actionable recommendations with step-by-step instructions to resolve violations.",
-  },
-  {
-    icon: FileText,
-    title: "Detailed reports",
-    description:
-      "Comprehensive PDF reports with law citations, penalties, and remediation steps.",
-  },
+const CHECKS = [
+  "Minimum wage (city-aware — SF, LA, San Jose, and statewide floors)",
+  "Overtime — daily and weekly triggers under Labor Code §510",
+  "Meal and rest period premiums — Wage Order §4 and §11",
+  "Paystub itemization — Labor Code §226",
+  "Second meal period — shifts over 10 hours",
+  "Itemized wage deductions — Labor Code §226.2",
+  "Final paycheck timing — Labor Code §201–203",
+  "Misclassification signals — 1099 vs. W-2 heuristics against hours and control",
 ];
 
-const faqs = [
+const FAQS = [
   {
-    question: "How does the free trial work?",
-    answer:
-      "Start with a 7-day free trial that includes 3 compliance checks. No credit card required. After the trial, upgrade to unlimited checks for $49/month.",
+    q: "Do you handle multiple states?",
+    a: "No. Nozel checks California only. The California Labor Code and the Industrial Welfare Commission Wage Orders are dense enough that we'd rather be excellent at one jurisdiction than shallow at fifty.",
   },
   {
-    question: "Which states are covered?",
-    answer:
-      "We cover all 50 US states, with specialized support for CA, NY, TX, FL, and IL. Our AI stays updated with the latest state and federal labor laws.",
+    q: "How do you keep up with labor law changes?",
+    a: "Every check is grounded in the California Labor Code and the current Wage Orders, refreshed weekly. Your report cites the exact section that applies to each finding so you can verify it yourself before acting on it.",
   },
   {
-    question: "What file formats do you accept?",
-    answer:
-      "We support CSV, Excel (.xlsx, .xls), and PDF payroll exports from major payroll providers like ADP, Gusto, Paychex, and QuickBooks.",
+    q: "Will Nozel make changes to my payroll?",
+    a: "No. Nozel flags issues and proposes corrections — you and your payroll provider decide whether to apply them. We surface the calculation; you decide.",
   },
   {
-    question: "How accurate is the AI?",
-    answer:
-      "Our AI is trained on federal and state labor law databases, achieving 98%+ accuracy. All reports include specific law citations for verification.",
+    q: "How is my data handled?",
+    a: "Encrypted in transit (TLS 1.2+) and at rest (AES-256). We never train models on your payroll data. Files are deleted after each check, or on request, whichever comes first.",
   },
   {
-    question: "Can I cancel anytime?",
-    answer:
-      "Yes, cancel anytime with one click. No long-term contracts or cancellation fees. You'll retain access until the end of your billing period.",
-  },
-  {
-    question: "Is my data secure?",
-    answer:
-      "Absolutely. We use bank-level AES-256 encryption, SOC 2 Type II certified infrastructure, and never store your payroll data after analysis.",
+    q: "What does Nozel cost?",
+    a: "Pricing is calibrated per workspace — payroll volume, number of entities, and how often you run checks. We'll walk through it on the call.",
   },
 ];
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0 },
-};
 
 export default function HomePage() {
-  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
-
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <MobileMenu />
+
       <main className="flex-1">
-        {/* Experiment: Top Nav Bar */}
-        <header className="sticky top-0 z-30 bg-background/95 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-4 sm:gap-5">
-              <div className="relative h-9 w-9 overflow-hidden rounded-xl">
-                <Image
-                  src="/logo.png"
-                  alt="Nozel"
-                  fill
-                  className="object-contain"
-                />
-              </div>
-              <p className="text-lg font-semibold sm:text-2xl">Nozel</p>
-
-              <nav className="hidden items-center gap-5 text-base font-medium text-muted-foreground sm:flex ml-2 sm:ml-3">
-                <Link
-                  href="#features"
-                  className="hover:text-foreground transition-colors"
-                >
-                  Product
-                </Link>
-                <Link
-                  href="#pricing"
-                  className="hover:text-foreground transition-colors"
-                >
-                  Pricing
-                </Link>
-                <Link
-                  href="#security"
-                  className="hover:text-foreground transition-colors"
-                >
-                  Security
-                </Link>
-                <Link
-                  href="#faq"
-                  className="hover:text-foreground transition-colors"
-                >
-                  FAQ
-                </Link>
-              </nav>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <Link
-                href="/sign-in"
-                className="hidden sm:block text-sm font-medium text-muted-foreground hover:text-foreground"
-              >
-                Log in
-              </Link>
-              <Button
-                size="sm"
-                className="hidden sm:flex bg-purple-500 text-white shadow-lg shadow-purple-500/25 hover:bg-purple-600"
-                asChild
-              >
-                <Link href="/sign-up">Start free trial</Link>
-              </Button>
-              <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="sm:hidden p-2 text-muted-foreground hover:text-foreground"
-                aria-label="Toggle menu"
-              >
-                {mobileMenuOpen ? (
-                  <X className="h-6 w-6" />
-                ) : (
-                  <Menu className="h-6 w-6" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Mobile Menu */}
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="sm:hidden border-t border-border/40 bg-background/95 backdrop-blur-md"
-            >
-              <nav className="flex flex-col gap-1 px-4 py-4">
-                <Link
-                  href="#features"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg transition-colors"
-                >
-                  Product
-                </Link>
-                <Link
-                  href="#pricing"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg transition-colors"
-                >
-                  Pricing
-                </Link>
-                <Link
-                  href="#security"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg transition-colors"
-                >
-                  Security
-                </Link>
-                <Link
-                  href="#faq"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg transition-colors"
-                >
-                  FAQ
-                </Link>
-                <div className="mt-4 flex flex-col gap-2 px-4">
-                  <Link
-                    href="/sign-in"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="text-center py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-                  >
-                    Log in
-                  </Link>
-                  <Button
-                    className="w-full bg-purple-500 text-white shadow-lg shadow-purple-500/25 hover:bg-purple-600"
-                    asChild
-                  >
-                    <Link
-                      href="/sign-up"
-                      onClick={() => setMobileMenuOpen(false)}
+        {/* Hero */}
+        <section className="border-b border-border">
+          <div className="mx-auto max-w-3xl px-6 py-24 sm:py-32 lg:py-40">
+            <div className="animate-fade-up space-y-7">
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                California payroll compliance
+              </p>
+              <h1 className="text-4xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+                California payroll compliance. Checked before it becomes
+                expensive.
+              </h1>
+              <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">
+                We flag California wage, hour, and misclassification issues
+                against your actual payroll export — before they turn into
+                penalties, back pay, or an audit.
+              </p>
+              <div className="flex flex-col items-start gap-4 pt-2 sm:flex-row sm:items-center">
+                <Button asChild size="lg" className="group">
+                  <Link href="/book-demo">
+                    Book a demo
+                    <span
+                      aria-hidden
+                      className="ml-2 inline-block transition-transform group-hover:translate-x-0.5"
                     >
-                      Start free trial
-                    </Link>
-                  </Button>
-                </div>
-              </nav>
-            </motion.div>
-          )}
-        </header>
-        {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-border">
-          <div className="absolute inset-0 bg-grid-pattern opacity-[0.02]" />
-          <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-32">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="text-center"
-            >
-              <motion.h1
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1 }}
-                className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-7xl"
-              >
-                AI that prevents{" "}
-                <span className="bg-gradient-to-r from-purple-400 to-pink-600 bg-clip-text text-transparent">
-                  $50K mistakes
-                </span>
-              </motion.h1>
-
-              <motion.p
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.2 }}
-                className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl"
-              >
-                Upload payroll. Get violations. Fix them. In 30 seconds.
-              </motion.p>
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.3 }}
-                className="mt-10 flex items-center justify-center gap-4"
-              >
-                <Button
-                  size="lg"
-                  className="group relative overflow-hidden bg-primary text-primary-foreground shadow-lg shadow-purple-500/20 transition-all hover:shadow-xl hover:shadow-purple-500/30"
-                  asChild
-                >
-                  <Link href="/sign-up">
-                    <motion.span
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      className="flex items-center"
-                    >
-                      Start Free Trial
-                      <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
-                    </motion.span>
+                      →
+                    </span>
                   </Link>
                 </Button>
-              </motion.div>
-
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.5, delay: 0.4 }}
-                className="mt-4 text-sm text-muted-foreground"
-              >
-                7-day free trial • 3 checks included • No credit card required
-              </motion.p>
-            </motion.div>
+                <Link
+                  href="/sign-in"
+                  className="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                >
+                  Already a customer? Sign in
+                </Link>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Features Section */}
+        {/* How it works */}
         <section
-          id="features"
-          className="border-b border-border py-20 lg:py-32"
+          id="how-it-works"
+          className="border-b border-border"
         >
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5 }}
-              className="text-center"
-            >
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-                Compliance checking,{" "}
-                <span className="text-purple-400">simplified</span>
-              </h2>
-              <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-                Built for HR teams who want to avoid costly labor law violations
-              </p>
-            </motion.div>
+          <div className="mx-auto max-w-6xl px-6 py-20 sm:py-28">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+              How it works
+            </p>
+            <h2 className="mt-3 max-w-2xl text-2xl font-medium tracking-tight sm:text-3xl">
+              Three steps. The work is on us.
+            </h2>
 
-            <motion.div
-              variants={containerVariants}
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true }}
-              className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
-            >
-              {features.map((feature, index) => (
-                <motion.div key={index} variants={itemVariants}>
-                  <motion.div
-                    whileHover={{ y: -5 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <Card className="group relative overflow-hidden border-border bg-card transition-all hover:border-purple-500/20 hover:shadow-lg hover:shadow-purple-500/10">
-                      <CardHeader>
-                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-purple-500/20 bg-purple-500/10">
-                          <feature.icon className="h-6 w-6 text-purple-400" />
-                        </div>
-                        <CardTitle className="text-xl">
-                          {feature.title}
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <CardDescription className="text-muted-foreground">
-                          {feature.description}
-                        </CardDescription>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-        </section>
-
-        {/* Trusted By Section */}
-        <section className="border-b border-border py-12 lg:py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5 }}
-              className="text-center"
-            >
-              <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-                Trusted by leading HR teams
-              </p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="mt-16 flex items-center justify-center gap-20 sm:gap-32"
-            >
-              <div className="relative h-20 w-48 sm:h-24 sm:w-56">
-                <Image
-                  src="/kutm.png"
-                  alt="Kutumbh HRCare"
-                  fill
-                  className="object-contain"
-                />
-              </div>
-
-              <div className="relative h-20 w-48 sm:h-24 sm:w-56">
-                <Image
-                  src="/ppl.png"
-                  alt="PeopleStrong"
-                  fill
-                  className="object-contain"
-                />
-              </div>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* Pricing Section */}
-        <section id="pricing" className="border-b border-border py-20 lg:py-32">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5 }}
-              className="text-center"
-            >
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-                Simple, transparent pricing
-              </h2>
-              <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-                Start free, upgrade when you need unlimited checks
-              </p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="mt-16 flex justify-center"
-            >
-              <Card className="relative w-full max-w-lg overflow-hidden border-purple-500/20 shadow-xl shadow-purple-500/10">
-                <div className="absolute right-4 top-4">
-                  <Badge className="bg-purple-500/10 text-purple-400 border-purple-500/20">
-                    Most Popular
-                  </Badge>
-                </div>
-                <CardHeader className="text-center pb-8 pt-10">
-                  <CardTitle className="text-4xl font-bold">$49</CardTitle>
-                  <CardDescription className="text-lg">
-                    per month
-                  </CardDescription>
-                  <div className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                    <Badge
-                      variant="outline"
-                      className="border-brand-gold/20 text-brand-gold"
-                    >
-                      7-day free trial
-                    </Badge>
-                    <span>•</span>
-                    <span>3 checks included</span>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <ul className="space-y-4">
-                    {[
-                      "Unlimited compliance checks",
-                      "Multi-state coverage",
-                      "Detailed violation reports",
-                      "Priority support",
-                      "Export to PDF",
-                      "API access",
-                    ].map((benefit, index) => (
-                      <li key={index} className="flex items-center gap-3">
-                        <CheckCircle2 className="h-5 w-5 flex-shrink-0 text-purple-400" />
-                        <span className="text-muted-foreground">{benefit}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <Button
-                    size="lg"
-                    className="w-full bg-primary text-primary-foreground shadow-lg shadow-purple-500/20 transition-all hover:shadow-xl hover:shadow-purple-500/30"
-                    asChild
-                  >
-                    <Link href="/sign-up">
-                      <motion.span
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                      >
-                        Start 7-Day Free Trial
-                      </motion.span>
-                    </Link>
-                  </Button>
-
-                  <p className="text-center text-xs text-muted-foreground">
-                    No credit card required • Cancel anytime
+            <ol className="mt-14 grid gap-12 sm:grid-cols-3">
+              {[
+                {
+                  n: "01",
+                  title: "Drop in your payroll export",
+                  body: "CSV from ADP, Gusto, QuickBooks, Rippling, or a provider we haven't seen yet. We map the columns once; you don't do it again.",
+                },
+                {
+                  n: "02",
+                  title: "We check California rules",
+                  body: "Minimum wage, overtime, meal and rest premiums, paystub itemization, second-meal, final-paycheck timing, and misclassification signals — checked against the current Labor Code.",
+                },
+                {
+                  n: "03",
+                  title: "You get fixes you can export",
+                  body: "Every flagged item comes with the rule, the citation, and a correction you can paste back into payroll. Or hand to your provider.",
+                },
+              ].map((step) => (
+                <li key={step.n} className="space-y-3">
+                  <p className="font-mono text-xs text-muted-foreground">
+                    {step.n}
                   </p>
-                </CardContent>
-              </Card>
-            </motion.div>
+                  <h3 className="text-base font-medium">{step.title}</h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {step.body}
+                  </p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
-        {/* Security Section */}
+        {/* What we check */}
+        <section
+          id="coverage"
+          className="border-b border-border"
+        >
+          <div className="mx-auto max-w-3xl px-6 py-20 sm:py-28">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+              What we check
+            </p>
+            <h2 className="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
+              One jurisdiction, in depth.
+            </h2>
+            <p className="mt-6 text-base text-muted-foreground">
+              Nozel covers the rules that drive the largest payroll exposure in
+              California. Each check cites the controlling statute or wage
+              order so your team can verify the finding before acting.
+            </p>
+            <ul className="mt-10 space-y-3 text-sm leading-relaxed text-foreground">
+              {CHECKS.map((check) => (
+                <li key={check} className="flex gap-4">
+                  <span aria-hidden className="select-none text-muted-foreground">
+                    ·
+                  </span>
+                  <span>{check}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* An example report */}
+        <section
+          id="report"
+          className="border-b border-border"
+        >
+          <div className="mx-auto max-w-3xl px-6 py-20 sm:py-28">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+              An example report
+            </p>
+            <h2 className="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
+              What a check actually returns.
+            </h2>
+            <p className="mt-6 text-base text-muted-foreground">
+              Every check returns a structured, exportable list of findings with
+              citations and a suggested correction.
+            </p>
+
+            <div className="mt-10 overflow-hidden rounded-md border border-border bg-card">
+              <div className="border-b border-border px-5 py-3 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                nozel · acme-roofing · 2026-04-18
+              </div>
+              <div className="divide-y divide-border font-mono text-xs">
+                {[
+                  {
+                    id: "EMP-0421",
+                    kind: "Overtime (8h)",
+                    severity: "HIGH",
+                    amount: "$612.00",
+                    cite: "Labor Code §510",
+                  },
+                  {
+                    id: "EMP-1108",
+                    kind: "Min wage",
+                    severity: "MED",
+                    amount: "$144.00",
+                    cite: "Labor Code §1182.12",
+                  },
+                  {
+                    id: "EMP-0334",
+                    kind: "Meal premium",
+                    severity: "LOW",
+                    amount: "$36.00",
+                    cite: "IWC Wage Order §4",
+                  },
+                ].map((row) => (
+                  <div
+                    key={row.id}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-foreground"
+                  >
+                    <span className="text-muted-foreground">{row.id}</span>
+                    <span aria-hidden className="text-border">·</span>
+                    <span>{row.kind}</span>
+                    <span aria-hidden className="text-border">·</span>
+                    <span
+                      className={
+                        row.severity === "HIGH"
+                          ? "text-foreground"
+                          : "text-muted-foreground"
+                      }
+                    >
+                      {row.severity}
+                    </span>
+                    <span aria-hidden className="text-border">·</span>
+                    <span className="text-foreground">{row.amount}</span>
+                    <span aria-hidden className="text-border">·</span>
+                    <span className="text-muted-foreground">{row.cite}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="border-t border-border px-5 py-3 font-mono text-[11px] text-muted-foreground">
+                4 findings · 1 critical · export as PDF / CSV
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Security */}
         <section
           id="security"
-          className="border-b border-border py-20 lg:py-32"
+          className="border-b border-border"
         >
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5 }}
-              className="text-center"
-            >
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-                Enterprise-grade{" "}
-                <span className="text-purple-400">security</span>
-              </h2>
-              <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-                Your data is protected with bank-level encryption and compliance
-              </p>
-            </motion.div>
-
-            <motion.div
-              variants={containerVariants}
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true }}
-              className="mt-16 grid gap-8 sm:grid-cols-3"
-            >
-              <motion.div variants={itemVariants}>
-                <Card className="border-border bg-card h-full">
-                  <CardHeader>
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-purple-500/20 bg-purple-500/10">
-                      <Lock className="h-6 w-6 text-purple-400" />
-                    </div>
-                    <CardTitle className="text-xl">
-                      AES-256 Encryption
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <CardDescription className="text-muted-foreground">
-                      All data is encrypted in transit and at rest using
-                      military-grade AES-256 encryption. Your sensitive payroll
-                      information is never exposed.
-                    </CardDescription>
-                  </CardContent>
-                </Card>
-              </motion.div>
-
-              <motion.div variants={itemVariants}>
-                <Card className="border-border bg-card h-full">
-                  <CardHeader>
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-purple-500/20 bg-purple-500/10">
-                      <Shield className="h-6 w-6 text-purple-400" />
-                    </div>
-                    <CardTitle className="text-xl">SOC 2 Type II</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <CardDescription className="text-muted-foreground">
-                      Independently audited and certified for security,
-                      availability, and confidentiality. We meet the highest
-                      industry standards.
-                    </CardDescription>
-                  </CardContent>
-                </Card>
-              </motion.div>
-
-              <motion.div variants={itemVariants}>
-                <Card className="border-border bg-card h-full">
-                  <CardHeader>
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-purple-500/20 bg-purple-500/10">
-                      <Server className="h-6 w-6 text-purple-400" />
-                    </div>
-                    <CardTitle className="text-xl">
-                      Zero Data Retention
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <CardDescription className="text-muted-foreground">
-                      We analyze your payroll data and immediately delete it
-                      after generating reports. No long-term storage of
-                      sensitive information.
-                    </CardDescription>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            </motion.div>
+          <div className="mx-auto max-w-3xl px-6 py-20 sm:py-28">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+              Security
+            </p>
+            <h2 className="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
+              How your data is handled.
+            </h2>
+            <dl className="mt-10 space-y-7 text-sm leading-relaxed">
+              <div>
+                <dt className="font-medium">Encrypted in transit and at rest.</dt>
+                <dd className="mt-1 text-muted-foreground">
+                  TLS 1.2+ on every request; AES-256 for stored data. Your
+                  payroll export never leaves our infrastructure in plaintext.
+                </dd>
+              </div>
+              <div>
+                <dt className="font-medium">Never used for model training.</dt>
+                <dd className="mt-1 text-muted-foreground">
+                  Your files are processed for the check you ran, then
+                  discarded. They are not retained for fine-tuning, evaluation,
+                  or any other model work — ours or anyone else's.
+                </dd>
+              </div>
+              <div>
+                <dt className="font-medium">Deletable on request.</dt>
+                <dd className="mt-1 text-muted-foreground">
+                  Files are deleted after each check, or sooner on request.
+                  Email{" "}
+                  <a
+                    href="mailto:hello@nozel.io"
+                    className="underline-offset-4 hover:underline"
+                  >
+                    hello@nozel.io
+                  </a>{" "}
+                  and we'll action it the same business day.
+                </dd>
+              </div>
+            </dl>
           </div>
         </section>
 
-        {/* FAQ Section */}
-        <section id="faq" className="border-b border-border py-20 lg:py-32">
-          <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5 }}
-              className="text-center"
-            >
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-                Frequently asked questions
-              </h2>
-              <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-                Everything you need to know about Nozel
-              </p>
-            </motion.div>
+        {/* CTA strip */}
+        <section className="border-b border-border">
+          <div className="mx-auto max-w-3xl px-6 py-20 sm:py-28">
+            <h2 className="text-2xl font-medium tracking-tight sm:text-3xl">
+              Book a demo.
+            </h2>
+            <p className="mt-4 text-base text-muted-foreground">
+              We'll walk through your stack and show you what Nozel catches in
+              a sample of your payroll.
+            </p>
+            <div className="mt-8">
+              <Button asChild size="lg" className="group">
+                <Link href="/book-demo">
+                  Book a demo
+                  <span
+                    aria-hidden
+                    className="ml-2 inline-block transition-transform group-hover:translate-x-0.5"
+                  >
+                    →
+                  </span>
+                </Link>
+              </Button>
+            </div>
+            <p className="mt-6 text-sm text-muted-foreground">
+              Pricing is calibrated per workspace — we'll walk through it on
+              the call.
+            </p>
+          </div>
+        </section>
 
-            <motion.div
-              variants={containerVariants}
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true }}
-              className="mt-16 space-y-4"
-            >
-              {faqs.map((faq, index) => (
-                <motion.div key={index} variants={itemVariants}>
-                  <Card className="border-border bg-card">
-                    <CardHeader>
-                      <CardTitle className="text-lg font-semibold">
-                        {faq.question}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <CardDescription className="text-base text-muted-foreground leading-relaxed">
-                        {faq.answer}
-                      </CardDescription>
-                    </CardContent>
-                  </Card>
-                </motion.div>
+        {/* FAQ */}
+        <section
+          id="faq"
+          className="border-b border-border"
+        >
+          <div className="mx-auto max-w-3xl px-6 py-20 sm:py-28">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+              FAQ
+            </p>
+            <h2 className="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
+              What teams ask first.
+            </h2>
+            <div className="mt-10 divide-y divide-border border-y border-border">
+              {FAQS.map((faq) => (
+                <details
+                  key={faq.q}
+                  className="group py-5"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-base font-medium">
+                    <span>{faq.q}</span>
+                    <span
+                      aria-hidden
+                      className="font-mono text-xs text-muted-foreground transition-transform group-open:rotate-45"
+                    >
+                      +
+                    </span>
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                    {faq.a}
+                  </p>
+                </details>
               ))}
-            </motion.div>
+            </div>
           </div>
         </section>
       </main>
 
       <Footer />
-
-      <style jsx>{`
-        .bg-grid-pattern {
-          background-image: linear-gradient(
-              to right,
-              rgba(139, 92, 246, 0.1) 1px,
-              transparent 1px
-            ),
-            linear-gradient(
-              to bottom,
-              rgba(139, 92, 246, 0.1) 1px,
-              transparent 1px
-            );
-          background-size: 64px 64px;
-        }
-      `}</style>
     </div>
   );
 }

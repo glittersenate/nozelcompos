@@ -2,72 +2,80 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * V2 tokens — dark default.
+ * Light tokens kept below for forward-compat; the root layout hard-codes
+ * <html className="dark">, so only the .dark set is observed today.
+ */
+
 :root {
   --background: 0 0% 100%;
-  --foreground: 224 71.4% 4.1%;
+  --foreground: 24 14% 7%;
 
   --card: 0 0% 100%;
-  --card-foreground: 224 71.4% 4.1%;
+  --card-foreground: 24 14% 7%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 224 71.4% 4.1%;
+  --popover-foreground: 24 14% 7%;
 
-  --primary: 239 84% 67%;
-  --primary-foreground: 210 40% 98%;
+  --primary: 24 8% 10%;
+  --primary-foreground: 36 22% 90%;
 
-  --secondary: 220 14.3% 95.9%;
-  --secondary-foreground: 220.9 39.3% 11%;
+  --secondary: 24 8% 96%;
+  --secondary-foreground: 24 14% 7%;
 
-  --muted: 220 14.3% 95.9%;
-  --muted-foreground: 220 8.9% 46.1%;
+  --muted: 24 8% 96%;
+  --muted-foreground: 24 6% 40%;
 
-  --accent: 258 90% 66%;
-  --accent-foreground: 210 40% 98%;
+  --accent: 24 8% 96%;
+  --accent-foreground: 24 14% 7%;
 
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
+  --destructive: 0 60% 45%;
+  --destructive-foreground: 36 22% 90%;
 
-  --border: 220 13% 91%;
-  --input: 220 13% 91%;
-  --ring: 220 13% 91%;
+  --border: 24 8% 90%;
+  --input: 24 8% 90%;
+  --ring: 24 8% 10%;
 
-  --radius: 0.5rem;
-  --brand-purple: 262 83% 67%;
-  --brand-gold: 48 96% 53%;
+  --radius: 0.375rem;
 }
 
 .dark {
-  --background: 224 71% 4%;
-  --foreground: 213 31% 91%;
+  /* V2 tokens — dark default.
+   * Background: true OLED black #000000 (0 0% 0%).
+   * Surfaces step up in tiny lifts so hierarchy still reads on
+   * a true-black canvas without washing out the OLED feel.
+   * Foreground stays warm cream; primary stays warm graphite
+   * so the brand voice is unchanged. */
+  --background: 0 0% 0%;
+  --foreground: 36 22% 90%;
 
-  --card: 224 71% 4%;
-  --card-foreground: 213 31% 91%;
+  --card: 24 8% 6%;
+  --card-foreground: 36 22% 90%;
 
-  --popover: 224 71% 4%;
-  --popover-foreground: 213 31% 91%;
+  --popover: 24 8% 6%;
+  --popover-foreground: 36 22% 90%;
 
-  --primary: 239 84% 67%;
-  --primary-foreground: 210 40% 98%;
+  --primary: 24 8% 10%;
+  --primary-foreground: 36 22% 90%;
 
-  --secondary: 215 27.9% 16.9%;
-  --secondary-foreground: 213 31% 91%;
+  --secondary: 24 8% 9%;
+  --secondary-foreground: 36 22% 90%;
 
-  --muted: 215.4 16.3% 46.9%;
-  --muted-foreground: 215 20.2% 65.1%;
+  --muted: 24 8% 9%;
+  --muted-foreground: 36 8% 60%;
 
-  --accent: 258 90% 66%;
-  --accent-foreground: 210 40% 98%;
+  --accent: 24 8% 12%;
+  --accent-foreground: 36 22% 90%;
 
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 40% 98%;
+  --destructive: 0 60% 45%;
+  --destructive-foreground: 36 22% 90%;
 
-  --border: 217.2 32.6% 17.5%;
-  --input: 217.2 32.6% 17.5%;
-  --ring: 220 70% 50%;
+  --border: 24 8% 14%;
+  --input: 24 8% 14%;
+  --ring: 36 8% 50%;
 
-  --radius: 0.5rem;
-  --brand-purple: 262 83% 67%;
-  --brand-gold: 48 96% 53%;
+  --radius: 0.375rem;
 }
 
 @layer base {
@@ -77,6 +85,7 @@
 
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv11";
   }
 }
 

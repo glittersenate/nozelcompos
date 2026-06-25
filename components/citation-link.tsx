@@ -25,12 +25,12 @@ export function CitationLink({ citation, className }: CitationLinkProps) {
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className={`inline-flex items-center gap-1 text-purple-600 dark:text-purple-400 underline decoration-purple-500/50 hover:decoration-purple-500 hover:text-purple-700 dark:hover:text-purple-300 transition-colors ${
+          className={`inline-flex items-center gap-1 text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground transition-colors ${
             className || ""
           }`}
         >
           <span>{citation}</span>
-          <ExternalLink className="h-3 w-3 text-purple-500" />
+          <ExternalLink className="h-3 w-3 text-muted-foreground" />
         </a>
       </TooltipTrigger>
       <TooltipContent side="top" className="max-w-xs">
@@ -43,7 +43,7 @@ export function CitationLink({ citation, className }: CitationLinkProps) {
                 Effective: {preview.effectiveDate}
               </p>
             )}
-            <p className="text-xs opacity-75 pt-1 border-t border-white/20">
+            <p className="text-xs opacity-75 pt-1 border-t border-border">
               Click to view official source
             </p>
           </div>

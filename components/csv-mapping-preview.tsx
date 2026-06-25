@@ -29,7 +29,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Loader2,
-  Sparkles,
 } from "lucide-react";
 import {
   type ParsedCSVResult,
@@ -247,25 +246,25 @@ export function CSVMappingPreview({
   const issueBadges = useMemo(() => {
     const badges: { label: string; variant?: "destructive" | "outline" }[] = [];
     if (hasSuggestedMappings) {
-      badges.push({ label: "⚠️ Column Mapping Needed", variant: "outline" });
+      badges.push({ label: "Column mapping needed", variant: "outline" });
     }
     const missingCount = parseResult.dataIssues?.missingNameRows?.length ?? 0;
     if (missingCount > 0) {
       badges.push({
-        label: `❌ ${missingCount} Missing Names`,
+        label: `${missingCount} missing names`,
         variant: "destructive",
       });
     }
     const negPay = parseResult.dataIssues?.negativePayRows?.length ?? 0;
     if (negPay > 0) {
       badges.push({
-        label: `⚠️ ${negPay} Negative Pay Values`,
+        label: `${negPay} negative pay values`,
         variant: "outline",
       });
     }
     const anomalies = parseResult.dataIssues?.anomalies?.length ?? 0;
     if (anomalies > 0) {
-      badges.push({ label: "⚠️ Data Quality Risks", variant: "outline" });
+      badges.push({ label: "Data quality risks", variant: "outline" });
     }
     return badges;
   }, [hasSuggestedMappings, parseResult.dataIssues]);
@@ -296,19 +295,19 @@ export function CSVMappingPreview({
         setCorrections(result.corrections_applied);
         setShowAIFix(true);
         toast({
-          title: "AI corrections ready",
+          title: "Auto-corrections ready",
           description: `${result.total_corrections} fixes applied`,
         });
       } else {
         toast({
-          title: "AI fix failed",
+          title: "Auto-fix failed",
           description: result.error || "Unknown error",
           variant: "destructive",
         });
       }
     } catch (error) {
       toast({
-        title: "AI fix failed",
+        title: "Auto-fix failed",
         description: error instanceof Error ? error.message : "Unknown error",
         variant: "destructive",
       });
@@ -435,8 +434,8 @@ export function CSVMappingPreview({
       {/* Header with close button */}
       <div className="border-b border-border px-6 py-4 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Review Data</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h1 className="text-base font-medium text-foreground">Review data</h1>
+          <p className="text-xs text-muted-foreground mt-1 font-mono">
             {file.name} — Address issues before processing
           </p>
         </div>
@@ -454,12 +453,12 @@ export function CSVMappingPreview({
         <div className="space-y-6 p-6 max-w-7xl mx-auto">
           {/* Issue badges - Professional styling */}
           {issueBadges.length > 0 && (
-            <div className="flex flex-wrap gap-2 animate-in fade-in-50 duration-300">
+            <div className="flex flex-wrap gap-2">
               {issueBadges.map((badge) => (
                 <Badge
                   key={badge.label}
                   variant={badge.variant ?? "outline"}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal"
                 >
                   <AlertCircle className="h-3.5 w-3.5" />
                   {badge.label}
@@ -470,8 +469,10 @@ export function CSVMappingPreview({
 
           {/* Column Mapping Section */}
           {hasSuggestedMappings && (
-            <div className="space-y-3 border border-border p-5 rounded-lg">
-              <h3 className="text-sm font-semibold">Map Columns</h3>
+            <div className="space-y-3 border border-border p-5 rounded-md">
+              <h3 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                Map columns
+              </h3>
               <div className="space-y-2 max-h-80 overflow-y-auto">
                 {Object.entries(parseResult.suggestedMappings ?? {}).map(
                   ([originalCol, suggested]) => (
@@ -520,11 +521,11 @@ export function CSVMappingPreview({
           <div className="space-y-3">
             {/* Edit mode indicator */}
             {editMode && (
-              <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3 flex items-center justify-between">
+              <div className="bg-card border border-border rounded-md p-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                  <p className="text-sm text-blue-900 dark:text-blue-100">
-                    <span className="font-semibold">Edit mode active</span> —
+                  <AlertCircle className="h-4 w-4 text-muted-foreground" />
+                  <p className="text-sm text-foreground">
+                    <span className="font-medium">Edit mode active</span> —
                     Click any cell to edit
                   </p>
                 </div>
@@ -534,7 +535,7 @@ export function CSVMappingPreview({
                   onClick={handleToggleEditMode}
                   className="text-xs"
                 >
-                  Done Editing
+                  Done editing
                 </Button>
               </div>
             )}
@@ -545,10 +546,10 @@ export function CSVMappingPreview({
                 Preparing preview…
               </div>
             )}
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <AlertTriangle className="h-4 w-4 text-amber-600" />
+            <div className="flex items-center gap-2 text-xs font-normal uppercase tracking-wider text-muted-foreground">
+              <AlertTriangle className="h-3 w-3" />
               Preview first {Math.min(previewRows.length, rowLimit)} rows
-              <span className="ml-2 text-xs text-muted-foreground font-normal">
+              <span className="ml-2 text-xs text-muted-foreground font-normal normal-case">
                 Showing {Math.min(rowLimit, previewRows.length)} of{" "}
                 {parseResult.totalRows}
               </span>
@@ -587,14 +588,14 @@ export function CSVMappingPreview({
                       {previewHeaders.map((header) => (
                         <TableHead
                           key={header}
-                          className="text-xs align-top bg-purple-50 dark:bg-purple-950/20"
+                          className="text-xs align-top"
                         >
                           <div className="flex flex-col gap-1">
-                            <span className="font-semibold text-sm">
+                            <span className="font-medium text-sm text-foreground">
                               {header}
                             </span>
                             {mappings[header] && (
-                              <span className="text-xs text-muted-foreground flex items-center gap-1">
+                              <span className="text-xs text-muted-foreground flex items-center gap-1 font-mono">
                                 <ArrowRight className="h-3 w-3" />{" "}
                                 {mappings[header]}
                               </span>
@@ -646,13 +647,13 @@ export function CSVMappingPreview({
                               canonical === "hourly_rate" &&
                               missingHourlyRateSet.has(rowNumber);
                             const cellClasses = isMissingName
-                              ? "border-l-2 border-amber-500 bg-amber-50/50 dark:bg-amber-950/20"
+                              ? "border-l-2 border-foreground/40"
                               : isNegativePay
-                                ? "bg-orange-50/50 dark:bg-orange-950/20"
+                                ? "border-l-2 border-foreground/30"
                                 : hasInvalidHours
-                                  ? "border-l-2 border-orange-500 bg-orange-50/50 dark:bg-orange-950/20"
+                                  ? "border-l-2 border-foreground/40"
                                   : hasMissingHourlyRate
-                                    ? "border-l-2 border-amber-500 bg-amber-50/50 dark:bg-amber-950/20"
+                                    ? "border-l-2 border-foreground/40"
                                     : "";
 
                             const isEditing =
@@ -698,21 +699,21 @@ export function CSVMappingPreview({
                                         setEditingCell(null);
                                       }
                                     }}
-                                    className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-blue-400 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    className="w-full px-3 py-2 text-sm bg-background border border-foreground/40 rounded focus:outline-none focus:ring-2 focus:ring-foreground/20 font-mono"
                                   />
                                 ) : (
-                                  <span className="inline-block px-3 py-2 text-sm">
+                                  <span className="inline-block px-3 py-2 text-sm font-mono">
                                     {editedValue && editedValue !== value ? (
-                                      <span className="text-green-700 dark:text-green-400 font-medium">
+                                      <span className="text-foreground font-medium">
                                         {displayValue ?? ""}
                                       </span>
                                     ) : hasCorrection ? (
-                                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                                      <span className="text-foreground font-medium">
                                         {displayValue ?? ""}
                                       </span>
                                     ) : (
                                       <span
-                                        className={!value ? "text-red-500" : ""}
+                                        className={!value ? "text-muted-foreground" : "text-foreground"}
                                       >
                                         {displayValue ?? ""}
                                       </span>
@@ -733,18 +734,17 @@ export function CSVMappingPreview({
 
           <Separator />
 
-          {/* AI Auto-Fix Section */}
+          {/* Auto-Fix Section */}
           {hasDataIssues && shouldShowAIFix && !showAIFix && !editMode && (
-            <div className="border border-border p-4 rounded-lg">
+            <div className="border border-border p-4 rounded-md">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <Sparkles className="h-5 w-5 text-primary" />
                   <div>
-                    <p className="text-sm font-semibold text-foreground">
-                      Fix data issues
+                    <p className="text-sm font-medium text-foreground">
+                      Resolve data issues
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Choose AI to fix automatically or manually edit cells
+                      Auto-fix common issues, or edit cells manually
                     </p>
                   </div>
                 </div>
@@ -755,7 +755,7 @@ export function CSVMappingPreview({
                     onClick={handleToggleEditMode}
                     className="whitespace-nowrap"
                   >
-                    ✏️ Edit Manually
+                    Edit manually
                   </Button>
                   <Button
                     size="sm"
@@ -769,10 +769,7 @@ export function CSVMappingPreview({
                         Analyzing
                       </>
                     ) : (
-                      <>
-                        <Sparkles className="h-4 w-4 mr-2" />
-                        Fix with AI
-                      </>
+                      "Run auto-fix"
                     )}
                   </Button>
                 </div>
@@ -782,13 +779,15 @@ export function CSVMappingPreview({
 
           {/* Corrections Display */}
           {showAIFix && correctedData && correctedData.length > 0 && (
-            <div className="space-y-4 border border-border p-5 rounded-lg">
+            <div className="space-y-4 border border-border p-5 rounded-md">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
-                  <h3 className="text-sm font-semibold">Data Corrections</h3>
+                  <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
+                  <h3 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Data corrections
+                  </h3>
                 </div>
-                <Badge variant="secondary" className="text-xs">
+                <Badge variant="secondary" className="text-xs font-normal">
                   {corrections.length}{" "}
                   {corrections.length === 1 ? "fix" : "fixes"}
                 </Badge>
@@ -799,29 +798,29 @@ export function CSVMappingPreview({
                   <Table className="text-xs">
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-12 h-10">Row</TableHead>
-                        <TableHead className="h-10">Field</TableHead>
-                        <TableHead className="h-10">Original</TableHead>
-                        <TableHead className="h-10">Corrected</TableHead>
-                        <TableHead className="max-w-xs h-10">Reason</TableHead>
+                        <TableHead className="w-12 h-10 font-normal uppercase tracking-wider text-muted-foreground">Row</TableHead>
+                        <TableHead className="h-10 font-normal uppercase tracking-wider text-muted-foreground">Field</TableHead>
+                        <TableHead className="h-10 font-normal uppercase tracking-wider text-muted-foreground">Original</TableHead>
+                        <TableHead className="h-10 font-normal uppercase tracking-wider text-muted-foreground">Corrected</TableHead>
+                        <TableHead className="max-w-xs h-10 font-normal uppercase tracking-wider text-muted-foreground">Reason</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {corrections.map((correction, idx) => (
                         <TableRow key={idx} className="transition-colors">
-                          <TableCell className="font-medium text-muted-foreground">
+                          <TableCell className="font-mono text-xs text-muted-foreground">
                             {correction.employee_index + 1}
                           </TableCell>
-                          <TableCell className="font-medium text-foreground">
+                          <TableCell className="font-mono text-xs text-foreground">
                             {correction.field}
                           </TableCell>
                           <TableCell>
-                            <span className="line-through text-muted-foreground text-xs">
+                            <span className="line-through text-muted-foreground text-xs font-mono">
                               {String(correction.before)}
                             </span>
                           </TableCell>
                           <TableCell>
-                            <span className="text-green-700 dark:text-green-400 font-medium">
+                            <span className="text-foreground font-medium font-mono text-xs">
                               {String(correction.after)}
                             </span>
                           </TableCell>
@@ -839,8 +838,10 @@ export function CSVMappingPreview({
 
           {/* Data Issues Detail Section */}
           {hasDataIssues && (
-            <div className="space-y-3 border border-border p-5 rounded-lg">
-              <h3 className="text-sm font-semibold">Data Quality Summary</h3>
+            <div className="space-y-3 border border-border p-5 rounded-md">
+              <h3 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                Data quality summary
+              </h3>
               <div className="space-y-2 text-sm text-muted-foreground">
                 {(parseResult.dataIssues?.anomalies?.length ?? 0) > 0 && (
                   <div>
@@ -926,7 +927,7 @@ export function CSVMappingPreview({
                   Applying
                 </>
               ) : (
-                "Apply Changes"
+                "Apply changes"
               )}
             </Button>
           </>
@@ -945,7 +946,7 @@ export function CSVMappingPreview({
                 Applying
               </>
             ) : (
-              "Apply & Continue"
+              "Apply & continue"
             )}
           </Button>
         )}
@@ -971,7 +972,7 @@ export function CSVMappingPreview({
                   Applying
                 </>
               ) : (
-                "Apply & Continue"
+                "Apply & continue"
               )}
             </Button>
           </>
@@ -989,7 +990,7 @@ export function CSVMappingPreview({
                 Processing
               </>
             ) : (
-              "Apply Corrections"
+              "Apply corrections"
             )}
           </Button>
         )}
@@ -997,8 +998,8 @@ export function CSVMappingPreview({
 
       {/* Fullscreen translucent loading overlay */}
       {overlayVisible && (
-        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center">
-          <div className="rounded-lg bg-background/90 border border-border px-6 py-4 flex items-center gap-3 shadow-lg">
+        <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center">
+          <div className="rounded-md bg-card border border-border px-6 py-4 flex items-center gap-3">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             <div className="text-sm">
               <p className="font-medium text-foreground">

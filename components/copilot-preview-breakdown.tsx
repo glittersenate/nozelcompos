@@ -22,13 +22,15 @@ export function CopilotPreviewBreakdown({
 
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold text-purple-400">Breakdown</p>
+      <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+        Breakdown
+      </p>
       <div className="flex flex-wrap gap-2">
         {entries.map(([key, value]) => (
           <Badge
             key={key}
             variant="outline"
-            className="border-purple-500/30 bg-purple-500/10 text-xs"
+            className="text-xs"
           >
             {formatLabel(key)}: {value}
           </Badge>

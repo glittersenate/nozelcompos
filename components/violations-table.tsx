@@ -355,7 +355,7 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
                       data-violation-row
                       className={
                         isSelected
-                          ? "ring-2 ring-inset ring-purple-500/50 bg-accent/50"
+                          ? "bg-accent"
                           : ""
                       }
                       onClick={() =>
@@ -387,22 +387,22 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
                           <p>{violation.description}</p>
                           {violation.law_citation && (
                             <p className="text-xs text-muted-foreground">
-                              <strong>📋 Citation:</strong>{" "}
+                              <strong>Citation:</strong>{" "}
                               <CitationLink citation={violation.law_citation} />
                             </p>
                           )}
                           {violation.penalty_estimate && (
-                            <p className="text-xs text-red-600 dark:text-red-400">
-                              <strong>⚠️ Penalty:</strong>{" "}
+                            <p className="text-xs text-foreground">
+                              <strong>Penalty:</strong>{" "}
                               {violation.penalty_estimate}
                             </p>
                           )}
                           {violation.suggested_fix && (
-                            <div className="bg-green-50 dark:bg-green-950/30 p-2 rounded border border-green-200 dark:border-green-800">
+                            <div className="border-l border-foreground/30 pl-3 py-1">
                               <div className="flex items-start gap-2">
-                                <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
+                                <CheckCircle2 className="h-4 w-4 shrink-0 text-muted-foreground mt-0.5" />
                                 <div className="flex-1">
-                                  <p className="text-xs text-green-700 dark:text-green-300 font-semibold">
+                                  <p className="text-xs font-medium text-foreground">
                                     {hasMultiStep
                                       ? getFixPreview(violation.suggested_fix)
                                       : violation.suggested_fix}
@@ -410,7 +410,7 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
                                   {hasMultiStep && (
                                     <button
                                       onClick={() => toggleRow(violation.id)}
-                                      className="text-xs text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 font-medium mt-1 flex items-center gap-1"
+                                      className="text-xs text-muted-foreground hover:text-foreground font-medium mt-1 flex items-center gap-1"
                                       aria-label={
                                         isExpanded
                                           ? "Collapse fix steps"
@@ -420,12 +420,12 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
                                       {isExpanded ? (
                                         <>
                                           <ChevronUp className="h-3 w-3" />
-                                          Hide Steps
+                                          Hide steps
                                         </>
                                       ) : (
                                         <>
                                           <ChevronDown className="h-3 w-3" />
-                                          View Steps
+                                          View steps
                                         </>
                                       )}
                                     </button>
@@ -438,13 +438,13 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
                       </TableCell>
                     </TableRow>
                     {hasMultiStep && isExpanded && (
-                      <TableRow className="bg-green-50 dark:bg-green-950/20">
+                      <TableRow className="bg-accent/40">
                         <TableCell colSpan={4} className="p-4">
                           <div className="pl-4 space-y-3">
-                            <h4 className="font-semibold text-green-900 dark:text-green-100">
-                              Fix Instructions
+                            <h4 className="font-medium text-foreground">
+                              Fix instructions
                             </h4>
-                            <div className="text-sm text-green-800 dark:text-green-200 space-y-2">
+                            <div className="text-sm text-muted-foreground space-y-2">
                               {(violation.suggested_fix || "")
                                 .split("\n")
                                 .map((line, idx) => {
@@ -459,7 +459,7 @@ export function ViolationsTable({ violations }: ViolationsTableProps) {
                                   return (
                                     <div key={idx} className="flex gap-3">
                                       {hasNumber && (
-                                        <span className="font-semibold text-green-600 dark:text-green-400 flex-shrink-0 min-w-[24px]">
+                                        <span className="font-mono text-muted-foreground shrink-0 min-w-[24px] tabular-nums">
                                           {line.trim().match(/^\d+/)?.[0]}.
                                         </span>
                                       )}

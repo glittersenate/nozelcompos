@@ -1,29 +1,44 @@
 export default function WebhooksDocsPage() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="text-2xl font-bold mb-4">Webhooks</h1>
-      <p className="text-sm text-muted-foreground mb-6">
-        Integrate webhook notifications to receive updates when batch jobs
-        complete.
-      </p>
+    <main className="mx-auto max-w-3xl px-6 py-16 space-y-12">
+      <div className="space-y-3 border-b border-border pb-8">
+        <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+          Docs · Webhooks
+        </p>
+        <h1 className="text-3xl font-medium text-foreground tracking-tight">
+          Webhooks
+        </h1>
+        <p className="text-muted-foreground max-w-xl">
+          Receive notifications when batch jobs complete.
+        </p>
+      </div>
 
-      <section className="space-y-2 mb-8">
-        <h2 className="text-xl font-semibold">Events</h2>
-        <ul className="list-disc pl-6 text-sm">
+      <section className="space-y-3">
+        <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+          Events
+        </h2>
+        <ul className="space-y-2 text-sm text-muted-foreground">
           <li>
-            <strong>batch.completed</strong> — Sent when a batch finishes
-            successfully.
+            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+              batch.completed
+            </code>{" "}
+            — Sent when a batch finishes successfully.
           </li>
           <li>
-            <strong>batch.failed</strong> — Sent when a batch fails to process.
+            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+              batch.failed
+            </code>{" "}
+            — Sent when a batch fails to process.
           </li>
         </ul>
       </section>
 
-      <section className="space-y-2 mb-8">
-        <h2 className="text-xl font-semibold">Payload</h2>
-        <pre className="bg-muted p-4 rounded text-xs overflow-x-auto">
-          {`{
+      <section className="space-y-3">
+        <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+          Payload
+        </h2>
+        <pre className="rounded-md border border-border bg-muted p-4 overflow-x-auto text-xs font-mono text-foreground">
+{`{
   "event": "batch.completed",
   "batch_id": "uuid",
   "timestamp": "2026-01-21T10:30:00Z",
@@ -38,14 +53,16 @@ export default function WebhooksDocsPage() {
         </pre>
       </section>
 
-      <section className="space-y-2 mb-8">
-        <h2 className="text-xl font-semibold">Signature</h2>
-        <p className="text-sm">
-          Each request includes <code>X-Nozel-Signature</code> with HMAC-SHA256
-          using your API key.
+      <section className="space-y-3">
+        <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+          Signature
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Each request includes <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">X-Nozel-Signature</code>{" "}
+          with HMAC-SHA256 using your API key.
         </p>
-        <pre className="bg-muted p-4 rounded text-xs overflow-x-auto">
-          {`const crypto = require('crypto');
+        <pre className="rounded-md border border-border bg-muted p-4 overflow-x-auto text-xs font-mono text-foreground">
+{`const crypto = require('crypto');
 function verifyWebhookSignature(payload, signature, apiKey) {
   const hmac = crypto.createHmac('sha256', apiKey);
   hmac.update(JSON.stringify(payload));
@@ -55,12 +72,14 @@ function verifyWebhookSignature(payload, signature, apiKey) {
         </pre>
       </section>
 
-      <section className="space-y-2">
-        <h2 className="text-xl font-semibold">Retry Policy</h2>
-        <p className="text-sm">
+      <section className="space-y-3">
+        <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+          Retry policy
+        </h2>
+        <p className="text-sm text-muted-foreground">
           We retry failed deliveries with the following schedule: immediate
-          attempt, then after 5 seconds, then after 25 seconds. Return 2xx to
-          acknowledge successful delivery.
+          attempt, then after 5 seconds, then after 25 seconds. Return 2xx
+          to acknowledge successful delivery.
         </p>
       </section>
     </main>

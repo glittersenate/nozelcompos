@@ -164,15 +164,14 @@ export function ApiKeysManager({
 
   if (!isProUser) {
     return (
-      <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-4 flex items-start gap-3">
-        <AlertCircle className="h-5 w-5 text-amber-400 flex-shrink-0 mt-0.5" />
+      <div className="rounded-md border border-border bg-card p-4 flex items-start gap-3">
+        <AlertCircle className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
         <div>
-          <p className="text-sm font-medium text-amber-400">
-            API Access Requires Pro Plan
+          <p className="text-sm font-medium text-foreground">
+            API access is gated
           </p>
           <p className="text-sm text-muted-foreground mt-1">
-            Upgrade to Pro to generate API keys and integrate Nozel into your
-            applications.
+            Contact us to enable API keys for your workspace.
           </p>
         </div>
       </div>
@@ -247,9 +246,9 @@ export function ApiKeysManager({
                       <Copy className="h-4 w-4" />
                     </Button>
                   </div>
-                  <p className="text-xs text-amber-400">
-                    ⚠️ Save this key securely - you won't be able to see it
-                    again!
+                  <p className="text-xs text-muted-foreground">
+                    ⚠ Save this key securely — you won't be able to see it
+                    again.
                   </p>
                 </div>
               )}

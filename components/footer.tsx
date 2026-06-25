@@ -1,85 +1,76 @@
 import Link from "next/link";
 
 export function Footer() {
+  const year = new Date().getFullYear();
+
   return (
-    <footer className="border-t border-border bg-card">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-          {/* Brand Column */}
-          <div className="space-y-4">
-            <h3 className="text-xl font-bold">
-              <span className="bg-gradient-to-r from-purple-400 to-pink-600 bg-clip-text text-transparent">
-                N
-              </span>
-              <span>OZEL</span>
-            </h3>
-            <p className="text-sm text-muted-foreground max-w-xs">
-              AI-powered payroll compliance checker. Prevent costly labor law
-              violations in seconds.
+    <footer className="border-t border-border bg-background">
+      <div className="mx-auto max-w-6xl px-6 py-14">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
+          {/* Brand */}
+          <div className="md:col-span-6 space-y-3">
+            <Link href="/" className="text-base font-medium tracking-tight">
+              Nozel
+            </Link>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              California payroll compliance. Checked before it becomes
+              expensive.
             </p>
           </div>
 
-          {/* Product Links */}
-          <div className="space-y-4">
-            <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground">
+          {/* Product */}
+          <div className="md:col-span-3">
+            <h4 className="mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Product
             </h4>
-            <ul className="space-y-3">
+            <ul className="space-y-2.5">
               <li>
                 <Link
-                  href="/#pricing"
+                  href="/#how-it-works"
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Pricing
+                  How it works
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/#faq"
+                  href="/#coverage"
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Documentation
+                  What we check
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/contact"
+                  href="/#security"
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Support
+                  Security
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/sign-in"
+                  href="/book-demo"
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Sign In
+                  Book a demo
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Legal Links */}
-          <div className="space-y-4">
-            <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground">
-              Legal
+          {/* Company */}
+          <div className="md:col-span-3">
+            <h4 className="mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Company
             </h4>
-            <ul className="space-y-3">
+            <ul className="space-y-2.5">
               <li>
                 <Link
-                  href="/privacy"
+                  href="/sign-in"
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/terms"
-                  className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  Terms of Service
+                  Sign in
                 </Link>
               </li>
               <li>
@@ -90,14 +81,34 @@ export function Footer() {
                   Contact
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/privacy"
+                  className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Privacy
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/terms"
+                  className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Terms
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 border-t border-border pt-8">
-          <p className="text-center text-sm text-muted-foreground">
-            © {new Date().getFullYear()} Nozel. All rights reserved.
-          </p>
+        <div className="mt-12 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground md:flex-row md:items-center md:justify-between">
+          <p>© {year} Nozel, Inc.</p>
+          <a
+            href="mailto:hello@nozel.io"
+            className="transition-colors hover:text-foreground"
+          >
+            hello@nozel.io
+          </a>
         </div>
       </div>
     </footer>

@@ -40,18 +40,42 @@ export async function getUser(userId: string): Promise<User | null> {
     .single();
   if (error) {
     if (error.code === "PGRST116") return null;
+    console.error("[getUser] supabase error:", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      userId,
+    });
     handleError(error);
   }
   return data as User;
 }
 
 export async function createUser(data: UserInsert): Promise<User> {
-  // Try to upsert the user with ignoreDuplicates to avoid overwriting existing rows
+  // Try to upsert the user with ignoreDuplicates keyed on id.
+  // The onConflict only fires on the `id` column, so a brand-new email
+  // is inserted normally. If the email already exists in the table
+  // (e.g. the user previously had a different Clerk ID and we lost the
+  // original `users` row during the Supabase pause), Postgres still
+  // raises 23505 on the `users_email_key` unique index — we handle that
+  // in the reconciliation branch below.
   const { error } = await supabaseAdmin
     .from("users")
     .upsert(data, { onConflict: "id", ignoreDuplicates: true });
 
-  // If upsert succeeds, fetch and return the live DB record
+  if (error) {
+    console.error("[createUser] upsert error:", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      userId: data.id,
+      email: data.email,
+    });
+  }
+
+  // Happy path: upsert succeeded, fetch and return the live record.
   if (!error) {
     const user = await getUser(data.id);
     if (user) {
@@ -60,9 +84,11 @@ export async function createUser(data: UserInsert): Promise<User> {
     throw new Error("User not found after upsert");
   }
 
-  // If upsert fails, try to find existing user by email
+  // Conflict path: 23505 (unique violation) usually means the email is
+  // already in the `users` table under a different Clerk ID. Find the
+  // existing row and reconcile so the new Clerk ID owns the record.
   if (error.code === "23505" || error.code === "PGRST116") {
-    console.warn("User lookup by email:", data.email);
+    console.warn("[createUser] reconciling by email:", data.email);
     const { data: existingUser, error: fetchError } = await supabaseAdmin
       .from("users")
       .select()
@@ -70,35 +96,53 @@ export async function createUser(data: UserInsert): Promise<User> {
       .single();
 
     if (!fetchError && existingUser) {
-      // If the existing user has a different ID, reconcile by updating the old record
-      // to use the new data.id (preserving auth consistency)
-      if (existingUser.id !== data.id) {
-        // Delete the old record to avoid ID conflicts
-        await supabaseAdmin.from("users").delete().eq("id", existingUser.id);
-
-        // Insert the new record with the requested data.id
-        const { error: insertError } = await supabaseAdmin
-          .from("users")
-          .insert(data)
-          .select()
-          .single();
-
-        if (insertError) handleError(insertError);
-
-        // Fetch and return the newly inserted user
-        const newUser = await getUser(data.id);
-        if (newUser) {
-          return newUser;
-        }
-        throw new Error("User not found after ID reconciliation");
+      // Same Clerk ID — return the row as-is. The caller will overwrite
+      // mutable fields on next mutation if needed.
+      if (existingUser.id === data.id) {
+        return existingUser as User;
       }
 
-      // If IDs already match, return the existing user with any field updates
-      return existingUser as User;
+      // Different Clerk ID — the user previously existed with a stale
+      // ID. Update the existing row in place to adopt the new Clerk ID
+      // and refresh trial state. This is atomic (single statement) and
+      // avoids the delete+insert race that lost the row in the past.
+      const { data: updated, error: updateError } = await supabaseAdmin
+        .from("users")
+        .update({
+          id: data.id,
+          name: data.name,
+          trial_started_at: data.trial_started_at,
+          trial_checks_used: data.trial_checks_used,
+          subscription_status: data.subscription_status,
+          email_notifications_enabled: data.email_notifications_enabled,
+        })
+        .eq("id", existingUser.id)
+        .select()
+        .single();
+
+      if (updateError) {
+        console.error("[createUser] reconcile update error:", {
+          code: updateError.code,
+          message: updateError.message,
+          details: updateError.details,
+        });
+        handleError(updateError);
+      }
+
+      if (updated) {
+        return updated as User;
+      }
+
+      // Fallback: re-fetch by the new ID in case RLS hid the updated row.
+      const newUser = await getUser(data.id);
+      if (newUser) {
+        return newUser;
+      }
+      throw new Error("User not found after ID reconciliation");
     }
   }
 
-  // If it's a different error, throw it
+  // Anything else is unrecoverable — surface it.
   handleError(error);
   throw error;
 }

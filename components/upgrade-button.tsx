@@ -1,57 +1,35 @@
 "use client";
 
-import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 interface UpgradeButtonProps {
   disabled?: boolean;
   size?: "default" | "sm" | "lg";
 }
 
+/**
+ * V2: pricing is calibrated per workspace and there is no self-serve
+ * upgrade. This button now routes to /book-demo so the trial-expired
+ * surfaces still have a clear next step that matches the sales-led
+ * positioning of the rest of the product.
+ */
 export function UpgradeButton({
   disabled = false,
   size = "default",
 }: UpgradeButtonProps) {
-  const [isLoading, setIsLoading] = useState(false);
-  const { toast } = useToast();
-
-  const handleUpgrade = async () => {
-    setIsLoading(true);
-    try {
-      const response = await fetch("/api/checkout", {
-        method: "POST",
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to create checkout session");
-      }
-
-      const { sessionUrl } = await response.json();
-      window.location.href = sessionUrl;
-    } catch (error) {
-      toast({
-        title: "Error",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Failed to start upgrade process",
-        variant: "destructive",
-      });
-      setIsLoading(false);
-    }
-  };
-
   return (
     <Button
-      onClick={handleUpgrade}
-      disabled={disabled || isLoading}
+      asChild
+      disabled={disabled}
       size={size}
-      className="gap-2"
+      className="gap-2 group"
     >
-      {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-      Upgrade to Pro
+      <Link href="/book-demo">
+        Talk to sales
+        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+      </Link>
     </Button>
   );
 }

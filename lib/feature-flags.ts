@@ -28,3 +28,12 @@ export async function isCopilotEnabledForUser(
   const flags = getFeatureFlags(userId);
   return flags.copilotEnabled;
 }
+
+/**
+ * V2 sales motion — the /book-demo intake form is on by default.
+ * Set BOOK_DEMO_ENABLED=false to hide the page and reject submissions
+ * without redeploying (e.g. during sales-team capacity dips).
+ */
+export function isBookDemoEnabled(): boolean {
+  return process.env.BOOK_DEMO_ENABLED !== "false";
+}

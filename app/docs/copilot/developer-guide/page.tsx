@@ -1,8 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Code2, Database, GitBranch } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  BookOpen,
+  Code2,
+  Database,
+  GitBranch,
+} from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
 export default function CopilotDeveloperGuidePage() {
@@ -10,30 +20,38 @@ export default function CopilotDeveloperGuidePage() {
     <main className="min-h-screen bg-background">
       <header className="border-b border-border bg-card/95">
         <div className="mx-auto flex h-16 max-w-4xl items-center gap-2 px-4">
-          <BookOpen className="h-5 w-5" />
-          <span className="font-semibold">Copilot Developer Guide</span>
+          <BookOpen className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm font-medium text-foreground">
+            Copilot developer guide
+          </span>
         </div>
       </header>
 
-      <div className="mx-auto max-w-4xl px-4 py-12">
-        <section className="mb-10">
-          <h1 className="text-4xl font-bold mb-4">Architecture Overview</h1>
-          <p className="text-lg text-muted-foreground">
-            Compliance Copilot orchestrates intent parsing, violation queries,
-            correction generation, and file exports with audit tracking.
+      <div className="mx-auto max-w-4xl px-6 py-16 space-y-12">
+        <section className="space-y-3 border-b border-border pb-8">
+          <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            Docs · Copilot · Developer guide
+          </p>
+          <h1 className="text-3xl font-medium text-foreground tracking-tight">
+            Architecture overview
+          </h1>
+          <p className="text-muted-foreground max-w-2xl">
+            Compliance Copilot orchestrates intent parsing, violation
+            queries, correction generation, and file exports with audit
+            tracking.
           </p>
         </section>
 
-        <Card className="mb-10">
+        <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <GitBranch className="h-5 w-5 text-purple-400" />
-              Data Flow
+            <CardTitle className="flex items-center gap-2 text-base font-medium">
+              <GitBranch className="h-4 w-4 text-muted-foreground" />
+              Data flow
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <pre className="bg-slate-900 text-slate-100 rounded-lg p-4 overflow-x-auto text-sm">
-              {`sequenceDiagram
+            <pre className="rounded-md border border-border bg-muted p-4 overflow-x-auto text-xs font-mono text-foreground">
+{`sequenceDiagram
   participant User
   participant Chat
   participant Copilot
@@ -44,56 +62,70 @@ export default function CopilotDeveloperGuidePage() {
   Copilot->>DB: Fetch violations
   Copilot-->>Chat: Preview + actionId
   Chat->>User: Preview card
-  User->>Chat: Generate Both
+  User->>Chat: Generate both
   Chat->>Copilot: generate files
-  Copilot-->>Chat: CSV + Emails`}
+  Copilot-->>Chat: CSV + emails`}
             </pre>
           </CardContent>
         </Card>
 
-        <Separator className="mb-10" />
+        <Separator />
 
-        <section className="mb-10">
-          <h2 className="text-2xl font-semibold mb-4">Core Components</h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
+        <section className="space-y-4">
+          <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            Core components
+          </h2>
+          <div className="grid gap-px overflow-hidden rounded-md border border-border bg-border md:grid-cols-2">
+            <Card className="border-0 rounded-none bg-card">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <Code2 className="h-4 w-4 text-purple-400" />
-                  Intent Parser
+                <CardTitle className="flex items-center gap-2 text-base font-medium">
+                  <Code2 className="h-4 w-4 text-muted-foreground" />
+                  Intent parser
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-sm text-muted-foreground">
-                Regex-based parser in `lib/copilot/intent-parser.ts`.
+                Regex-based parser in{" "}
+                <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                  lib/copilot/intent-parser.ts
+                </code>
+                .
               </CardContent>
             </Card>
-            <Card>
+            <Card className="border-0 rounded-none bg-card">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <Database className="h-4 w-4 text-purple-400" />
-                  Violation Query
+                <CardTitle className="flex items-center gap-2 text-base font-medium">
+                  <Database className="h-4 w-4 text-muted-foreground" />
+                  Violation query
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-sm text-muted-foreground">
-                Filtering + caching in `lib/copilot/violation-query.ts`.
+                Filtering and caching in{" "}
+                <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                  lib/copilot/violation-query.ts
+                </code>
+                .
               </CardContent>
             </Card>
           </div>
         </section>
 
-        <section className="mb-10">
-          <h2 className="text-2xl font-semibold mb-4">API Endpoints</h2>
-          <pre className="bg-slate-900 text-slate-100 rounded-lg p-4 overflow-x-auto text-sm">
-            {`POST /api/copilot/preview
+        <section className="space-y-3">
+          <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            API endpoints
+          </h2>
+          <pre className="rounded-md border border-border bg-muted p-4 overflow-x-auto text-xs font-mono text-foreground">
+{`POST /api/copilot/preview
 POST /api/copilot/generate
 POST /api/chat (copilot routing when enabled)`}
           </pre>
         </section>
 
-        <section className="mb-10">
-          <h2 className="text-2xl font-semibold mb-4">Database Schema</h2>
-          <pre className="bg-slate-900 text-slate-100 rounded-lg p-4 overflow-x-auto text-sm">
-            {`copilot_actions
+        <section className="space-y-3">
+          <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            Database schema
+          </h2>
+          <pre className="rounded-md border border-border bg-muted p-4 overflow-x-auto text-xs font-mono text-foreground">
+{`copilot_actions
 - id
 - user_id
 - analysis_id
@@ -112,27 +144,39 @@ copilot_analytics
           </pre>
         </section>
 
-        <section className="mb-10">
-          <h2 className="text-2xl font-semibold mb-4">Testing Guide</h2>
-          <pre className="bg-slate-900 text-slate-100 rounded-lg p-4 overflow-x-auto text-sm">
-            {`npm run test:e2e
+        <section className="space-y-3">
+          <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            Testing
+          </h2>
+          <pre className="rounded-md border border-border bg-muted p-4 overflow-x-auto text-xs font-mono text-foreground">
+{`npm run test:e2e
 npm run test:e2e:ui
 npm run test:e2e:headed`}
           </pre>
         </section>
 
-        <section className="mb-10">
-          <h2 className="text-2xl font-semibold mb-4">Feature Flags</h2>
-          <p className="text-muted-foreground">
-            Configure `COPILOT_ENABLED` and `COPILOT_BETA_USERS` to control
-            rollout. See the deployment checklist for staged rollout steps.
+        <section className="space-y-3">
+          <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            Feature flags
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Configure{" "}
+            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+              COPILOT_ENABLED
+            </code>{" "}
+            and{" "}
+            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+              COPILOT_BETA_USERS
+            </code>{" "}
+            to control rollout. See the deployment checklist for staged
+            rollout steps.
           </p>
         </section>
 
         <section>
           <Link
             href="/docs/copilot"
-            className="text-purple-400 hover:underline"
+            className="text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground text-sm"
           >
             Back to Copilot guide
           </Link>

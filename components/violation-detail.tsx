@@ -16,14 +16,10 @@ import {
   getSeverityIcon,
   getSeverityLabel,
   getSeverityTextColor,
-  getSeverityBgColor,
 } from "@/lib/severity-utils";
 import {
   Copy,
-  ExternalLink,
   ArrowRight,
-  CheckCircle,
-  XCircle,
 } from "lucide-react";
 import { CitationLink } from "@/components/citation-link";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -108,10 +104,10 @@ export function ViolationDetail({
           <div className="space-y-6">
             {/* Violation Details */}
             <div>
-              <h3 className="font-semibold mb-3 text-primary">
-                Violation Details
+              <h3 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-3">
+                Violation details
               </h3>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-foreground">
                 {violation.description}
               </p>
             </div>
@@ -119,8 +115,8 @@ export function ViolationDetail({
             {/* Legal Citation */}
             {violation.law_citation && (
               <div>
-                <h3 className="font-semibold mb-3 text-primary">
-                  Legal Citation
+                <h3 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-3">
+                  Legal citation
                 </h3>
                 <div className="flex items-center gap-2">
                   <div className="flex-1 bg-muted p-3 rounded">
@@ -141,15 +137,13 @@ export function ViolationDetail({
             {/* Penalty Estimate */}
             {violation.penalty_estimate && (
               <div>
-                <h3 className="font-semibold mb-3 text-primary">
-                  Penalty Estimate
+                <h3 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-3">
+                  Penalty estimate
                 </h3>
-                <div
-                  className={`p-3 rounded ${getSeverityBgColor(
-                    violation.severity,
-                  )}`}
-                >
-                  <p className="text-sm">{violation.penalty_estimate}</p>
+                <div className="border border-border p-3 rounded bg-card">
+                  <p className="text-sm text-foreground">
+                    {violation.penalty_estimate}
+                  </p>
                 </div>
               </div>
             )}
@@ -157,32 +151,26 @@ export function ViolationDetail({
             {/* Current vs Required Values */}
             {(violation.current_value || violation.required_value) && (
               <div>
-                <h3 className="font-semibold mb-3 text-primary">
-                  Current vs Required
+                <h3 className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-3">
+                  Current vs required
                 </h3>
                 <div className="grid grid-cols-[1fr_auto_1fr] gap-4 items-center">
                   <div>
-                    <div className="flex items-center gap-2 mb-2">
-                      <XCircle className="h-4 w-4 text-red-500" />
-                      <p className="text-xs text-red-600 dark:text-red-400 uppercase font-semibold">
-                        Current
-                      </p>
-                    </div>
-                    <p className="text-sm bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 p-3 rounded font-mono">
+                    <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-2">
+                      Current
+                    </p>
+                    <p className="text-sm border border-border p-3 rounded font-mono text-foreground bg-card">
                       {violation.current_value || "N/A"}
                     </p>
                   </div>
                   <div className="flex justify-center py-8">
-                    <ArrowRight className="h-5 w-5 text-muted-foreground" />
+                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <div>
-                    <div className="flex items-center gap-2 mb-2">
-                      <CheckCircle className="h-4 w-4 text-green-500" />
-                      <p className="text-xs text-green-600 dark:text-green-400 uppercase font-semibold">
-                        Required
-                      </p>
-                    </div>
-                    <p className="text-sm bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 p-3 rounded font-mono">
+                    <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground mb-2">
+                      Required
+                    </p>
+                    <p className="text-sm border border-border p-3 rounded font-mono text-foreground bg-card">
                       {violation.required_value || "N/A"}
                     </p>
                   </div>
@@ -194,21 +182,22 @@ export function ViolationDetail({
             {violation.suggested_fix && (
               <div>
                 <div className="flex items-center justify-between gap-4 mb-3">
-                  <h3 className="font-semibold text-primary">Suggested Fix</h3>
+                  <h3 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Suggested fix
+                  </h3>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={handleCopyFix}
                     title="Copy fix instructions"
-                    className="text-green-600 dark:text-green-400 border-green-200 dark:border-green-800 hover:bg-green-50 dark:hover:bg-green-950/30"
                   >
-                    <Copy className="h-4 w-4 mr-2" />
-                    Copy Fix Instructions
+                    <Copy className="mr-2 h-4 w-4" />
+                    Copy fix instructions
                   </Button>
                 </div>
-                <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 p-4 rounded space-y-3">
+                <div className="border border-border p-4 rounded bg-card space-y-3">
                   {isMultiStepFix(violation.suggested_fix) ? (
-                    <ol className="text-sm text-green-800 dark:text-green-200 space-y-2 list-decimal list-inside">
+                    <ol className="text-sm text-foreground space-y-2 list-decimal list-inside">
                       {violation.suggested_fix.split("\n").map((line, idx) => {
                         const cleanedLine = line
                           .replace(/^\s*(\d+\.|[•\-\*])\s*/, "")
@@ -222,7 +211,7 @@ export function ViolationDetail({
                       })}
                     </ol>
                   ) : (
-                    <p className="text-sm text-green-800 dark:text-green-200 whitespace-pre-wrap">
+                    <p className="text-sm text-foreground whitespace-pre-wrap">
                       {violation.suggested_fix}
                     </p>
                   )}

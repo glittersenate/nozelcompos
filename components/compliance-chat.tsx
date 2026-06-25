@@ -15,6 +15,7 @@ import {
   Plus,
   Clock,
   HelpCircle,
+  Loader2,
 } from "lucide-react";
 import { generateSuggestions } from "@/lib/chat-suggestions";
 import { cn } from "@/lib/utils";
@@ -74,8 +75,8 @@ interface HistorySession {
 
 const COPILOT_EXAMPLES = [
   "Fix CA overtime violations",
-  "Show NY minimum wage violations",
-  "Fix TX meal break violations",
+  "Show CA minimum wage violations",
+  "Fix CA meal break violations",
 ];
 
 export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
@@ -519,14 +520,14 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
   };
 
   return (
-    <div className="flex h-full flex-col bg-background border-l border-purple-500/20">
+    <div className="flex h-full flex-col bg-background border-l border-border">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-purple-500/20 p-4 bg-card">
+      <div className="flex items-center justify-between border-b border-border p-4 bg-card">
         <div className="flex items-center gap-2">
-          <div className="rounded-lg border border-purple-500/20 bg-purple-500/10 p-2">
-            <MessageSquare className="h-4 w-4 text-purple-400" />
+          <div className="rounded-md border border-border bg-card p-2">
+            <MessageSquare className="h-4 w-4 text-muted-foreground" />
           </div>
-          <h3 className="font-semibold">Compliance Assistant</h3>
+          <h3 className="text-sm font-medium text-foreground">Compliance Assistant</h3>
         </div>
         <div className="flex items-center gap-2">
           <TooltipProvider>
@@ -568,7 +569,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
             size="icon"
             onClick={handleDeleteChat}
             title="Delete Chat"
-            className="h-8 w-8 text-red-500 hover:text-red-600"
+            className="h-8 w-8 text-muted-foreground hover:text-foreground"
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -589,13 +590,13 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
       <div className="flex-1 space-y-4 overflow-y-auto p-4 scrollbar-hide">
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center px-4">
-            <MessageSquare className="mb-4 h-12 w-12 text-purple-400/50" />
+            <MessageSquare className="mb-4 h-8 w-8 text-muted-foreground" />
             <p className="text-sm mb-6 text-muted-foreground">
-              Ask me anything about compliance, labor laws, or payroll
-              regulations.
+              Ask me anything about California payroll compliance and the
+              Labor Code.
             </p>
-            <div className="mb-6 w-full max-w-md rounded-lg border border-purple-500/20 bg-purple-500/5 p-4 text-left">
-              <p className="text-xs font-semibold text-purple-400 uppercase tracking-wide">
+            <div className="mb-6 w-full max-w-md rounded-md border border-border bg-card p-4 text-left">
+              <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
                 Try these commands
               </p>
               <div className="mt-3 flex flex-col gap-2">
@@ -603,7 +604,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                   <button
                     key={example}
                     onClick={() => handleSuggestionClick(example)}
-                    className="rounded-lg border border-purple-500/20 bg-purple-500/10 px-3 py-2 text-left text-sm text-foreground hover:border-purple-500/40"
+                    className="rounded-md border border-border bg-background px-3 py-2 text-left text-sm text-foreground hover:border-foreground/40 hover:bg-accent"
                   >
                     {example}
                   </button>
@@ -612,7 +613,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
             </div>
             {showSuggestions && suggestions.length > 0 && (
               <div className="w-full max-w-md space-y-3">
-                <p className="text-xs font-semibold text-purple-400 uppercase tracking-wide">
+                <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
                   Suggested Questions
                 </p>
                 {loadingSuggestions ? (
@@ -620,7 +621,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                     {[1, 2, 3].map((i) => (
                       <div
                         key={i}
-                        className="h-12 bg-muted/50 rounded-lg animate-pulse"
+                        className="h-12 bg-muted/50 rounded-md animate-pulse"
                       />
                     ))}
                   </div>
@@ -630,11 +631,9 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                       <button
                         key={idx}
                         onClick={() => handleSuggestionClick(s)}
-                        className="w-full text-left p-3 rounded-lg border border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/10 hover:border-purple-500/40 transition-all text-sm group"
+                        className="w-full text-left p-3 rounded-md border border-border bg-card hover:bg-accent text-sm text-foreground"
                       >
-                        <span className="text-foreground group-hover:text-purple-400 transition-colors">
-                          {s}
-                        </span>
+                        {s}
                       </button>
                     ))}
                   </div>
@@ -688,10 +687,10 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               >
                 <div
                   className={cn(
-                    "max-w-[85%] rounded-lg px-4 py-3 text-sm",
+                    "max-w-[85%] rounded-md px-4 py-3 text-sm",
                     message.role === "user"
-                      ? "bg-purple-500/20 text-foreground border border-purple-500/30"
-                      : "bg-slate-800/50 dark:bg-slate-900/70 text-foreground",
+                      ? "bg-accent text-foreground border border-border"
+                      : "bg-card text-foreground border border-border",
                   )}
                 >
                   <div className="whitespace-pre-wrap break-words text-sm">
@@ -742,14 +741,14 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                         code: ({ inline, children, ...props }: any) =>
                           inline ? (
                             <code
-                              className="bg-slate-700/50 px-1 py-0 rounded text-xs font-mono"
+                              className="bg-muted px-1 py-0 rounded text-xs font-mono"
                               {...props}
                             >
                               {children}
                             </code>
                           ) : (
                             <code
-                              className="block bg-slate-700/50 p-1 rounded text-xs font-mono overflow-x-auto mb-0 mt-0"
+                              className="block bg-muted p-2 rounded text-xs font-mono overflow-x-auto mb-0 mt-0"
                               {...props}
                             >
                               {children}
@@ -757,7 +756,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                           ),
                         blockquote: ({ node, ...props }) => (
                           <blockquote
-                            className="border-l-4 border-purple-500/50 pl-2 mb-0 mt-0 italic text-slate-300"
+                            className="border-l-2 border-border pl-2 mb-0 mt-0 italic text-muted-foreground"
                             {...props}
                           />
                         ),
@@ -768,8 +767,8 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                   </div>
                   {message.citations && message.citations.length > 0 && (
                     <div className="mt-3 space-y-2 border-t border-border/50 pt-2">
-                      <p className="text-xs font-semibold text-purple-400">
-                        Sources:
+                      <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                        Sources
                       </p>
                       {message.citations.map((citation, citIdx) => (
                         <a
@@ -777,7 +776,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                           href={citation.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block text-xs text-purple-400 hover:underline"
+                          className="block text-xs text-muted-foreground hover:text-foreground hover:underline"
                         >
                           [{citIdx + 1}] {citation.title}
                         </a>
@@ -798,11 +797,10 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
         )}
         {isLoading && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-lg bg-slate-800/50 dark:bg-slate-900/70 px-4 py-3">
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 animate-bounce rounded-full bg-purple-400 [animation-delay:-0.3s]" />
-                <div className="h-2 w-2 animate-bounce rounded-full bg-purple-400 [animation-delay:-0.15s]" />
-                <div className="h-2 w-2 animate-bounce rounded-full bg-purple-400" />
+            <div className="max-w-[85%] rounded-md bg-card border border-border px-4 py-3">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                <span>Thinking…</span>
               </div>
             </div>
           </div>
@@ -811,7 +809,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
       </div>
 
       {/* Input */}
-      <div className="border-t border-purple-500/20 p-4">
+      <div className="border-t border-border p-4">
         <form onSubmit={handleSubmit} className="space-y-2">
           <div className="flex gap-2">
             <Textarea
@@ -819,8 +817,8 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                 setInputValue(e.target.value)
               }
-              placeholder="Ask about violations, regulations, or compliance..."
-              className="min-h-[80px] resize-none border-purple-500/20 focus-visible:ring-purple-500/50"
+              placeholder="Ask about California compliance, violations, or the Labor Code…"
+              className="min-h-[80px] resize-none"
               onKeyDown={(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
                 if (e.key === "Tab" && copilotHints.length > 0) {
                   e.preventDefault();
@@ -835,9 +833,9 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
             />
           </div>
           {copilotHints.length > 0 && (
-            <div className="rounded-lg border border-purple-500/20 bg-purple-500/5 p-2 text-xs">
-              <p className="text-purple-400 font-semibold mb-2">
-                Copilot suggestions (Tab to accept)
+            <div className="rounded-md border border-border bg-card p-2 text-xs">
+              <p className="text-muted-foreground font-normal uppercase tracking-wider mb-2">
+                Suggestions (Tab to accept)
               </p>
               <div className="flex flex-wrap gap-2">
                 {copilotHints.map((hint) => (
@@ -845,7 +843,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                     key={hint}
                     type="button"
                     onClick={() => setInputValue(hint)}
-                    className="rounded-full border border-purple-500/30 px-3 py-1 text-purple-200 hover:bg-purple-500/10"
+                    className="rounded-full border border-border px-3 py-1 text-foreground hover:bg-accent"
                   >
                     {hint}
                   </button>
@@ -889,7 +887,6 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
             <Button
               type="submit"
               disabled={!inputValue.trim() || isLoading}
-              className="bg-purple-500 hover:bg-purple-600 text-white shadow-lg shadow-purple-500/20"
             >
               <Send className="h-4 w-4" />
             </Button>
@@ -907,21 +904,25 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
           </DialogHeader>
           <div className="space-y-3 text-sm">
             <div>
-              <p className="font-semibold">Fix commands</p>
-              <ul className="list-disc pl-5 text-muted-foreground">
+              <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                Fix commands
+              </p>
+              <ul className="list-disc pl-5 text-foreground">
                 <li>Fix CA overtime violations</li>
-                <li>Fix NY minimum wage violations</li>
-                <li>Fix TX meal break violations</li>
+                <li>Fix CA minimum wage violations</li>
+                <li>Fix CA meal break violations</li>
               </ul>
             </div>
             <div>
-              <p className="font-semibold">Query commands</p>
-              <ul className="list-disc pl-5 text-muted-foreground">
+              <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                Query commands
+              </p>
+              <ul className="list-disc pl-5 text-foreground">
                 <li>Show CA overtime violations</li>
-                <li>Show NY minimum wage violations</li>
+                <li>Show CA minimum wage violations</li>
               </ul>
             </div>
-            <a href="/docs/copilot" className="text-purple-400 hover:underline">
+            <a href="/docs/copilot" className="text-muted-foreground hover:text-foreground hover:underline">
               View full Copilot guide
             </a>
           </div>
@@ -930,8 +931,8 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
 
       {showOnboarding && !copilotOnboarded && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
-          <div className="max-w-md rounded-lg border border-purple-500/30 bg-card p-6 shadow-xl">
-            <h4 className="text-lg font-semibold">
+          <div className="max-w-md rounded-md border border-border bg-card p-6">
+            <h4 className="text-base font-medium text-foreground">
               Welcome to Compliance Copilot
             </h4>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -940,14 +941,13 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               preview card with next steps.
             </p>
             <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-              <li>• Review the preview summary and breakdown.</li>
-              <li>• Select a payroll system before generating files.</li>
-              <li>• Download CSV and email templates in one click.</li>
+              <li>· Review the preview summary and breakdown.</li>
+              <li>· Select a payroll system before generating files.</li>
+              <li>· Download CSV and email templates in one click.</li>
             </ul>
             <div className="mt-6 flex justify-end">
               <Button
                 type="button"
-                className="bg-purple-500 text-white hover:bg-purple-600"
                 onClick={handleCloseOnboarding}
               >
                 Got it
@@ -961,10 +961,10 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
       {showHistory && (
         <div className="absolute inset-0 z-50 bg-background flex flex-col">
           {/* History Header */}
-          <div className="flex items-center justify-between border-b border-purple-500/20 p-4 bg-card">
+          <div className="flex items-center justify-between border-b border-border p-4 bg-card">
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-purple-400" />
-              <h3 className="font-semibold">Chat History</h3>
+              <Clock className="h-4 w-4 text-muted-foreground" />
+              <h3 className="text-sm font-medium text-foreground">Chat history</h3>
             </div>
             <Button
               variant="ghost"
@@ -980,11 +980,11 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
           <div className="flex-1 overflow-y-auto p-4 scrollbar-hide">
             {loadingHistory ? (
               <div className="text-center text-muted-foreground text-sm py-8">
-                Loading...
+                Loading…
               </div>
             ) : chatHistory.length === 0 ? (
               <div className="text-center text-muted-foreground text-sm py-8">
-                <MessageSquare className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <MessageSquare className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
                 <p>No chat history yet</p>
               </div>
             ) : (
@@ -994,14 +994,13 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                     key={session.id}
                     onClick={() => loadChatSession(session.id)}
                     className={cn(
-                      "p-4 cursor-pointer transition-all hover:border-purple-500/30 hover:bg-purple-500/5",
-                      chatSessionId === session.id &&
-                        "border-purple-500/50 bg-purple-500/10",
+                      "p-4 cursor-pointer hover:bg-accent",
+                      chatSessionId === session.id && "bg-accent",
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate mb-1">
+                        <p className="text-sm font-medium truncate mb-1 text-foreground">
                           {session.title}
                         </p>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -1029,7 +1028,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                             }
                           }
                         }}
-                        className="h-6 w-6 flex-shrink-0 text-red-500 hover:text-red-600 hover:bg-red-500/10"
+                        className="h-6 w-6 flex-shrink-0 text-muted-foreground hover:text-foreground"
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>

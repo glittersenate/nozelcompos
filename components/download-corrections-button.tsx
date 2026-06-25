@@ -265,8 +265,8 @@ export function DownloadCorrectionsButton({
                   {/* Corrections */}
                   <Card>
                     <CardContent className="flex flex-col items-center p-4 gap-1">
-                      <FileSpreadsheet className="h-5 w-5 text-zinc-400" />
-                      <span className="text-2xl font-bold">
+                      <FileSpreadsheet className="h-5 w-5 text-muted-foreground" />
+                      <span className="font-mono text-2xl font-medium tabular-nums text-foreground">
                         {summary.total_corrections}
                       </span>
                       <span className="text-xs text-muted-foreground">
@@ -278,8 +278,8 @@ export function DownloadCorrectionsButton({
                   {/* Employees */}
                   <Card>
                     <CardContent className="flex flex-col items-center p-4 gap-1">
-                      <Users className="h-5 w-5 text-zinc-400" />
-                      <span className="text-2xl font-bold">
+                      <Users className="h-5 w-5 text-muted-foreground" />
+                      <span className="font-mono text-2xl font-medium tabular-nums text-foreground">
                         {summary.total_employees}
                       </span>
                       <span className="text-xs text-muted-foreground">
@@ -291,16 +291,14 @@ export function DownloadCorrectionsButton({
                   {/* Total adjustment */}
                   <Card>
                     <CardContent className="flex flex-col items-center p-4 gap-1">
-                      <DollarSign
-                        className={`h-5 w-5 ${summary.total_adjustment_amount >= 0 ? "text-green-500" : "text-red-500"}`}
-                      />
-                      <span className="text-2xl font-bold">
+                      <DollarSign className="h-5 w-5 text-muted-foreground" />
+                      <span className="font-mono text-2xl font-medium tabular-nums text-foreground">
                         {formatCorrectionAmount(
                           summary.total_adjustment_amount,
                         )}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        Total Adjustment
+                        Total adjustment
                       </span>
                     </CardContent>
                   </Card>
@@ -308,31 +306,27 @@ export function DownloadCorrectionsButton({
 
                 {/* Severity breakdown */}
                 <div className="space-y-1.5">
-                  <p className="text-sm font-medium">Corrections by Severity</p>
+                  <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Corrections by severity
+                  </p>
                   <div className="flex flex-wrap gap-2">
                     {summary.by_severity.critical > 0 && (
-                      <Badge variant="destructive">
+                      <Badge variant="outline" className="font-normal">
                         Critical: {summary.by_severity.critical}
                       </Badge>
                     )}
                     {summary.by_severity.high > 0 && (
-                      <Badge
-                        variant="outline"
-                        className="text-orange-500 border-orange-500"
-                      >
+                      <Badge variant="outline" className="font-normal">
                         High: {summary.by_severity.high}
                       </Badge>
                     )}
                     {summary.by_severity.medium > 0 && (
-                      <Badge
-                        variant="outline"
-                        className="text-yellow-500 border-yellow-500"
-                      >
+                      <Badge variant="outline" className="font-normal">
                         Medium: {summary.by_severity.medium}
                       </Badge>
                     )}
                     {summary.by_severity.low > 0 && (
-                      <Badge variant="secondary">
+                      <Badge variant="outline" className="font-normal">
                         Low: {summary.by_severity.low}
                       </Badge>
                     )}
@@ -365,13 +359,15 @@ export function DownloadCorrectionsButton({
                 </div>
 
                 {/* Disclaimer */}
-                <Card className="border-amber-900/20 bg-amber-950/10">
+                <Card className="border-border bg-card">
                   <CardContent className="flex items-start gap-2 p-3">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500/80" />
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                     <p className="text-xs text-muted-foreground">
-                      <strong>Review before upload</strong> — These are
-                      suggested corrections. Please review all changes before
-                      uploading to your payroll system.
+                      <span className="font-medium text-foreground">
+                        Review before upload
+                      </span>{" "}
+                      — These are suggested corrections. Please review all
+                      changes before uploading to your payroll system.
                     </p>
                   </CardContent>
                 </Card>

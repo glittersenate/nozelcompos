@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 
 export default function ResultsLoading() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
+    <div className="min-h-screen bg-background">
       <div className="container py-8">
         {/* Header Skeleton */}
         <div className="mb-8">
@@ -11,7 +11,7 @@ export default function ResultsLoading() {
         </div>
 
         {/* Title Section Skeleton */}
-        <Card className="mb-8 p-6 border-brand-purple/20">
+        <Card className="mb-8 p-6">
           <Skeleton className="h-10 w-64 mb-3" />
           <Skeleton className="h-4 w-32" />
         </Card>

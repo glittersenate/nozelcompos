@@ -68,7 +68,7 @@ export async function POST(req: Request) {
     const trialStatus = await getTrialStatus(user);
     if (!trialStatus.canPerformCheck) {
       return NextResponse.json(
-        { error: "Trial expired. Please upgrade to continue." },
+        { error: "Trial ended. Book a demo to continue." },
         { status: 403 },
       );
     }

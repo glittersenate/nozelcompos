@@ -2,7 +2,6 @@
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Download, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -72,28 +71,28 @@ export function CopilotDownloadCard({
   };
 
   return (
-    <Card className="border border-green-500/30 bg-green-500/5 p-4">
+    <Card className="p-4">
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs uppercase tracking-wide text-green-500">
-              Files Ready
+            <p className="text-xs uppercase tracking-wider text-muted-foreground">
+              Files ready
             </p>
-            <h4 className="text-sm font-semibold text-foreground">
+            <h4 className="text-sm font-medium text-foreground">
               Downloads are ready
             </h4>
           </div>
-          <CheckCircle2 className="h-5 w-5 text-green-500" />
+          <CheckCircle2 className="h-5 w-5 text-foreground" />
         </div>
 
         {downloads.csv && (
-          <div className="rounded-lg border border-green-500/20 bg-background/60 p-3">
+          <div className="rounded-md border border-border bg-card p-3">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground">
-                  CSV File
+                <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                  CSV file
                 </p>
-                <p className="text-sm font-medium text-foreground">
+                <p className="font-mono text-sm text-foreground">
                   {downloads.csv.filename}
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -103,7 +102,6 @@ export function CopilotDownloadCard({
               <Button
                 type="button"
                 variant="outline"
-                className="border-green-500/30"
                 onClick={() => handleDownload("csv")}
               >
                 <Download className="mr-2 h-4 w-4" />
@@ -114,13 +112,13 @@ export function CopilotDownloadCard({
         )}
 
         {downloads.emails && (
-          <div className="rounded-lg border border-green-500/20 bg-background/60 p-3">
+          <div className="rounded-md border border-border bg-card p-3">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground">
-                  Email Templates
+                <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                  Email templates
                 </p>
-                <p className="text-sm font-medium text-foreground">
+                <p className="font-mono text-sm text-foreground">
                   {downloads.emails.filename}
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -130,29 +128,24 @@ export function CopilotDownloadCard({
               <Button
                 type="button"
                 variant="outline"
-                className="border-green-500/30"
                 onClick={() => handleDownload("emails")}
               >
                 <Download className="mr-2 h-4 w-4" />
-                Download Emails
+                Download emails
               </Button>
             </div>
           </div>
         )}
 
-        <div className="rounded-lg border border-green-500/20 bg-green-500/10 p-3">
-          <p className="text-xs font-semibold text-green-600">Next Steps</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Badge variant="outline" className="border-green-500/30">
-              1. Review corrections
-            </Badge>
-            <Badge variant="outline" className="border-green-500/30">
-              2. Upload to payroll system
-            </Badge>
-            <Badge variant="outline" className="border-green-500/30">
-              3. Send employee notifications
-            </Badge>
-          </div>
+        <div className="rounded-md border border-border bg-card p-3">
+          <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            Next steps
+          </p>
+          <ol className="mt-2 space-y-1 text-sm text-foreground">
+            <li>1. Review the corrections in each file</li>
+            <li>2. Upload the CSV to your payroll system</li>
+            <li>3. Send the employee notification emails</li>
+          </ol>
         </div>
       </div>
     </Card>

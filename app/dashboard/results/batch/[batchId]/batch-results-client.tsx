@@ -6,7 +6,7 @@ import type { ComplianceCheck, BatchUpload, Violation } from "@/types/database";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, FileText, CheckCircle } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import Link from "next/link";
 import { RiskScoreCard } from "@/components/risk-score-card";
 import { ViolationsTable } from "@/components/violations-table";
@@ -91,9 +91,9 @@ export function BatchResultsClient({
       <div className="container py-8">
         <div className="mb-8 flex items-center justify-between">
           <Link href="/dashboard">
-            <Button variant="ghost" size="sm" className="gap-2">
+            <Button variant="tertiary" size="sm" className="gap-2">
               <ArrowLeft className="h-4 w-4" />
-              Back to Dashboard
+              Back to dashboard
             </Button>
           </Link>
 
@@ -109,45 +109,43 @@ export function BatchResultsClient({
           )}
         </div>
 
-        <div className="space-y-6">
-          {/* Batch summary card */}
-          <Card className="p-6 border-purple-500/20">
-            <div className="flex items-start justify-between">
-              <div className="space-y-2">
-                <h1 className="text-3xl font-bold">Batch Analysis Results</h1>
-                <p className="text-muted-foreground">
-                  {new Date(batch.created_at).toLocaleDateString("en-US", {
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </p>
-              </div>
-              <Badge
-                variant={
-                  batch.status === "completed"
-                    ? "default"
-                    : batch.status === "processing"
-                      ? "secondary"
-                      : "destructive"
-                }
-              >
-                {isProcessing ? "processing" : batch.status}
+        <div className="space-y-8">
+          {/* Batch summary */}
+          <div className="space-y-2 border-b border-border pb-6">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+              Batch analysis
+            </p>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h1 className="text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
+                {batch.total_files} files
+              </h1>
+              <Badge variant="outline" className="text-[10px] font-normal uppercase tracking-wider">
+                {isProcessing ? "Processing" : batch.status}
               </Badge>
             </div>
-          </Card>
+            <p className="font-mono text-xs text-muted-foreground">
+              {new Date(batch.created_at).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+              {" · "}
+              {batch.completed_files} completed
+              {batch.failed_files > 0 && ` · ${batch.failed_files} failed`}
+            </p>
+          </div>
 
           {/* Progress indicators for processing checks */}
           {isProcessing && processingChecks.length > 0 && (
             <div className="space-y-3">
-              <h2 className="text-lg font-semibold">Processing Progress</h2>
+              <h2 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                Processing progress
+              </h2>
               {processingChecks.map((check) => (
                 <div key={check.id} className="space-y-1">
-                  <p className="text-sm text-muted-foreground">
-                    {check.file_name}
-                  </p>
+                  <p className="text-sm text-foreground">{check.file_name}</p>
                   <BatchProgressIndicator
                     checkId={check.id}
                     onComplete={onComplete}
@@ -159,30 +157,32 @@ export function BatchResultsClient({
 
           {/* Batch Stats */}
           {isProcessing ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-px overflow-hidden rounded-md border border-border bg-border md:grid-cols-2 lg:grid-cols-4">
               {Array.from({ length: 4 }).map((_, i) => (
-                <Card key={i}>
+                <Card key={i} className="rounded-none border-0 bg-card">
                   <CardHeader className="pb-2">
                     <Skeleton className="h-4 w-24" />
                   </CardHeader>
                   <CardContent>
                     <Skeleton className="h-8 w-16" />
-                    <Skeleton className="h-3 w-32 mt-2" />
+                    <Skeleton className="mt-2 h-3 w-32" />
                   </CardContent>
                 </Card>
               ))}
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <Card>
+            <div className="grid gap-px overflow-hidden rounded-md border border-border bg-border md:grid-cols-2 lg:grid-cols-4">
+              <Card className="rounded-none border-0 bg-card">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    Total Files
+                  <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Total files
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{batch.total_files}</div>
-                  <p className="text-xs text-muted-foreground">
+                  <div className="font-mono text-2xl font-medium tabular-nums text-foreground">
+                    {batch.total_files}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {batch.completed_files} completed
                     {batch.failed_files > 0 &&
                       ` · ${batch.failed_files} failed`}
@@ -190,38 +190,40 @@ export function BatchResultsClient({
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="rounded-none border-0 bg-card">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    Total Employees
+                  <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Total employees
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{totalEmployees}</div>
+                  <div className="font-mono text-2xl font-medium tabular-nums text-foreground">
+                    {totalEmployees}
+                  </div>
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="rounded-none border-0 bg-card">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    Total Violations
+                  <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Total violations
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-red-500">
+                  <div className="font-mono text-2xl font-medium tabular-nums text-foreground">
                     {totalViolations}
                   </div>
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="rounded-none border-0 bg-card">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    Avg Compliance Score
+                  <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                    Avg compliance score
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-green-500">
+                  <div className="font-mono text-2xl font-medium tabular-nums text-foreground">
                     {avgComplianceScore.toFixed(1)}%
                   </div>
                 </CardContent>
@@ -234,49 +236,32 @@ export function BatchResultsClient({
             <RiskScoreCard riskScore={avgRiskScore} />
           )}
 
-          {/* Aggregated Violations Breakdown */}
+          {/* Aggregated Violations Breakdown — single ink severity typography */}
           {!isProcessing && (
             <Card>
               <CardHeader>
-                <CardTitle>Combined Violations by Severity</CardTitle>
+                <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                  Combined violations by severity
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex flex-wrap gap-4">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="destructive">Critical</Badge>
-                    <span className="font-semibold">
-                      {severityBreakdown.critical}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      variant="outline"
-                      className="text-orange-500 border-orange-500"
-                    >
-                      High
-                    </Badge>
-                    <span className="font-semibold">
-                      {severityBreakdown.high}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      variant="outline"
-                      className="text-yellow-500 border-yellow-500"
-                    >
-                      Medium
-                    </Badge>
-                    <span className="font-semibold">
-                      {severityBreakdown.medium}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="secondary">Low</Badge>
-                    <span className="font-semibold">
-                      {severityBreakdown.low}
-                    </span>
-                  </div>
-                </div>
+                <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+                  {[
+                    { label: "Critical", count: severityBreakdown.critical },
+                    { label: "High", count: severityBreakdown.high },
+                    { label: "Medium", count: severityBreakdown.medium },
+                    { label: "Low", count: severityBreakdown.low },
+                  ].map((s) => (
+                    <div key={s.label}>
+                      <dt className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                        {s.label}
+                      </dt>
+                      <dd className="mt-1 font-mono text-2xl font-medium tabular-nums text-foreground">
+                        {s.count}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </CardContent>
             </Card>
           )}
@@ -285,43 +270,37 @@ export function BatchResultsClient({
           {!isProcessing && (
             <Card>
               <CardHeader>
-                <CardTitle>Individual File Results</CardTitle>
+                <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                  Individual file results
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3">
+                <ul className="divide-y divide-border">
                   {initialChecks.map((check) => (
-                    <Link
-                      key={check.id}
-                      href={`/dashboard/results/${check.id}`}
-                    >
-                      <div className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent transition-colors">
-                        <div className="flex items-center gap-3">
-                          <FileText className="h-5 w-5 text-purple-400" />
-                          <div>
-                            <p className="font-medium">{check.file_name}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {check.total_employees} employees •{" "}
+                    <li key={check.id}>
+                      <Link
+                        href={`/dashboard/results/${check.id}`}
+                        className="flex items-center justify-between gap-3 py-3 transition-colors hover:bg-accent/40"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          <div className="min-w-0">
+                            <p className="truncate font-medium">
+                              {check.file_name}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {check.total_employees} employees ·{" "}
                               {check.violations_found} violations
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-3">
-                          <Badge
-                            variant={
-                              check.compliance_score &&
-                              check.compliance_score >= 90
-                                ? "default"
-                                : "destructive"
-                            }
-                          >
-                            {check.compliance_score?.toFixed(0)}% compliant
-                          </Badge>
-                          <CheckCircle className="h-5 w-5 text-green-500" />
+                        <div className="shrink-0 font-mono text-sm tabular-nums">
+                          {check.compliance_score?.toFixed(0)}%
                         </div>
-                      </div>
-                    </Link>
+                      </Link>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </CardContent>
             </Card>
           )}

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { MessageSquare, X } from "lucide-react";
 import { ComplianceChat } from "@/components/compliance-chat";
 import { cn } from "@/lib/utils";
 
@@ -71,7 +71,7 @@ export function ResultsLayout({ analysisId, children }: ResultsLayoutProps) {
     <div className="relative">
       {/* In-progress banner */}
       {status === "processing" && (
-        <div className="fixed left-1/2 top-2 z-50 -translate-x-1/2 rounded-md bg-purple-600/90 px-3 py-1 text-xs text-white shadow-md">
+        <div className="fixed left-1/2 top-2 z-50 -translate-x-1/2 rounded-md border border-border bg-card px-3 py-1 text-xs text-foreground shadow-md">
           Analysis running — results will update automatically
         </div>
       )}
@@ -79,8 +79,9 @@ export function ResultsLayout({ analysisId, children }: ResultsLayoutProps) {
       {!showChat && (
         <Button
           onClick={() => setShowChat(true)}
-          className="fixed right-4 top-24 z-50 bg-purple-500 hover:bg-purple-600 text-white shadow-lg"
+          className="fixed right-4 top-24 z-50"
           size="icon"
+          variant="default"
         >
           <MessageSquare className="h-5 w-5" />
         </Button>
@@ -105,14 +106,11 @@ export function ResultsLayout({ analysisId, children }: ResultsLayoutProps) {
           <div
             onMouseDown={handleMouseDown}
             className={cn(
-              "group relative flex w-1 cursor-col-resize items-center justify-center bg-purple-500/10 hover:bg-purple-500/30 transition-colors",
-              isResizing && "bg-purple-500/50"
+              "group relative flex w-px cursor-col-resize items-center justify-center bg-border hover:bg-foreground/30 transition-colors",
+              isResizing && "bg-foreground/50"
             )}
           >
             <div className="absolute inset-y-0 -left-1 -right-1" />
-            <div className="absolute top-1/2 -translate-y-1/2 rounded-full bg-purple-500/50 p-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <ChevronRight className="h-3 w-3 text-white" />
-            </div>
           </div>
         )}
 

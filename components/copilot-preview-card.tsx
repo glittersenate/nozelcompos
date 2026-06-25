@@ -84,47 +84,47 @@ export const CopilotPreviewCard = memo(function CopilotPreviewCard({
   onGenerateBoth,
 }: CopilotPreviewCardProps) {
   return (
-    <Card className="border border-purple-500/30 bg-purple-500/10 p-4">
+    <Card className="p-4">
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs uppercase tracking-wide text-purple-400">
-              Correction Preview
+            <p className="text-xs uppercase tracking-wider text-muted-foreground">
+              Correction preview
             </p>
-            <h4 className="text-sm font-semibold text-foreground">
-              {preview.state} {formatLabel(preview.violationType)} Violations
+            <h4 className="text-sm font-medium text-foreground">
+              {preview.state} {formatLabel(preview.violationType)} violations
             </h4>
           </div>
-          <div className="rounded-lg border border-purple-500/20 bg-purple-500/10 p-2">
-            <FileSpreadsheet className="h-4 w-4 text-purple-400" />
+          <div className="rounded-md border border-border bg-card p-2">
+            <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-lg border border-purple-500/20 bg-background/60 p-3">
+          <div className="rounded-md border border-border bg-card p-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <FileSpreadsheet className="h-3 w-3 text-purple-400" />
+              <FileSpreadsheet className="h-3 w-3" />
               Violations
             </div>
-            <div className="text-lg font-semibold text-foreground">
+            <div className="font-mono text-lg font-medium tabular-nums text-foreground">
               {preview.violationCount}
             </div>
           </div>
-          <div className="rounded-lg border border-purple-500/20 bg-background/60 p-3">
+          <div className="rounded-md border border-border bg-card p-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Users className="h-3 w-3 text-purple-400" />
+              <Users className="h-3 w-3" />
               Employees
             </div>
-            <div className="text-lg font-semibold text-foreground">
+            <div className="font-mono text-lg font-medium tabular-nums text-foreground">
               {preview.employeeCount}
             </div>
           </div>
-          <div className="rounded-lg border border-purple-500/20 bg-background/60 p-3">
+          <div className="rounded-md border border-border bg-card p-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <DollarSign className="h-3 w-3 text-purple-400" />
-              Total Adjustment
+              <DollarSign className="h-3 w-3" />
+              Total adjustment
             </div>
-            <div className="text-lg font-semibold text-foreground">
+            <div className="font-mono text-lg font-medium tabular-nums text-foreground">
               {formatCurrency(preview.totalAdjustment)}
             </div>
           </div>
@@ -133,8 +133,8 @@ export const CopilotPreviewCard = memo(function CopilotPreviewCard({
         <CopilotPreviewBreakdown breakdown={preview.breakdown || {}} />
 
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-purple-400">
-            Payroll System
+          <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+            Payroll system
           </p>
           <Select
             value={payrollSystem}
@@ -142,7 +142,7 @@ export const CopilotPreviewCard = memo(function CopilotPreviewCard({
               onPayrollSystemChange(value as PayrollSystem)
             }
           >
-            <SelectTrigger className="border-purple-500/30">
+            <SelectTrigger>
               <SelectValue placeholder="Select payroll system" />
             </SelectTrigger>
             <SelectContent>
@@ -159,32 +159,30 @@ export const CopilotPreviewCard = memo(function CopilotPreviewCard({
           <Button
             type="button"
             variant="outline"
-            className="border-purple-500/30"
             disabled={loading}
             onClick={() => onGenerateCSV(actionId)}
           >
             {loading ? (
               <span className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Generating...
+                Generating…
               </span>
             ) : (
-              "CSV Only"
+              "CSV only"
             )}
           </Button>
           <Button
             type="button"
-            className="bg-purple-500 text-white hover:bg-purple-600"
             disabled={loading}
             onClick={() => onGenerateBoth(actionId)}
           >
             {loading ? (
               <span className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Generating...
+                Generating…
               </span>
             ) : (
-              "Generate Both"
+              "Generate both"
             )}
           </Button>
         </div>

@@ -22,7 +22,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CheckCircle, AlertCircle, BookOpen } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 export default async function SettingsPage() {
@@ -82,54 +82,46 @@ export default async function SettingsPage() {
   const trialStatus = await getTrialStatus(user);
   const trialBanner = formatTrialBanner(user);
 
-  // Determine subscription badge
-  const getSubscriptionBadge = () => {
-    switch (user.subscription_status) {
-      case "trial":
-        return (
-          <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30">
-            Trial Plan
-          </Badge>
-        );
-      case "active":
-        return (
-          <Badge className="bg-green-500/20 text-green-400 border-green-500/30">
-            Pro Plan (Active)
-          </Badge>
-        );
-      case "expired":
-        return (
-          <Badge className="bg-red-500/20 text-red-400 border-red-500/30">
-            Upgrade Required
-          </Badge>
-        );
-      default:
-        return null;
-    }
-  };
+  // Subscription status wordmark — single ink, no color
+  const subscriptionLabel =
+    user.subscription_status === "trial"
+      ? "Trial"
+      : user.subscription_status === "active"
+        ? "Pro · active"
+        : "Expired";
 
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <h1 className="text-xl font-bold">Settings</h1>
+      <header className="sticky top-0 z-50 border-b border-border bg-background">
+        <div className="mx-auto flex h-16 max-w-3xl items-center px-4 sm:px-6 lg:px-8">
+          <Link
+            href="/dashboard"
+            className="text-base font-medium tracking-tight text-foreground"
+          >
+            Nozel
+          </Link>
+          <span className="ml-3 text-xs uppercase tracking-wider text-muted-foreground">
+            Settings
+          </span>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
         {/* Back Button */}
         <Link href="/dashboard">
-          <Button variant="ghost" size="sm" className="gap-2 mb-6">
+          <Button variant="tertiary" size="sm" className="gap-2 mb-8">
             <ArrowLeft className="h-4 w-4" />
-            Back to Dashboard
+            Back to dashboard
           </Button>
         </Link>
 
         {/* Profile Section */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Profile</CardTitle>
+            <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+              Profile
+            </CardTitle>
             <CardDescription>Your account information</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -153,36 +145,39 @@ export default async function SettingsPage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>Subscription</CardTitle>
+                <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                  Subscription
+                </CardTitle>
                 <CardDescription>Manage your subscription plan</CardDescription>
               </div>
-              {getSubscriptionBadge()}
+              <Badge variant="outline" className="text-[10px] font-normal uppercase tracking-wider">
+                {subscriptionLabel}
+              </Badge>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-6">
             {user.subscription_status === "trial" && (
               <>
-                <div className="rounded-lg border border-purple-500/20 bg-purple-500/10 p-4">
-                  <p className="text-sm font-medium text-purple-400 mb-2">
-                    {trialBanner}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    Upgrade to Pro to get unlimited compliance checks and
-                    advanced features.
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Checks Used</p>
-                    <p className="text-2xl font-bold">
+                <p className="text-sm text-foreground">
+                  <span className="font-medium">{trialBanner}</span>{" "}
+                  <span className="text-muted-foreground">
+                    Talk to sales to extend your workspace.
+                  </span>
+                </p>
+                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border">
+                  <div className="bg-card p-4">
+                    <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                      Checks used
+                    </p>
+                    <p className="mt-1 font-mono text-2xl font-medium tabular-nums text-foreground">
                       {user.trial_checks_used}/3
                     </p>
                   </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">
-                      Days Remaining
+                  <div className="bg-card p-4">
+                    <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                      Days remaining
                     </p>
-                    <p className="text-2xl font-bold">
+                    <p className="mt-1 font-mono text-2xl font-medium tabular-nums text-foreground">
                       {trialStatus.daysRemaining}
                     </p>
                   </div>
@@ -191,38 +186,28 @@ export default async function SettingsPage() {
             )}
 
             {user.subscription_status === "active" && (
-              <>
-                <div className="rounded-lg border border-green-500/20 bg-green-500/10 p-4 flex items-start gap-3">
-                  <CheckCircle className="h-5 w-5 text-green-400 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-medium text-green-400">
-                      You have an active Pro subscription
-                    </p>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Enjoy unlimited compliance checks and priority support.
-                    </p>
-                  </div>
-                </div>
-              </>
+              <p className="text-sm text-foreground">
+                <span className="font-medium">
+                  You have an active Pro subscription.
+                </span>{" "}
+                <span className="text-muted-foreground">
+                  Unlimited compliance checks and priority support.
+                </span>
+              </p>
             )}
 
             {user.subscription_status === "expired" && (
-              <>
-                <div className="rounded-lg border border-red-500/20 bg-red-500/10 p-4 flex items-start gap-3">
-                  <AlertCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-medium text-red-400">
-                      Trial expired or subscription canceled
-                    </p>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Upgrade to Pro to continue using Nozel compliance checks.
-                    </p>
-                  </div>
-                </div>
-              </>
+              <p className="text-sm text-foreground">
+                <span className="font-medium">
+                  Trial expired or subscription canceled.
+                </span>{" "}
+                <span className="text-muted-foreground">
+                  Talk to sales to continue using Nozel.
+                </span>
+              </p>
             )}
 
-            <div className="pt-4 flex gap-2">
+            <div className="flex gap-2">
               {user.subscription_status === "trial" ||
               user.subscription_status === "expired" ? (
                 <UpgradeButton size="lg" />
@@ -239,26 +224,34 @@ export default async function SettingsPage() {
         {/* Usage Section */}
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Usage</CardTitle>
+            <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+              Usage
+            </CardTitle>
             <CardDescription>Your compliance check statistics</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Checks</p>
-                <p className="text-2xl font-bold">{stats.total_checks}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Total Violations
+            <div className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border">
+              <div className="bg-card p-4">
+                <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                  Total checks
                 </p>
-                <p className="text-2xl font-bold">{stats.total_violations}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Avg Compliance Score
+                <p className="mt-1 font-mono text-2xl font-medium tabular-nums text-foreground">
+                  {stats.total_checks}
                 </p>
-                <p className="text-2xl font-bold">
+              </div>
+              <div className="bg-card p-4">
+                <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                  Total violations
+                </p>
+                <p className="mt-1 font-mono text-2xl font-medium tabular-nums text-foreground">
+                  {stats.total_violations}
+                </p>
+              </div>
+              <div className="bg-card p-4">
+                <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                  Avg score
+                </p>
+                <p className="mt-1 font-mono text-2xl font-medium tabular-nums text-foreground">
                   {stats.avg_compliance_score.toFixed(1)}%
                 </p>
               </div>
@@ -267,9 +260,11 @@ export default async function SettingsPage() {
         </Card>
 
         {/* Email Notifications Section */}
-        <Card>
+        <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Email Notifications</CardTitle>
+            <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+              Email notifications
+            </CardTitle>
             <CardDescription>
               Manage your email notification preferences
             </CardDescription>
@@ -284,17 +279,18 @@ export default async function SettingsPage() {
         </Card>
 
         {/* API Keys Section */}
-        <Card className="mt-6">
+        <Card>
           <CardHeader>
-            <CardTitle>API Keys</CardTitle>
+            <CardTitle className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+              API keys
+            </CardTitle>
             <CardDescription>
               Manage API keys for programmatic access to Nozel compliance checks
             </CardDescription>
             <div className="mt-4">
               <Link href="/docs">
-                <Button variant="outline" size="sm" className="gap-2">
-                  <BookOpen className="h-4 w-4" />
-                  View API Documentation
+                <Button variant="tertiary" size="sm">
+                  View API documentation →
                 </Button>
               </Link>
             </div>

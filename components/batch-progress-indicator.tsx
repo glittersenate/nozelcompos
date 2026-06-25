@@ -28,15 +28,6 @@ interface BatchProgressIndicatorProps {
   onComplete?: () => void;
 }
 
-const phaseColors: Record<string, string> = {
-  initializing: "bg-blue-500/10 text-blue-600 border-blue-500/20",
-  cache_lookup: "bg-purple-500/10 text-purple-600 border-purple-500/20",
-  rules_analysis: "bg-purple-500/10 text-purple-600 border-purple-500/20",
-  ai_processing: "bg-indigo-500/10 text-indigo-600 border-indigo-500/20",
-  finalizing: "bg-green-500/10 text-green-600 border-green-500/20",
-  completed: "bg-green-500/10 text-green-600 border-green-500/20",
-};
-
 export function BatchProgressIndicator({
   checkId,
   onComplete,
@@ -75,10 +66,8 @@ export function BatchProgressIndicator({
       }
     };
 
-    // Initial fetch
     fetchStatus();
 
-    // Poll every 2.5 seconds
     intervalRef.current = setInterval(fetchStatus, 2500);
 
     return () => {
@@ -97,17 +86,17 @@ export function BatchProgressIndicator({
 
   if (error && !progressData) {
     return (
-      <Card className="border-red-500/20">
+      <Card>
         <CardContent className="flex items-center gap-3 py-4">
-          <AlertCircle className="h-5 w-5 text-red-500 flex-shrink-0" />
+          <AlertCircle className="h-5 w-5 shrink-0 text-muted-foreground" />
           <div className="flex-1">
-            <p className="text-sm font-medium text-red-600">
+            <p className="text-sm font-medium text-foreground">
               Failed to load progress
             </p>
             <p className="text-xs text-muted-foreground">{error}</p>
           </div>
           <Button variant="outline" size="sm" onClick={handleRetry}>
-            <RefreshCw className="h-3 w-3 mr-1" />
+            <RefreshCw className="mr-1 h-3 w-3" />
             Retry
           </Button>
         </CardContent>
@@ -128,11 +117,11 @@ export function BatchProgressIndicator({
 
   if (status === "completed") {
     return (
-      <Card className="border-green-500/20">
+      <Card>
         <CardContent className="flex items-center gap-3 py-4">
-          <CheckCircle2 className="h-5 w-5 text-green-500" />
+          <CheckCircle2 className="h-5 w-5 text-foreground" />
           <div className="flex-1">
-            <p className="text-sm font-medium text-green-600">
+            <p className="text-sm font-medium text-foreground">
               Analysis complete
             </p>
             <p className="text-xs text-muted-foreground">
@@ -142,9 +131,9 @@ export function BatchProgressIndicator({
             </p>
           </div>
           {progressData.compliance_score !== undefined && (
-            <Badge variant="default">
-              {progressData.compliance_score.toFixed(0)}% compliant
-            </Badge>
+            <span className="font-mono text-sm tabular-nums">
+              {progressData.compliance_score.toFixed(0)}%
+            </span>
           )}
         </CardContent>
       </Card>
@@ -155,17 +144,15 @@ export function BatchProgressIndicator({
     progressData.estimated_time_remaining_seconds,
   );
   const employeesText = `${progressData.employees_processed}/${progressData.total_employees} employees`;
-  const phaseColor =
-    phaseColors[progressData.current_phase] || phaseColors.initializing;
 
   return (
-    <Card className="border-purple-500/20">
+    <Card>
       <CardContent className="space-y-3 py-4">
         {/* Phase and status info */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Loader2 className="h-4 w-4 animate-spin text-purple-500 flex-shrink-0" />
-            <span className="text-sm font-medium">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
+            <span className="text-sm font-medium text-foreground">
               {progressData.phase_description}
             </span>
             <span className="text-sm text-muted-foreground">
@@ -177,7 +164,10 @@ export function BatchProgressIndicator({
               </span>
             )}
           </div>
-          <Badge variant="outline" className={phaseColor}>
+          <Badge
+            variant="outline"
+            className="text-[10px] font-normal uppercase tracking-wider"
+          >
             {progressData.current_phase.replace(/_/g, " ")}
           </Badge>
         </div>
@@ -189,14 +179,14 @@ export function BatchProgressIndicator({
             className="h-2"
             aria-label={`Analysis progress: ${Math.round(progressData.progress_percentage)}%`}
           />
-          <p className="text-xs text-muted-foreground text-right">
+          <p className="text-right font-mono text-xs text-muted-foreground tabular-nums">
             {Math.round(progressData.progress_percentage)}%
           </p>
         </div>
 
         {/* Stuck warning */}
         {isStuck && (
-          <div className="flex items-center gap-2 text-xs text-yellow-600">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <AlertCircle className="h-3 w-3" />
             Processing is taking longer than expected. Please wait or try
             refreshing the page.
@@ -205,7 +195,7 @@ export function BatchProgressIndicator({
 
         {/* Error during polling (with last known data) */}
         {error && (
-          <div className="flex items-center gap-2 text-xs text-red-500">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <AlertCircle className="h-3 w-3" />
             {error} — retrying...
           </div>

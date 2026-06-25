@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Contact Nozel | Sales, Support & Partnership Inquiries",
+  title: "Contact | Nozel",
   description:
-    "Get in touch with Nozel's team for payroll compliance questions, enterprise sales, technical support, or partnership opportunities. We respond within 1 business day.",
+    "Get in touch with the Nozel team for California payroll compliance questions, sales, or technical support. We respond within one business day.",
 };
 
 const contacts = [
@@ -12,7 +12,7 @@ const contacts = [
     label: "Email",
     value: "srijan@nozel.in",
     href: "mailto:srijan@nozel.in",
-    helper: "We aim to respond within 1 business day.",
+    helper: "We aim to respond within one business day.",
   },
   {
     label: "Phone",
@@ -24,47 +24,45 @@ const contacts = [
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto max-w-3xl px-6 py-12 space-y-10">
-      <div className="space-y-2">
-        <p className="text-sm uppercase tracking-wide text-muted-foreground">
-          We would love to talk
+    <div className="mx-auto max-w-3xl px-6 py-16 space-y-12">
+      <div className="space-y-3 border-b border-border pb-8">
+        <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+          Contact
         </p>
-        <h1 className="text-3xl font-bold">Contact Nozel</h1>
-        <p className="text-muted-foreground">
-          Nozel, Inc. builds AI-native compliance tooling to help HR managers
-          stay ahead of payroll regulations. Reach out for support, sales, or
-          partnerships.
+        <h1 className="text-3xl font-medium text-foreground tracking-tight">
+          Get in touch
+        </h1>
+        <p className="text-muted-foreground max-w-xl">
+          Nozel helps payroll teams in California stay ahead of state labor law.
+          Reach out for sales, support, or partnership questions.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2">
         {contacts.map((item) => (
-          <div
-            key={item.label}
-            className="rounded-lg border border-border/60 bg-card/70 p-4 shadow-sm"
-          >
-            <p className="text-sm uppercase tracking-wide text-muted-foreground">
+          <div key={item.label} className="bg-card p-5 space-y-2">
+            <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
               {item.label}
             </p>
             <Link
               href={item.href}
-              className="text-lg font-semibold text-foreground underline"
+              className="block text-base font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
             >
               {item.value}
             </Link>
-            <p className="mt-1 text-sm text-muted-foreground">{item.helper}</p>
+            <p className="text-sm text-muted-foreground">{item.helper}</p>
           </div>
         ))}
       </div>
 
-      <div className="space-y-2 rounded-lg border border-border/60 bg-card/70 p-4 shadow-sm">
-        <p className="text-sm uppercase tracking-wide text-muted-foreground">
+      <div className="space-y-2 rounded-md border border-border bg-card p-5">
+        <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
           Company
         </p>
-        <p className="text-lg font-semibold text-foreground">Nozel, Inc.</p>
+        <p className="text-base font-medium text-foreground">Nozel, Inc.</p>
         <p className="text-sm text-muted-foreground">Founder: Srijan Krishan</p>
         <p className="text-sm text-muted-foreground">
-          AI-native compliance for HR and payroll teams.
+          California payroll compliance, checked before it becomes expensive.
         </p>
       </div>
     </div>

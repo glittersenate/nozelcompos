@@ -87,7 +87,7 @@ export function formatTrialBanner(user: User): string {
   const checksRemaining = Math.max(0, 3 - user.trial_checks_used);
 
   if (daysRemaining === 0 || checksRemaining === 0) {
-    return "Trial expired • Upgrade to continue";
+    return "Trial ended • Book a demo to continue";
   }
 
   return `Trial: ${user.trial_checks_used}/3 checks used • ${daysRemaining} days remaining`;

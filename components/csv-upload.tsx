@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useDropzone } from "react-dropzone";
 import { Upload, FileText, CheckCircle, AlertCircle, X } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { parseCSV, type ParsedCSVResult } from "@/lib/csv-parser";
@@ -355,28 +354,28 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
           <div
             {...getRootProps()}
             className={cn(
-              "flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center transition-colors",
+              "flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-md border border-dashed p-12 text-center transition-colors",
               isDragActive
-                ? "border-purple-500 bg-purple-500/10"
-                : "border-border hover:border-purple-500/50 hover:bg-accent/50",
+                ? "border-foreground bg-accent"
+                : "border-border hover:border-foreground/40 hover:bg-accent/40",
               disabled && "cursor-not-allowed opacity-50",
             )}
           >
             <input {...getInputProps()} />
             <Upload
               className={cn(
-                "mb-4 h-12 w-12",
-                isDragActive ? "text-purple-400" : "text-muted-foreground",
+                "mb-4 h-8 w-8",
+                isDragActive ? "text-foreground" : "text-muted-foreground",
               )}
             />
-            <h3 className="mb-2 text-lg font-semibold">
-              {isDragActive ? "Drop files here" : "Upload Payroll CSVs"}
+            <h3 className="mb-2 text-base font-medium">
+              {isDragActive ? "Drop files here" : "Upload payroll CSVs"}
             </h3>
             <p className="text-sm text-muted-foreground">
               Drag & drop or click to browse
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              CSV files only • Max 10 files • 10MB each
+              CSV files only · up to 10 files · 10MB each
             </p>
           </div>
         )}
@@ -387,12 +386,12 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
               {files.map((file, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-between p-3 border rounded-lg bg-accent/50"
+                  className="flex items-center justify-between border border-border p-3 rounded-md bg-card"
                 >
                   <div className="flex items-center gap-3">
-                    <FileText className="h-5 w-5 text-purple-400" />
+                    <FileText className="h-4 w-4 text-muted-foreground" />
                     <div>
-                      <p className="font-medium text-sm">{file.name}</p>
+                      <p className="font-mono text-sm">{file.name}</p>
                       <p className="text-xs text-muted-foreground">
                         {formatFileSize(file.size)}
                       </p>
@@ -411,7 +410,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
             </div>
             <div className="flex gap-3">
               <Button onClick={handleUpload} className="flex-1">
-                Upload {files.length > 1 ? `${files.length} Files` : "File"}
+                Upload {files.length > 1 ? `${files.length} files` : "file"}
               </Button>
               <Button
                 variant="outline"
@@ -430,20 +429,20 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
         {uploadState === "uploading" && files.length === 1 && (
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <FileText className="h-8 w-8 text-purple-400" />
+              <FileText className="h-5 w-5 text-muted-foreground" />
               <div className="flex-1">
-                <p className="font-medium">{files[0].name}</p>
-                <Badge variant="outline" className="mt-1">
+                <p className="font-mono text-sm">{files[0].name}</p>
+                <p className="text-xs text-muted-foreground">
                   {formatFileSize(files[0].size)}
-                </Badge>
+                </p>
               </div>
             </div>
             <div className="space-y-2">
               <Progress value={uploadProgress} className="h-2" />
-              <p className="text-center text-sm text-muted-foreground">
+              <p className="text-center font-mono text-sm text-muted-foreground tabular-nums">
                 {uploadProgress === 100
-                  ? "Processing..."
-                  : `Uploading... ${uploadProgress}%`}
+                  ? "Processing…"
+                  : `Uploading · ${uploadProgress}%`}
               </p>
             </div>
           </div>
@@ -452,29 +451,29 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
         {uploadState === "uploading" && files.length > 1 && (
           <div className="space-y-4">
             <div className="space-y-3">
-              <p className="text-sm font-medium">
-                Processing {completedFiles}/{files.length} files
+              <p className="font-mono text-sm text-muted-foreground">
+                {completedFiles}/{files.length} files uploaded
               </p>
               {files.map((file, index) => (
                 <div key={index} className="flex items-center gap-3">
-                  <FileText className="h-5 w-5 text-purple-400" />
+                  <FileText className="h-4 w-4 text-muted-foreground" />
                   <div className="flex-1">
-                    <p className="text-sm">{file.name}</p>
+                    <p className="font-mono text-sm">{file.name}</p>
                     <Progress
                       value={batchProgress.get(file.name) || 0}
-                      className="h-1 mt-1"
+                      className="mt-1 h-1"
                     />
                   </div>
                   {batchProgress.get(file.name) === 100 && (
-                    <CheckCircle className="h-5 w-5 text-green-500" />
+                    <CheckCircle className="h-4 w-4 text-foreground" />
                   )}
                 </div>
               ))}
             </div>
             <div className="space-y-2">
               <Progress value={uploadProgress} className="h-2" />
-              <p className="text-center text-sm text-muted-foreground">
-                Overall progress: {uploadProgress}%
+              <p className="text-center font-mono text-sm text-muted-foreground tabular-nums">
+                Overall · {uploadProgress}%
               </p>
             </div>
           </div>
@@ -482,42 +481,41 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
 
         {uploadState === "analyzing" && (
           <div className="flex min-h-[200px] flex-col items-center justify-center space-y-6">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-purple-500 border-t-transparent" />
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-foreground border-t-transparent" />
 
-            <div className="text-center space-y-3">
+            <div className="space-y-3 text-center">
               {analysisStep === "fetching_laws" && (
                 <>
-                  <p className="text-sm font-semibold">
-                    Loading multi-State Compliance Rules
+                  <p className="text-sm font-medium text-foreground">
+                    Loading California compliance rules
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Fetching CA, NY, TX, FL, IL, WA, and Indian labor laws...
+                    Pulling the current Labor Code and Wage Orders.
                   </p>
                 </>
               )}
               {analysisStep === "analyzing_violations" && (
                 <>
-                  <p className="text-sm font-semibold">
-                    Checking 500+ Wage & Hour Patterns
+                  <p className="text-sm font-medium text-foreground">
+                    Checking wage and hour patterns
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Analyzing overtime, minimum wage, rest breaks, piece-rate,
-                    and loopholes...
+                    Overtime, minimum wage, meal and rest premiums, and more.
                   </p>
                 </>
               )}
               {analysisStep === "generating_report" && (
                 <>
-                  <p className="text-sm font-semibold">
-                    Generating Your Compliance Report
+                  <p className="text-sm font-medium text-foreground">
+                    Generating your compliance report
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Calculating penalties and recommendations...
+                    Calculating penalties, citations, and suggested fixes.
                   </p>
                 </>
               )}
-              <p className="text-xs text-muted-foreground mt-4 opacity-70">
-                This may take some time. Please don't close this tab.
+              <p className="mt-4 text-xs text-muted-foreground">
+                This may take a moment. Please don't close this tab.
               </p>
             </div>
           </div>
@@ -525,11 +523,13 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
 
         {uploadState === "success" && (
           <div className="flex min-h-[200px] flex-col items-center justify-center space-y-4">
-            <div className="rounded-full bg-green-500/10 p-4">
-              <CheckCircle className="h-12 w-12 text-green-500" />
+            <div className="rounded-full border border-border p-4">
+              <CheckCircle className="h-8 w-8 text-foreground" />
             </div>
             <div className="text-center">
-              <h3 className="text-lg font-semibold">Upload Complete!</h3>
+              <h3 className="text-base font-medium text-foreground">
+                Upload complete
+              </h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 {files.length > 1
                   ? `${files.length} files`
@@ -537,26 +537,24 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
               </p>
             </div>
             <Button onClick={resetUpload} variant="outline" size="sm">
-              Upload Another
+              Upload another
             </Button>
           </div>
         )}
 
         {uploadState === "error" && (
           <div className="space-y-4">
-            <div className="flex items-start gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4">
-              <AlertCircle className="h-5 w-5 flex-shrink-0 text-destructive" />
+            <div className="flex items-start gap-3 border border-border p-4 rounded-md">
+              <AlertCircle className="h-5 w-5 shrink-0 text-muted-foreground" />
               <div className="flex-1">
-                <h4 className="font-semibold text-destructive">
-                  Upload Failed
-                </h4>
-                <p className="mt-1 text-sm text-destructive/90">
+                <h4 className="font-medium text-foreground">Upload failed</h4>
+                <p className="mt-1 text-sm text-muted-foreground">
                   {errorMessage}
                 </p>
                 {errorMessage.includes("Missing required columns") && (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    💡 Tip: Your CSV might have different column names. Try
-                    uploading again to see mapping suggestions.
+                    Your CSV might have different column names. Try uploading
+                    again to see mapping suggestions.
                   </p>
                 )}
               </div>
@@ -570,7 +568,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
               </Button>
             </div>
             <Button onClick={resetUpload} variant="outline" className="w-full">
-              Try Again
+              Try again
             </Button>
           </div>
         )}
