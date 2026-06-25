@@ -104,11 +104,7 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
                 check={check}
                 violations={violations}
               />
-              <ExportPDFButton
-                check={check}
-                violations={violations}
-                user={user}
-              />
+              <ExportPDFButton check={check} />
             </div>
           </div>
         </div>

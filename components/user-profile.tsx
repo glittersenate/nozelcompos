@@ -11,9 +11,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { User, Settings, LogOut } from "lucide-react";
+import { Settings, LogOut } from "lucide-react";
 import Link from "next/link";
 
+/**
+ * Account dropdown anchored to the avatar in the dashboard top bar.
+ *
+ * Restrained on purpose: the Nozel logo (which already lives in the same
+ * top bar) is the way home, so we don't repeat "Dashboard" here. Sign
+ * Out uses neutral text — destructive styling on a routine exit reads
+ * as alarming, not informative.
+ */
 export function UserProfile() {
   const { user, isLoaded } = useUser();
   const { signOut } = useClerk();
@@ -28,6 +36,8 @@ export function UserProfile() {
     return `${first}${last}`.toUpperCase() || "U";
   };
 
+  const email = user.primaryEmailAddress?.emailAddress;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -35,6 +45,7 @@ export function UserProfile() {
           variant="ghost"
           size="icon"
           className="relative h-10 w-10 rounded-full"
+          aria-label="Open account menu"
         >
           <Avatar className="h-10 w-10">
             <AvatarImage src={user.imageUrl} alt={user.fullName || "User"} />
@@ -45,22 +56,17 @@ export function UserProfile() {
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel className="flex flex-col space-y-1">
           <p className="text-sm font-medium">{user.fullName || "User"}</p>
-          <p className="text-xs text-muted-foreground">
-            {user.primaryEmailAddress?.emailAddress}
-          </p>
+          {email && (
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              {email}
+            </p>
+          )}
         </DropdownMenuLabel>
 
         <DropdownMenuSeparator />
-
-        <DropdownMenuItem asChild>
-          <Link href="/dashboard" className="flex items-center cursor-pointer">
-            <User className="mr-2 h-4 w-4" />
-            <span>Dashboard</span>
-          </Link>
-        </DropdownMenuItem>
 
         <DropdownMenuItem asChild>
           <Link
@@ -76,10 +82,10 @@ export function UserProfile() {
 
         <DropdownMenuItem
           onClick={() => signOut()}
-          className="text-destructive focus:text-destructive cursor-pointer"
+          className="cursor-pointer text-muted-foreground focus:text-foreground"
         >
           <LogOut className="mr-2 h-4 w-4" />
-          <span>Sign Out</span>
+          <span>Sign out</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -53,12 +53,13 @@ export function EmailNotificationToggle({
   };
 
   return (
-    <div className="flex items-center justify-between space-y-0 pb-4">
-      <Label htmlFor="email-notifications" className="flex flex-col space-y-1">
-        <span className="font-medium">Weekly Compliance Summary</span>
-        <span className="text-sm font-normal text-muted-foreground">
-          Receive weekly email summaries of your compliance checks and
-          violations
+    <div className="flex items-center justify-between gap-4 space-y-0">
+      <Label htmlFor="email-notifications" className="flex flex-col space-y-0.5">
+        <span className="text-sm font-medium text-foreground">
+          Weekly compliance summary
+        </span>
+        <span className="text-xs font-normal text-muted-foreground">
+          A summary of this week's checks and any new violations.
         </span>
       </Label>
       <Switch
