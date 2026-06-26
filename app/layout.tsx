@@ -23,6 +23,13 @@ export const metadata: Metadata = {
   title: "Nozel — California payroll compliance, checked before it becomes expensive.",
   description:
     "California-only payroll compliance checks. Flag minimum wage, overtime, meal and rest premium, and misclassification issues against your payroll export before they turn into penalties.",
+  // Explicit icon metadata. App Router auto-serves public/favicon.ico,
+  // but listing it here guarantees the <link rel="icon"> tag lands in
+  // the head — old cached browsers won't fall back to /favicon.ico by
+  // themselves once a previous session told them there was none.
+  icons: {
+    icon: [{ url: "/favicon.ico", sizes: "any", type: "image/x-icon" }],
+  },
   keywords: [
     "California payroll compliance",
     "wage and hour",

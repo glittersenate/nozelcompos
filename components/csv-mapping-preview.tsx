@@ -2,9 +2,10 @@
 
 import Papa from "papaparse";
 import { useEffect, useMemo, useState } from "react";
-import { useRef } from "react";
+import { createPortal } from "react-dom";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { X } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -21,14 +22,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import {
   AlertCircle,
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Loader2,
+  X,
 } from "lucide-react";
 import {
   type ParsedCSVResult,
@@ -37,6 +37,7 @@ import {
   normalizeColumnName,
 } from "@/lib/csv-parser";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 interface CSVMappingPreviewProps {
   file: File;
@@ -83,6 +84,23 @@ export function CSVMappingPreview({
   previewId,
 }: CSVMappingPreviewProps) {
   const { toast } = useToast();
+  // Portal target — null during SSR/initial render, set to document.body
+  // on mount. Keeps SSR clean (no `document` reference on the server).
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setPortalTarget(document.body);
+
+    // Lock body scroll while the modal is open. Saved & restored so
+    // other modals (e.g. the corrections dialog) don't lose their own
+    // scroll state if they ever nest.
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
   const [mappings, setMappings] = useState<Record<string, string>>(
     parseResult.suggestedMappings || {},
   );
@@ -97,12 +115,6 @@ export function CSVMappingPreview({
   >(null);
   const [corrections, setCorrections] = useState<any[]>([]);
   const [isFixing, setIsFixing] = useState(false);
-  const [overlayVisible, setOverlayVisible] = useState(false);
-  const [overlayMode, setOverlayMode] = useState<"preview" | "fix" | null>(
-    null,
-  );
-  const overlayStartRef = useRef<number | null>(null);
-  const MIN_OVERLAY_MS = 700;
 
   // Manual edit state
   const [editMode, setEditMode] = useState(false);
@@ -127,29 +139,11 @@ export function CSVMappingPreview({
     );
   }, [parseResult.dataIssues]);
 
-  const missingNameSet = useMemo(
-    () => new Set(parseResult.dataIssues?.missingNameRows ?? []),
-    [parseResult.dataIssues?.missingNameRows],
-  );
-  const negativePaySet = useMemo(
-    () => new Set(parseResult.dataIssues?.negativePayRows ?? []),
-    [parseResult.dataIssues?.negativePayRows],
-  );
-  const invalidHoursSet = useMemo(
-    () => new Set(parseResult.dataIssues?.invalidHoursRows ?? []),
-    [parseResult.dataIssues?.invalidHoursRows],
-  );
-  const missingHourlyRateSet = useMemo(
-    () => new Set(parseResult.dataIssues?.missingHourlyRateRows ?? []),
-    [parseResult.dataIssues?.missingHourlyRateRows],
-  );
-
   useEffect(() => {
     let isMounted = true;
     const loadPreview = async () => {
       try {
         setIsPreviewLoading(true);
-        showOverlay("preview");
         const text = await file.text();
         Papa.parse(text, {
           header: true,
@@ -166,7 +160,6 @@ export function CSVMappingPreview({
             );
             setPreviewHeaders(results.meta.fields || []);
             setIsPreviewLoading(false);
-            hideOverlayAfterMin();
           },
           error: (err: any) => {
             if (!isMounted) return;
@@ -176,7 +169,6 @@ export function CSVMappingPreview({
               variant: "destructive",
             });
             setIsPreviewLoading(false);
-            hideOverlayAfterMin();
           },
         });
       } catch (err) {
@@ -188,7 +180,6 @@ export function CSVMappingPreview({
           variant: "destructive",
         });
         setIsPreviewLoading(false);
-        hideOverlayAfterMin();
       }
     };
 
@@ -278,7 +269,6 @@ export function CSVMappingPreview({
 
   const handleAIAutoFix = async () => {
     setIsFixing(true);
-    showOverlay("fix");
     try {
       const response = await fetch("/api/csv/preview-corrections", {
         method: "POST",
@@ -313,35 +303,7 @@ export function CSVMappingPreview({
       });
     } finally {
       setIsFixing(false);
-      hideOverlayAfterMin();
     }
-  };
-
-  const showOverlay = (mode: "preview" | "fix") => {
-    setOverlayMode(mode);
-    setOverlayVisible(true);
-    overlayStartRef.current = Date.now();
-  };
-
-  const hideOverlayAfterMin = () => {
-    const started = overlayStartRef.current ?? Date.now();
-    const elapsed = Date.now() - started;
-    const remaining = Math.max(MIN_OVERLAY_MS - elapsed, 0);
-    setTimeout(() => {
-      setOverlayVisible(false);
-      setOverlayMode(null);
-      overlayStartRef.current = null;
-    }, remaining);
-  };
-  const handleAutoMap = () => {
-    const count = Object.keys(parseResult.suggestedMappings ?? {}).length;
-    setMappings(parseResult.suggestedMappings ?? {});
-    toast({
-      title: "Auto-mapped columns",
-      description: `${count} column${
-        count === 1 ? "" : "s"
-      } mapped successfully`,
-    });
   };
 
   const handleCellClick = (rowIdx: number, field: string) => {
@@ -429,178 +391,204 @@ export function CSVMappingPreview({
     }
   };
 
-  return (
+  // Render into document.body via a portal so the modal escapes any
+  // ancestor containing block (transforms, filters, etc. that would
+  // re-parent `position: fixed`). Until the effect runs on mount,
+  // render nothing — avoids an SSR mismatch.
+  if (!portalTarget) return null;
+
+  return createPortal(
     <div className="fixed inset-0 z-50 bg-background flex flex-col">
-      {/* Header with close button */}
-      <div className="border-b border-border px-6 py-4 flex items-center justify-between">
-        <div>
-          <h1 className="text-base font-medium text-foreground">Review data</h1>
-          <p className="text-xs text-muted-foreground mt-1 font-mono">
-            {file.name} — Address issues before processing
+      {/* ── Header — V2 eyebrow pattern. Mono-caps "REVIEW DATA" tag above
+          the filename, then a single quiet subtitle. No decorative dashes. */}
+      <div className="border-b border-border px-6 py-4 flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+            Review data
+          </p>
+          <h1 className="mt-1 truncate font-mono text-sm text-foreground">
+            {file.name}
+          </h1>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Address issues before processing
           </p>
         </div>
         <button
           onClick={onCancel}
-          className="rounded-md hover:bg-accent p-2 transition-colors"
+          className="rounded-md p-2 transition-colors hover:bg-accent"
           aria-label="Close"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      {/* Main content */}
-      <ScrollArea className="flex-1 overflow-hidden">
-        <div className="space-y-6 p-6 max-w-7xl mx-auto">
-          {/* Issue badges - Professional styling */}
+      {/* ── Main content — scrolls independently. Inner column is capped
+          so wide tables don't stretch the modal edge to edge. */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-7xl space-y-6 p-6">
+          {/* ── Issue badges — sit on the canvas, no wrapping card. The
+              variant does the work (destructive for missing names, outline
+              for the rest). Single hairline divider below them. */}
           {issueBadges.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {issueBadges.map((badge) => (
-                <Badge
-                  key={badge.label}
-                  variant={badge.variant ?? "outline"}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal"
-                >
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  {badge.label}
-                </Badge>
-              ))}
-            </div>
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                {issueBadges.map((badge) => (
+                  <Badge
+                    key={badge.label}
+                    variant={badge.variant ?? "outline"}
+                    className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal"
+                  >
+                    <AlertCircle className="h-3 w-3" />
+                    {badge.label}
+                  </Badge>
+                ))}
+              </div>
+              <div className="border-t border-border" />
+            </>
           )}
 
-          {/* Column Mapping Section */}
+          {/* ── Column Mapping — lifted into a Card so it reads as a
+              distinct unit. Inner rows are clean rows, no double borders. */}
           {hasSuggestedMappings && (
-            <div className="space-y-3 border border-border p-5 rounded-md">
-              <h3 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                Map columns
-              </h3>
-              <div className="space-y-2 max-h-80 overflow-y-auto">
-                {Object.entries(parseResult.suggestedMappings ?? {}).map(
-                  ([originalCol, suggested]) => (
-                    <div
-                      key={originalCol}
-                      className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-md border border-border bg-background p-3 hover:bg-muted/50 transition-colors"
-                    >
-                      <div className="flex items-center gap-2 min-w-[200px]">
-                        <span className="text-sm font-medium truncate text-foreground">
-                          {originalCol}
-                        </span>
-                        <ArrowRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                      </div>
-                      <Select
-                        value={mappings[originalCol] || ""}
-                        onValueChange={(value) => {
-                          setMappings((prev) => ({
-                            ...prev,
-                            [originalCol]: value,
-                          }));
-                        }}
+            <Card>
+              <CardContent className="space-y-3 p-5">
+                <p className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                  Map columns
+                </p>
+                <div className="space-y-2 max-h-72 overflow-y-auto">
+                  {Object.entries(parseResult.suggestedMappings ?? {}).map(
+                    ([originalCol]) => (
+                      <div
+                        key={originalCol}
+                        className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-md border border-border bg-background p-3 transition-colors hover:bg-muted/50"
                       >
-                        <SelectTrigger
-                          className="w-full sm:w-60"
-                          aria-label={`Map ${originalCol} to canonical field`}
+                        <div className="flex min-w-[200px] items-center gap-2">
+                          <span className="truncate text-sm font-medium text-foreground">
+                            {originalCol}
+                          </span>
+                          <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        </div>
+                        <Select
+                          value={mappings[originalCol] || ""}
+                          onValueChange={(value) => {
+                            setMappings((prev) => ({
+                              ...prev,
+                              [originalCol]: value,
+                            }));
+                          }}
                         >
-                          <SelectValue placeholder="Select target column" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="">Skip this column</SelectItem>
-                          {CANONICAL_FIELDS.map((field) => (
-                            <SelectItem key={field} value={field}>
-                              {field}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  ),
+                          <SelectTrigger
+                            className="w-full sm:w-60"
+                            aria-label={`Map ${originalCol} to canonical field`}
+                          >
+                            <SelectValue placeholder="Select target column" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="">Skip this column</SelectItem>
+                            {CANONICAL_FIELDS.map((field) => (
+                              <SelectItem key={field} value={field}>
+                                {field}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ),
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* ── Data Preview — Card with overflow-hidden so the inner
+              scroll shadow doesn't leak past the Card border. Edit-mode
+              banner replaces the floating alert card. Cell stripes are
+              gone; issues are read through the corrected value's weight
+              and the muted-foreground empty-value treatment. */}
+          <Card>
+            <CardContent className="space-y-3 p-0">
+              {editMode && (
+                <div className="flex items-center justify-between border-b border-border px-5 py-3">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 text-muted-foreground" />
+                    <p className="text-sm text-foreground">
+                      <span className="font-medium">Edit mode active</span>{" "}
+                      — click any cell to edit
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleToggleEditMode}
+                    className="text-xs"
+                  >
+                    Done editing
+                  </Button>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 pt-4 text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <AlertTriangle className="h-3 w-3" />
+                  Preview first {Math.min(previewRows.length, rowLimit)} rows
+                </span>
+                <span className="text-xs font-normal normal-case text-muted-foreground">
+                  Showing {Math.min(rowLimit, previewRows.length)} of{" "}
+                  {parseResult.totalRows}
+                </span>
+                {previewRows.length <
+                  (parseResult.totalRows || previewRows.length) && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={loadAllRows}
+                      disabled={isPreviewLoading}
+                      className="ml-auto text-xs"
+                    >
+                      Show all {parseResult.totalRows}
+                    </Button>
+                  )}
+                {previewRows.length > PREVIEW_ROW_LIMIT && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setRowLimit(PREVIEW_ROW_LIMIT)}
+                    disabled={isPreviewLoading}
+                    className="ml-auto text-xs"
+                  >
+                    Show first {PREVIEW_ROW_LIMIT}
+                  </Button>
                 )}
               </div>
-            </div>
-          )}
 
-          {/* Data Preview Table */}
-          <div className="space-y-3">
-            {/* Edit mode indicator */}
-            {editMode && (
-              <div className="bg-card border border-border rounded-md p-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 text-muted-foreground" />
-                  <p className="text-sm text-foreground">
-                    <span className="font-medium">Edit mode active</span> —
-                    Click any cell to edit
-                  </p>
+              {isPreviewLoading && (
+                <div className="flex items-center gap-2 px-5 pb-3 text-xs text-muted-foreground">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Preparing preview…
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={handleToggleEditMode}
-                  className="text-xs"
-                >
-                  Done editing
-                </Button>
-              </div>
-            )}
-            {/* Loading indicator for preview parsing */}
-            {isPreviewLoading && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Preparing preview…
-              </div>
-            )}
-            <div className="flex items-center gap-2 text-xs font-normal uppercase tracking-wider text-muted-foreground">
-              <AlertTriangle className="h-3 w-3" />
-              Preview first {Math.min(previewRows.length, rowLimit)} rows
-              <span className="ml-2 text-xs text-muted-foreground font-normal normal-case">
-                Showing {Math.min(rowLimit, previewRows.length)} of{" "}
-                {parseResult.totalRows}
-              </span>
-              {previewRows.length <
-                (parseResult.totalRows || previewRows.length) && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="ml-2"
-                  onClick={loadAllRows}
-                  disabled={isPreviewLoading}
-                >
-                  Show all {parseResult.totalRows}
-                </Button>
               )}
-              {previewRows.length > PREVIEW_ROW_LIMIT && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="ml-2"
-                  onClick={() => setRowLimit(PREVIEW_ROW_LIMIT)}
-                  disabled={isPreviewLoading}
-                >
-                  Show first {PREVIEW_ROW_LIMIT}
-                </Button>
-              )}
-            </div>
-            <ScrollArea className="w-full rounded border">
-              <div className="min-w-full overflow-x-auto">
+
+              <div className="overflow-x-auto border-t border-border">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-12 text-xs text-muted-foreground">
+                      <TableHead className="w-12 text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
                         #
                       </TableHead>
                       {previewHeaders.map((header) => (
                         <TableHead
                           key={header}
-                          className="text-xs align-top"
+                          className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground"
                         >
-                          <div className="flex flex-col gap-1">
-                            <span className="font-medium text-sm text-foreground">
-                              {header}
+                          <span className="block max-w-[180px] truncate text-foreground">
+                            {header}
+                          </span>
+                          {mappings[header] && (
+                            <span className="mt-1 inline-flex items-center gap-1 font-mono text-[10px] font-normal normal-case tracking-normal text-muted-foreground">
+                              <ArrowRight className="h-3 w-3" />
+                              {mappings[header]}
                             </span>
-                            {mappings[header] && (
-                              <span className="text-xs text-muted-foreground flex items-center gap-1 font-mono">
-                                <ArrowRight className="h-3 w-3" />{" "}
-                                {mappings[header]}
-                              </span>
-                            )}
-                          </div>
+                          )}
                         </TableHead>
                       ))}
                     </TableRow>
@@ -610,7 +598,7 @@ export function CSVMappingPreview({
                       const rowNumber = idx + 1;
                       return (
                         <TableRow key={idx}>
-                          <TableCell className="text-xs text-muted-foreground">
+                          <TableCell className="font-mono text-xs text-muted-foreground">
                             {rowNumber}
                           </TableCell>
                           {previewHeaders.map((header) => {
@@ -621,7 +609,7 @@ export function CSVMappingPreview({
                               mappings,
                             );
 
-                            // Check if there's an AI correction for this cell
+                            // AI correction match for this cell
                             const correction = corrections.find(
                               (c) =>
                                 c.employee_index === idx &&
@@ -629,32 +617,12 @@ export function CSVMappingPreview({
                             );
                             const correctedValue = correction?.after;
 
-                            // Priority: manual edit > AI correction > original value
+                            // Priority: manual edit > AI correction > original
                             const displayValue =
                               editedValue ?? correctedValue ?? value;
                             const hasCorrection = correction && !editedValue;
-
-                            const isMissingName =
-                              canonical === "name" &&
-                              missingNameSet.has(rowNumber);
-                            const isNegativePay =
-                              canonical === "gross_pay" &&
-                              negativePaySet.has(rowNumber);
-                            const hasInvalidHours =
-                              canonical === "hours_worked" &&
-                              invalidHoursSet.has(rowNumber);
-                            const hasMissingHourlyRate =
-                              canonical === "hourly_rate" &&
-                              missingHourlyRateSet.has(rowNumber);
-                            const cellClasses = isMissingName
-                              ? "border-l-2 border-foreground/40"
-                              : isNegativePay
-                                ? "border-l-2 border-foreground/30"
-                                : hasInvalidHours
-                                  ? "border-l-2 border-foreground/40"
-                                  : hasMissingHourlyRate
-                                    ? "border-l-2 border-foreground/40"
-                                    : "";
+                            const isEdited =
+                              editedValue && editedValue !== value;
 
                             const isEditing =
                               editMode &&
@@ -664,11 +632,12 @@ export function CSVMappingPreview({
                             return (
                               <TableCell
                                 key={header}
-                                className={`p-0 ${cellClasses} ${
-                                  editMode && !isEditing
-                                    ? "cursor-pointer hover:bg-muted/30"
-                                    : ""
-                                }`}
+                                className={cn(
+                                  "p-0",
+                                  editMode &&
+                                    !isEditing &&
+                                    "cursor-pointer hover:bg-muted/30",
+                                )}
                                 onClick={() => handleCellClick(idx, header)}
                               >
                                 {isEditing ? (
@@ -690,30 +659,28 @@ export function CSVMappingPreview({
                                       }
                                       if (e.key === "Escape") {
                                         setLocalEdits((prev) => {
-                                          const newEdits = {
-                                            ...prev,
-                                          };
-                                          delete newEdits[idx]?.[header];
-                                          return newEdits;
+                                          const next = { ...prev };
+                                          delete next[idx]?.[header];
+                                          return next;
                                         });
                                         setEditingCell(null);
                                       }
                                     }}
-                                    className="w-full px-3 py-2 text-sm bg-background border border-foreground/40 rounded focus:outline-none focus:ring-2 focus:ring-foreground/20 font-mono"
+                                    className="w-full rounded border border-foreground/40 bg-background px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-foreground/20"
                                   />
                                 ) : (
-                                  <span className="inline-block px-3 py-2 text-sm font-mono">
-                                    {editedValue && editedValue !== value ? (
-                                      <span className="text-foreground font-medium">
-                                        {displayValue ?? ""}
-                                      </span>
-                                    ) : hasCorrection ? (
-                                      <span className="text-foreground font-medium">
+                                  <span className="inline-block px-3 py-2 font-mono text-sm">
+                                    {isEdited || hasCorrection ? (
+                                      <span className="font-medium text-foreground">
                                         {displayValue ?? ""}
                                       </span>
                                     ) : (
                                       <span
-                                        className={!value ? "text-muted-foreground" : "text-foreground"}
+                                        className={
+                                          !value
+                                            ? "text-muted-foreground"
+                                            : "text-foreground"
+                                        }
                                       >
                                         {displayValue ?? ""}
                                       </span>
@@ -729,24 +696,21 @@ export function CSVMappingPreview({
                   </TableBody>
                 </Table>
               </div>
-            </ScrollArea>
-          </div>
+            </CardContent>
+          </Card>
 
-          <Separator />
-
-          {/* Auto-Fix Section */}
+          {/* ── Auto-Fix — inline block, no card chrome. A hairline
+              divider sits above it so the data preview closes cleanly. */}
           {hasDataIssues && shouldShowAIFix && !showAIFix && !editMode && (
-            <div className="border border-border p-4 rounded-md">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div>
-                    <p className="text-sm font-medium text-foreground">
-                      Resolve data issues
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Auto-fix common issues, or edit cells manually
-                    </p>
-                  </div>
+            <div className="border-t border-border pt-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    Resolve data issues
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Auto-fix common issues, or edit cells manually
+                  </p>
                 </div>
                 <div className="flex gap-2">
                   <Button
@@ -761,11 +725,11 @@ export function CSVMappingPreview({
                     size="sm"
                     onClick={handleAIAutoFix}
                     disabled={isFixing}
-                    className="whitespace-nowrap"
+                    className="whitespace-nowrap gap-2"
                   >
                     {isFixing ? (
                       <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         Analyzing
                       </>
                     ) : (
@@ -777,54 +741,64 @@ export function CSVMappingPreview({
             </div>
           )}
 
-          {/* Corrections Display */}
+          {/* ── Corrections — Card with reduced padding. Mono-caps
+              TableHead. The "fixes" badge stays top-right as a count. */}
           {showAIFix && correctedData && correctedData.length > 0 && (
-            <div className="space-y-4 border border-border p-5 rounded-md">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-                  <h3 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                    Data corrections
-                  </h3>
+            <Card>
+              <CardContent className="space-y-3 p-3">
+                <div className="flex items-center justify-between px-2 pt-1">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
+                    <p className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                      Data corrections
+                    </p>
+                  </div>
+                  <Badge
+                    variant="secondary"
+                    className="px-2 py-0.5 text-[10px] font-normal"
+                  >
+                    {corrections.length}{" "}
+                    {corrections.length === 1 ? "fix" : "fixes"}
+                  </Badge>
                 </div>
-                <Badge variant="secondary" className="text-xs font-normal">
-                  {corrections.length}{" "}
-                  {corrections.length === 1 ? "fix" : "fixes"}
-                </Badge>
-              </div>
 
-              <ScrollArea className="w-full rounded-md border border-border bg-background">
-                <div className="min-w-full overflow-x-auto">
+                <div className="overflow-x-auto rounded-md border border-border">
                   <Table className="text-xs">
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-12 h-10 font-normal uppercase tracking-wider text-muted-foreground">Row</TableHead>
-                        <TableHead className="h-10 font-normal uppercase tracking-wider text-muted-foreground">Field</TableHead>
-                        <TableHead className="h-10 font-normal uppercase tracking-wider text-muted-foreground">Original</TableHead>
-                        <TableHead className="h-10 font-normal uppercase tracking-wider text-muted-foreground">Corrected</TableHead>
-                        <TableHead className="max-w-xs h-10 font-normal uppercase tracking-wider text-muted-foreground">Reason</TableHead>
+                        <TableHead className="h-9 w-12 text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                          Row
+                        </TableHead>
+                        <TableHead className="h-9 text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                          Field
+                        </TableHead>
+                        <TableHead className="h-9 text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                          Original
+                        </TableHead>
+                        <TableHead className="h-9 text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                          Corrected
+                        </TableHead>
+                        <TableHead className="h-9 max-w-xs text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                          Reason
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {corrections.map((correction, idx) => (
-                        <TableRow key={idx} className="transition-colors">
+                        <TableRow key={idx}>
                           <TableCell className="font-mono text-xs text-muted-foreground">
                             {correction.employee_index + 1}
                           </TableCell>
                           <TableCell className="font-mono text-xs text-foreground">
                             {correction.field}
                           </TableCell>
-                          <TableCell>
-                            <span className="line-through text-muted-foreground text-xs font-mono">
-                              {String(correction.before)}
-                            </span>
+                          <TableCell className="font-mono text-xs text-muted-foreground line-through">
+                            {String(correction.before)}
                           </TableCell>
-                          <TableCell>
-                            <span className="text-foreground font-medium font-mono text-xs">
-                              {String(correction.after)}
-                            </span>
+                          <TableCell className="font-mono text-xs font-medium text-foreground">
+                            {String(correction.after)}
                           </TableCell>
-                          <TableCell className="text-muted-foreground text-xs max-w-xs truncate">
+                          <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
                             {correction.reason}
                           </TableCell>
                         </TableRow>
@@ -832,188 +806,41 @@ export function CSVMappingPreview({
                     </TableBody>
                   </Table>
                 </div>
-              </ScrollArea>
-            </div>
-          )}
-
-          {/* Data Issues Detail Section */}
-          {hasDataIssues && (
-            <div className="space-y-3 border border-border p-5 rounded-md">
-              <h3 className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                Data quality summary
-              </h3>
-              <div className="space-y-2 text-sm text-muted-foreground">
-                {(parseResult.dataIssues?.anomalies?.length ?? 0) > 0 && (
-                  <div>
-                    <span className="font-medium text-foreground">
-                      Anomalies:
-                    </span>
-                    <ul className="list-disc list-inside mt-1 space-y-0.5">
-                      {parseResult.dataIssues?.anomalies?.map((item, i) => (
-                        <li key={i} className="text-xs">
-                          {item}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {(parseResult.dataIssues?.missingNameRows?.length ?? 0) > 0 && (
-                  <div>
-                    <span className="font-medium text-foreground">
-                      Missing names in rows:
-                    </span>
-                    <span className="ml-2 text-xs">
-                      {parseResult.dataIssues?.missingNameRows?.join(", ")}
-                    </span>
-                  </div>
-                )}
-                {(parseResult.dataIssues?.negativePayRows?.length ?? 0) > 0 && (
-                  <div>
-                    <span className="font-medium text-foreground">
-                      Negative pay in rows:
-                    </span>
-                    <span className="ml-2 text-xs">
-                      {parseResult.dataIssues?.negativePayRows?.join(", ")}
-                    </span>
-                  </div>
-                )}
-                {(parseResult.dataIssues?.invalidHoursRows?.length ?? 0) >
-                  0 && (
-                  <div>
-                    <span className="font-medium text-foreground">
-                      Invalid hours in rows:
-                    </span>
-                    <span className="ml-2 text-xs">
-                      {parseResult.dataIssues?.invalidHoursRows?.join(", ")}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           )}
         </div>
-      </ScrollArea>
+      </div>
 
-      {/* Footer with action buttons */}
-      <div className="border-t border-border px-6 py-4 flex flex-col sm:flex-row sm:justify-end gap-3 items-stretch sm:items-center">
+      {/* ── Footer — two buttons. Cancel closes the modal; the primary
+          button label reflects what the next click does (Apply edits in
+          edit mode, Apply corrections after AI-fix, Apply & continue
+          otherwise). The Auto-map and Cancel Edits buttons are gone —
+          auto-map happens automatically from the suggestedMappings the
+          server pre-populated, and the in-table "Done editing" toggle
+          already lets the user exit edit mode. */}
+      <div className="flex flex-col-reverse gap-2 border-t border-border px-6 py-4 sm:flex-row sm:justify-end">
         <Button
           variant="outline"
           onClick={onCancel}
-          disabled={isApplying || isFixing || editMode}
-          className="order-2 sm:order-1"
+          disabled={isApplying || isFixing}
         >
           Cancel
         </Button>
-
-        {/* Manual edit mode buttons */}
-        {editMode && (
-          <>
-            <Button
-              variant="outline"
-              onClick={handleToggleEditMode}
-              disabled={isApplying}
-              className="order-2 sm:order-2"
-            >
-              Cancel Edits
-            </Button>
-            <Button
-              onClick={handleApplyManualEdits}
-              disabled={isApplying}
-              className="order-1 sm:order-3"
-            >
-              {isApplying ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Applying
-                </>
-              ) : (
-                "Apply changes"
-              )}
-            </Button>
-          </>
-        )}
-
-        {/* Show different buttons based on state */}
-        {!editMode && !showAIFix && !hasSuggestedMappings && (
-          <Button
-            onClick={handleApplyAndContinue}
-            disabled={isApplying}
-            className="order-1 sm:order-3"
-          >
-            {isApplying ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Applying
-              </>
-            ) : (
-              "Apply & continue"
-            )}
-          </Button>
-        )}
-
-        {!editMode && !showAIFix && hasSuggestedMappings && (
-          <>
-            <Button
-              variant="outline"
-              onClick={handleAutoMap}
-              disabled={isApplying}
-              className="order-2 sm:order-2"
-            >
-              Auto-map
-            </Button>
-            <Button
-              onClick={handleApplyAndContinue}
-              disabled={isApplying}
-              className="order-1 sm:order-3"
-            >
-              {isApplying ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Applying
-                </>
-              ) : (
-                "Apply & continue"
-              )}
-            </Button>
-          </>
-        )}
-
-        {!editMode && showAIFix && correctedData && (
-          <Button
-            onClick={handleApplyAndContinue}
-            disabled={isApplying}
-            className="order-1 sm:order-3"
-          >
-            {isApplying ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Processing
-              </>
-            ) : (
-              "Apply corrections"
-            )}
-          </Button>
-        )}
+        <Button
+          onClick={editMode ? handleApplyManualEdits : handleApplyAndContinue}
+          disabled={isApplying}
+          className="gap-2"
+        >
+          {isApplying && <Loader2 className="h-4 w-4 animate-spin" />}
+          {editMode
+            ? "Apply edits"
+            : showAIFix
+              ? "Apply corrections"
+              : "Apply & continue"}
+        </Button>
       </div>
-
-      {/* Fullscreen translucent loading overlay */}
-      {overlayVisible && (
-        <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center">
-          <div className="rounded-md bg-card border border-border px-6 py-4 flex items-center gap-3">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            <div className="text-sm">
-              <p className="font-medium text-foreground">
-                {overlayMode === "fix"
-                  ? "Analyzing corrections"
-                  : "Preparing preview"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                This may take a few seconds…
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+    </div>,
+    portalTarget,
   );
 }

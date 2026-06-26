@@ -17,14 +17,11 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   FileSpreadsheet,
-  AlertCircle,
   Loader2,
-  Users,
-  DollarSign,
+  Info,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { ComplianceCheck, Violation } from "@/types/database";
@@ -205,6 +202,9 @@ export function DownloadCorrectionsButton({
 
   // ── Render ──────────────────────────────────────────────────────────────
 
+  const bySeverity = summary?.by_severity;
+  const totalCorrections = summary?.total_corrections ?? 0;
+
   return (
     <>
       <Button
@@ -230,10 +230,10 @@ export function DownloadCorrectionsButton({
           if (!isGenerating) setIsOpen(open);
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-2xl bg-background">
           {/* ── Loading state ────────────────────────────────────── */}
           {isLoadingSummary && (
-            <div className="flex flex-col items-center justify-center py-12 gap-3">
+            <div className="flex flex-col items-center justify-center py-16 gap-3">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
                 Analyzing violations…
@@ -247,105 +247,130 @@ export function DownloadCorrectionsButton({
               <DialogHeader>
                 <DialogTitle>Download Payroll Corrections</DialogTitle>
                 <DialogDescription>
-                  Select your payroll system and download a correction-ready CSV
-                  file
+                  Select your payroll system and download a correction-ready
+                  CSV file.
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-4">
-                {/* Summary sentence */}
-                <p className="text-sm text-muted-foreground">
-                  {summary.total_corrections} corrections across{" "}
-                  {summary.total_employees} employees, total adjustment:{" "}
-                  {formatCorrectionAmount(summary.total_adjustment_amount)}
-                </p>
+              <div className="space-y-6">
+                {/* ── Summary card — mirrors the on-screen "At a glance"
+                    pattern. Three KPI cells in a divided grid, plus a
+                    severity row that spans the full width. Reads as a
+                    structured record instead of three floating tiles. */}
+                <Card>
+                  <CardHeader className="border-b border-border">
+                    <CardTitle className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                      Correction summary
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    {/* KPI grid — 1 col on mobile (stacks), 3 cols on
+                        sm+. Dividers match the results page rhythm. */}
+                    <dl className="grid grid-cols-1 divide-y divide-border border-0 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                      <div className="px-5 py-4">
+                        <dt className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                          Corrections
+                        </dt>
+                        <dd className="mt-1.5 font-mono text-2xl font-medium tabular-nums text-foreground">
+                          {summary.total_corrections}
+                        </dd>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          across {summary.total_corrections} rows
+                        </p>
+                      </div>
 
-                {/* Summary cards */}
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                  {/* Corrections */}
-                  <Card>
-                    <CardContent className="flex flex-col items-center p-4 gap-1">
-                      <FileSpreadsheet className="h-5 w-5 text-muted-foreground" />
-                      <span className="font-mono text-2xl font-medium tabular-nums text-foreground">
-                        {summary.total_corrections}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        Corrections
-                      </span>
-                    </CardContent>
-                  </Card>
+                      <div className="px-5 py-4">
+                        <dt className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                          Employees
+                        </dt>
+                        <dd className="mt-1.5 font-mono text-2xl font-medium tabular-nums text-foreground">
+                          {summary.total_employees}
+                        </dd>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          affected
+                        </p>
+                      </div>
 
-                  {/* Employees */}
-                  <Card>
-                    <CardContent className="flex flex-col items-center p-4 gap-1">
-                      <Users className="h-5 w-5 text-muted-foreground" />
-                      <span className="font-mono text-2xl font-medium tabular-nums text-foreground">
-                        {summary.total_employees}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        Employees
-                      </span>
-                    </CardContent>
-                  </Card>
+                      <div className="px-5 py-4">
+                        <dt className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                          Total adjustment
+                        </dt>
+                        <dd className="mt-1.5 font-mono text-2xl font-medium tabular-nums text-foreground">
+                          {formatCorrectionAmount(
+                            summary.total_adjustment_amount,
+                          )}
+                        </dd>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          gross adjustment
+                        </p>
+                      </div>
+                    </dl>
 
-                  {/* Total adjustment */}
-                  <Card>
-                    <CardContent className="flex flex-col items-center p-4 gap-1">
-                      <DollarSign className="h-5 w-5 text-muted-foreground" />
-                      <span className="font-mono text-2xl font-medium tabular-nums text-foreground">
-                        {formatCorrectionAmount(
-                          summary.total_adjustment_amount,
+                    {/* Severity row — sits inside the same card with a
+                        top hairline. Inline dot · count · label per
+                        severity, same colors as the on-screen page. */}
+                    {bySeverity && totalCorrections > 0 && (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-5 py-3 text-xs text-muted-foreground">
+                        <span className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                          By severity
+                        </span>
+                        {bySeverity.critical > 0 && (
+                          <span className="flex items-center gap-1.5">
+                            <span className="h-1.5 w-1.5 rounded-full bg-foreground" />
+                            <span className="font-mono tabular-nums text-foreground">
+                              {bySeverity.critical}
+                            </span>
+                            <span>critical</span>
+                          </span>
                         )}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        Total adjustment
-                      </span>
-                    </CardContent>
-                  </Card>
-                </div>
+                        {bySeverity.high > 0 && (
+                          <span className="flex items-center gap-1.5">
+                            <span className="h-1.5 w-1.5 rounded-full bg-foreground/60" />
+                            <span className="font-mono tabular-nums text-foreground">
+                              {bySeverity.high}
+                            </span>
+                            <span>high</span>
+                          </span>
+                        )}
+                        {bySeverity.medium > 0 && (
+                          <span className="flex items-center gap-1.5">
+                            <span className="h-1.5 w-1.5 rounded-full bg-foreground/35" />
+                            <span className="font-mono tabular-nums text-foreground">
+                              {bySeverity.medium}
+                            </span>
+                            <span>medium</span>
+                          </span>
+                        )}
+                        {bySeverity.low > 0 && (
+                          <span className="flex items-center gap-1.5">
+                            <span className="h-1.5 w-1.5 rounded-full bg-foreground/20" />
+                            <span className="font-mono tabular-nums text-foreground">
+                              {bySeverity.low}
+                            </span>
+                            <span>low</span>
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
 
-                {/* Severity breakdown */}
-                <div className="space-y-1.5">
-                  <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                    Corrections by severity
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {summary.by_severity.critical > 0 && (
-                      <Badge variant="outline" className="font-normal">
-                        Critical: {summary.by_severity.critical}
-                      </Badge>
-                    )}
-                    {summary.by_severity.high > 0 && (
-                      <Badge variant="outline" className="font-normal">
-                        High: {summary.by_severity.high}
-                      </Badge>
-                    )}
-                    {summary.by_severity.medium > 0 && (
-                      <Badge variant="outline" className="font-normal">
-                        Medium: {summary.by_severity.medium}
-                      </Badge>
-                    )}
-                    {summary.by_severity.low > 0 && (
-                      <Badge variant="outline" className="font-normal">
-                        Low: {summary.by_severity.low}
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-
-                {/* Payroll system selector */}
-                <div className="space-y-1.5">
+                {/* ── Payroll system selector — demoted to inline
+                    label + dropdown, no big bold heading. */}
+                <div className="space-y-2">
                   <label
                     htmlFor="payroll-system"
-                    className="text-sm font-medium"
+                    className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground"
                   >
-                    Select Your Payroll System
+                    Payroll system
                   </label>
                   <Select
                     value={selectedSystem ?? undefined}
-                    onValueChange={(v) => setSelectedSystem(v as PayrollSystem)}
+                    onValueChange={(v) =>
+                      setSelectedSystem(v as PayrollSystem)
+                    }
                   >
-                    <SelectTrigger id="payroll-system">
+                    <SelectTrigger id="payroll-system" className="h-10">
                       <SelectValue placeholder="Choose payroll system…" />
                     </SelectTrigger>
                     <SelectContent>
@@ -358,22 +383,25 @@ export function DownloadCorrectionsButton({
                   </Select>
                 </div>
 
-                {/* Disclaimer */}
-                <Card className="border-border bg-card">
-                  <CardContent className="flex items-start gap-2 p-3">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                    <p className="text-xs text-muted-foreground">
-                      <span className="font-medium text-foreground">
-                        Review before upload
-                      </span>{" "}
-                      — These are suggested corrections. Please review all
-                      changes before uploading to your payroll system.
-                    </p>
-                  </CardContent>
-                </Card>
+                {/* ── Disclaimer — quiet inline note, no card chrome.
+                    `Info` reads as informational, not as an error. */}
+                <div className="flex items-start gap-2 text-xs text-muted-foreground">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <p>
+                    <span className="font-medium text-foreground">
+                      Review before upload
+                    </span>{" "}
+                    — These are suggested corrections. Review all changes
+                    before uploading to your payroll system.
+                  </p>
+                </div>
               </div>
 
-              <DialogFooter className="gap-2 sm:gap-0">
+              {/* ── Footer — hairline separator above the action
+                  buttons. `-mx-6 px-6` extends the border to the
+                  dialog's full width to match the Card-header edge
+                  treatment used elsewhere. */}
+              <DialogFooter className="-mx-6 mt-2 border-t border-border px-6 pt-4 sm:gap-2">
                 <Button
                   variant="outline"
                   onClick={() => setIsOpen(false)}
