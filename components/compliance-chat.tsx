@@ -251,10 +251,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
           message,
           chatSessionId,
           analysisId,
-          usePerplexity:
-            message.toLowerCase().includes("law") ||
-            message.toLowerCase().includes("regulation") ||
-            message.toLowerCase().includes("compliance"),
+
           metadata,
         }),
       });

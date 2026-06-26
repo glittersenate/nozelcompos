@@ -16,6 +16,17 @@ export interface ApiAnalyzeResponse {
   compliance_score: number;
   risk_score: number | null;
   analysis_time_ms: number;
+  paga_exposure?: PAGAExposure;
+}
+
+export interface PAGAExposure {
+  totalExposure: number;
+  lwdaShare: number;        // 75% of total
+  employeeShare: number;    // 25% of total
+  byViolationType: Record<string, number>;
+  statute_of_limitations_years: number;
+  tolling_applicable: boolean;
+  estimated_class_size: number;
 }
 
 export interface ApiBatchResponse {
@@ -32,6 +43,7 @@ export interface ApiBatchResponse {
   employees_processed?: number;
   estimated_time_remaining_seconds?: number;
   risk_score?: number | null;
+  paga_exposure?: PAGAExposure;
 }
 
 export interface ApiErrorResponse {
@@ -46,6 +58,8 @@ export interface WebhookPayload {
   timestamp: string;
   data: {
     total_employees: number;
+    analyzed_employees?: number;
+    skipped_employees?: number;
     violations_found?: number;
     compliance_score?: number;
     risk_score?: number | null;
@@ -56,6 +70,7 @@ export interface WebhookPayload {
     progress_percentage?: number;
     current_phase?: string;
     employees_processed?: number;
+    paga_exposure?: PAGAExposure;
   };
 }
 

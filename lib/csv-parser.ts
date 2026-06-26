@@ -88,6 +88,10 @@ export interface EmployeeRecord {
   job_title?: string; // Employee's job title for exempt classification duties test
   pay_type?: "hourly" | "salary" | "piece_rate" | "commission";
   rest_break_pay?: number; // CA piece-rate: separate paid rest break compensation
+  paga_exposure?: number;
+  wage_order?: number;
+  hazardous_exposure?: boolean;
+  hazard_pay?: number;
   [key: string]: any;
 }
 

@@ -7,7 +7,6 @@ import {
   getCompliancePattern,
   updateCompliancePattern,
   getHighConfidencePatternsQuery,
-  setCachedAnalysis,
 } from "./db/queries";
 
 export interface PatternSignature {
@@ -271,97 +270,3 @@ export function checkPatternMatch(
   return highConfidencePatterns.get(signatureString) || null;
 }
 
-/**
- * Warm cache from high-confidence patterns.
- * Creates synthetic cache entries for pattern-matched employee profiles (Comment 4).
- * Generates representative fingerprints from high-confidence patterns and writes
- * cache entries via setCachedAnalysis() so future matching employees can hit cache.
- */
-export async function warmCacheFromPatterns(
-  userId: string,
-): Promise<{ entriesCreated: number; patternsProcessed: number }> {
-  try {
-    // Query top 100 high-confidence patterns (95%+ accuracy)
-    const patterns = await getHighConfidencePatternsQuery(userId, 95, 100);
-
-    let entriesCreated = 0;
-    const warmingPromises: Promise<any>[] = [];
-
-    for (const dbPattern of patterns) {
-      // Generate a representative employee fingerprint from pattern attributes
-      // This creates a synthetic "average" employee for this pattern
-      const representativeFingerprint = [
-        dbPattern.pattern_signature, // Use signature as basis for fingerprint
-        Date.now().toString(), // Add uniqueness
-        Math.random().toString(36).substring(7),
-      ].join("|");
-
-      // Create cache entry with pattern's violation predictions
-      const violationTypes = dbPattern.violation_types as string[];
-      const severityBreakdown = dbPattern.severity_breakdown as Record<
-        string,
-        number
-      >;
-
-      const violationSeverities: Record<
-        string,
-        "critical" | "high" | "medium" | "low"
-      > = {};
-      for (const violationType of violationTypes) {
-        // Determine severity from breakdown (pick highest severity if available)
-        if (severityBreakdown.critical && severityBreakdown.critical > 0) {
-          violationSeverities[violationType] = "critical";
-        } else if (severityBreakdown.high && severityBreakdown.high > 0) {
-          violationSeverities[violationType] = "high";
-        } else if (severityBreakdown.medium && severityBreakdown.medium > 0) {
-          violationSeverities[violationType] = "medium";
-        } else {
-          violationSeverities[violationType] = "low";
-        }
-      }
-
-      // Fire-and-forget cache write for this pattern
-      warmingPromises.push(
-        setCachedAnalysis({
-          user_id: userId,
-          employee_fingerprint: representativeFingerprint,
-          employee_name: `[Pattern] ${dbPattern.pattern_signature}`,
-          violations_detected: violationTypes.length,
-          violation_types: violationTypes,
-          violation_severities: violationSeverities,
-          severity_breakdown: severityBreakdown,
-          checked_by: "rules",
-          confidence_score: dbPattern.accuracy_rate,
-          expires_at: null,
-        }).catch((err) => {
-          console.error(
-            `Failed to warm cache for pattern ${dbPattern.pattern_signature}:`,
-            err,
-          );
-        }),
-      );
-
-      entriesCreated++;
-    }
-
-    // Wait for all cache writes to complete
-    if (warmingPromises.length > 0) {
-      await Promise.all(warmingPromises);
-    }
-
-    console.log(
-      `[Cache Warming] Created ${entriesCreated} cache entries from ${patterns.length} high-confidence patterns`,
-    );
-
-    return {
-      entriesCreated,
-      patternsProcessed: patterns.length,
-    };
-  } catch (error) {
-    console.error(`Failed to warm cache from patterns:`, error);
-    return {
-      entriesCreated: 0,
-      patternsProcessed: 0,
-    };
-  }
-}

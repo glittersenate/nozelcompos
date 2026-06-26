@@ -5,24 +5,35 @@
 - [ ] All E2E tests passing
 - [ ] All regression tests passing
 - [ ] Performance benchmarks met
-- [ ] Feature flag set to false in production
-- [ ] Beta user list configured
+- [ ] Feature flag `COPILOT_ENABLED` set to false in production for initial deploy
+- [ ] Beta user list configured in `COPILOT_BETA_USERS`
 - [ ] Database migration tested in staging
 - [ ] Rollback plan documented
 - [ ] Monitoring alerts configured
 - [ ] Documentation published
 
+## V2 Environment Variables
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `OPENAI_API_KEY` | ✅ | — | GPT reasoning (Layer 3) |
+| `CA_ONLY_MODE` | ✅ | `true` | Reject non-CA employees |
+| `COPILOT_ENABLED` | ✅ | `false` | Enable copilot for users |
+| `COPILOT_BETA_USERS` | ❌ | — | Comma-separated user IDs |
+| `BOOK_DEMO_ENABLED` | ❌ | `true` | Show /book-demo page |
+
 ## Deploy Steps
 
 1. Run database migration for analytics table
-2. Deploy code with `COPILOT_ENABLED=false`
+2. Deploy code with `COPILOT_ENABLED=false` and `CA_ONLY_MODE=true`
 3. Verify deployment successful (health checks)
-4. Enable for 5 beta users
-5. Monitor for 24 hours (analytics, errors)
-6. Expand to 50 beta users
-7. Monitor for 48 hours
-8. Gradually increase beta user list (100, 500, 1000)
-9. Enable for all users (`COPILOT_ENABLED=true`)
+4. Verify `CA_ONLY_MODE=true` in production env
+5. Enable for 5 beta users
+6. Monitor for 24 hours (analytics, errors)
+7. Expand to 50 beta users
+8. Monitor for 48 hours
+9. Gradually increase beta user list (100, 500, 1000)
+10. Enable for all users (`COPILOT_ENABLED=true`)
 
 ## Post-Deploy
 

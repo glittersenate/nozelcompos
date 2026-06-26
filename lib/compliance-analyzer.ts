@@ -1,4 +1,5 @@
 
+import { isCAOnlyMode } from "./feature-flags";
 import {
   getComplianceCheck,
   updateComplianceCheck,
@@ -12,7 +13,6 @@ import {
   checkPatternMatch,
   generatePatternSignature,
   updatePatternAccuracy,
-  warmCacheFromPatterns,
 } from "./pattern-detector";
 import type { EmployeeRecord } from "./csv-parser";
 import type {
@@ -25,47 +25,24 @@ import { calculateComplianceRiskScore } from "./severity-utils";
 import { sendWebhookWithRetry } from "@/lib/webhook-sender";
 import type { WebhookPayload } from "@/types/api";
 import {
-  checkMinWageViolation,
-  checkOvertimeViolation,
-  check7thDayViolation,
-  checkMealRestBreakViolation,
-  checkExemptClassification,
-  checkPieceRateCompliance,
-  checkPieceRateRestBreakCompliance,
-  checkSplitShiftPremium,
-  checkPaystubRequirements,
-  checkIllegalWageDeductions,
-  checkTipPoolingWithManagers,
-  checkSecondMealPeriod,
-  checkAutoDeductMealBreaks,
-  checkReportingTimePay,
-  checkOnCallPay,
-  checkSpreadOfHoursPay,
-  checkCallInCallBackPay,
-  checkFinalWagesTiming,
-  checkPayFrequency,
-  checkUniformEquipmentCosts,
-  checkDualJobsSplitRate,
-  checkTipCreditNotice,
-  checkAlternativeWorkweek,
-  checkFluctuatingWorkweek,
-  checkMandatoryOvertimeLimits,
-  checkMealBreakTiming,
-  checkCashAdvanceLoanDeductions,
-  checkPaidSickLeaveViolations,
-  checkAgriculturalOvertimeThresholds,
-  checkDomesticWorkerProtections,
-  checkMinorWorkerViolations,
-  checkShiftDifferentialUnderpayment,
-  checkCityCountyMinimumWageOverrides,
-  checkTimeRecordFalsification,
-  checkVacationPayoutAtTermination,
-  checkBereavementFamilyLeaveViolations,
   detectCommonLoopholes,
   normalizeState,
   fixTemplates,
   CA_RULES,
 } from "./ca-rules";
+import {
+  MinimumWageRule,
+  OvertimeRule,
+  MealBreakRule,
+  PaystubRule,
+  WaitingTimeRule,
+  ClassificationRule,
+  DeductionsRule,
+  SickLeaveRule,
+  calculatePAGAExposure,
+  type PAGAExposure,
+  type ComplianceRule,
+} from "./compliance";
 import { getIndustryContext, getIndustryRedFlags } from "./industry-rules";
 import crypto from "crypto";
 
@@ -97,10 +74,13 @@ export interface EmployeeAnalysisResult {
 export interface AnalysisResult {
   checkId: string;
   totalEmployees: number;
+  analyzedEmployees?: number;
+  skippedEmployees?: number;
   violationsFound: number;
   complianceScore: number;
   processingTimeSeconds: number;
   cacheMetrics?: CacheMetrics;
+  paga_exposure?: PAGAExposure;
 }
 
 export interface CacheMetrics {
@@ -253,144 +233,39 @@ function calculateConfidenceScore(
   return 95;
 }
 
+const COMPLIANCE_RULES: ComplianceRule[] = [
+  MinimumWageRule,
+  OvertimeRule,
+  MealBreakRule,
+  PaystubRule,
+  WaitingTimeRule,
+  ClassificationRule,
+  DeductionsRule,
+  SickLeaveRule,
+];
+
 export async function analyzeSingleEmployee(
   employee: EmployeeRecord,
   userId: string,
 ): Promise<EmployeeAnalysisResult> {
-  const state = "CA";
   const violations: ViolationResult[] = [];
 
   try {
     // ===== TIER 2: RULE-BASED ANALYSIS =====
-
-    // Wage checks
-    const minWageViolation = checkMinWageViolation(employee, state);
-    if (minWageViolation) violations.push(minWageViolation);
-    const cityCountyWageViolation = checkCityCountyMinimumWageOverrides(
-      employee,
-      state,
-    );
-    if (cityCountyWageViolation) violations.push(cityCountyWageViolation);
-
-    // Overtime checks
-    const overtimeViolation = checkOvertimeViolation(employee, state);
-    if (overtimeViolation) violations.push(overtimeViolation);
-    const seventhDayViolation = check7thDayViolation(employee, state);
-    if (seventhDayViolation) violations.push(seventhDayViolation);
-    const awwViolation = checkAlternativeWorkweek(employee, state);
-    if (awwViolation) violations.push(awwViolation);
-    const fwwViolation = checkFluctuatingWorkweek(employee, state);
-    if (fwwViolation) violations.push(fwwViolation);
-    const mandatoryOTViolation = checkMandatoryOvertimeLimits(employee, state);
-    if (mandatoryOTViolation) violations.push(mandatoryOTViolation);
-
-    // Break checks
-    const mealBreakViolation = checkMealRestBreakViolation(employee, state);
-    if (mealBreakViolation) violations.push(mealBreakViolation);
-    const secondMealViolation = checkSecondMealPeriod(employee, state);
-    if (secondMealViolation) violations.push(secondMealViolation);
-    const autoDeductViolation = checkAutoDeductMealBreaks(employee, state);
-    if (autoDeductViolation) violations.push(autoDeductViolation);
-    const mealTimingViolation = checkMealBreakTiming(employee, state);
-    if (mealTimingViolation) violations.push(mealTimingViolation);
-
-    // Pay compliance
-    const paystubViolation = checkPaystubRequirements(employee, state);
-    if (paystubViolation) violations.push(paystubViolation);
-    const illegalDeductionViolation = checkIllegalWageDeductions(employee, state);
-    if (illegalDeductionViolation) violations.push(illegalDeductionViolation);
-    const splitShiftViolation = checkSplitShiftPremium(employee, state);
-    if (splitShiftViolation) violations.push(splitShiftViolation);
-    const reportingTimeViolation = checkReportingTimePay(employee, state);
-    if (reportingTimeViolation) violations.push(reportingTimeViolation);
-    const onCallViolation = checkOnCallPay(employee, state);
-    if (onCallViolation) violations.push(onCallViolation);
-    const spreadOfHoursViolation = checkSpreadOfHoursPay(employee, state);
-    if (spreadOfHoursViolation) violations.push(spreadOfHoursViolation);
-    const callInViolation = checkCallInCallBackPay(employee, state);
-    if (callInViolation) violations.push(callInViolation);
-    const finalWagesViolation = checkFinalWagesTiming(employee, state);
-    if (finalWagesViolation) violations.push(finalWagesViolation);
-    const payFrequencyViolation = checkPayFrequency(employee, state);
-    if (payFrequencyViolation) violations.push(payFrequencyViolation);
-    const uniformCostViolation = checkUniformEquipmentCosts(employee, state);
-    if (uniformCostViolation) violations.push(uniformCostViolation);
-    const dualJobsViolation = checkDualJobsSplitRate(employee, state);
-    if (dualJobsViolation) violations.push(dualJobsViolation);
-    const loanDeductionViolation = checkCashAdvanceLoanDeductions(
-      employee,
-      state,
-    );
-    if (loanDeductionViolation) violations.push(loanDeductionViolation);
-    const vacationPayoutViolation = checkVacationPayoutAtTermination(
-      employee,
-      state,
-    );
-    if (vacationPayoutViolation) violations.push(vacationPayoutViolation);
-    const tipPoolingViolation = checkTipPoolingWithManagers(employee, state);
-    if (tipPoolingViolation) violations.push(tipPoolingViolation);
-    const tipNoticeViolation = checkTipCreditNotice(employee, state);
-    if (tipNoticeViolation) violations.push(tipNoticeViolation);
-
-    // Classification
-    const exemptMisclassification = checkExemptClassification(
-      employee,
-      state,
-      new Date().getFullYear(),
-    );
-    if (exemptMisclassification) violations.push(exemptMisclassification);
-    const pieceRateViolation = checkPieceRateCompliance(
-      employee,
-      state,
-      new Date().getFullYear(),
-    );
-    if (pieceRateViolation) violations.push(pieceRateViolation);
-    const pieceRateRestBreakViolation = checkPieceRateRestBreakCompliance(
-      employee,
-      state,
-    );
-    if (pieceRateRestBreakViolation)
-      violations.push(pieceRateRestBreakViolation);
-
-    // Worker protections
-    const paidSickLeaveViolation = checkPaidSickLeaveViolations(employee, state);
-    if (paidSickLeaveViolation) violations.push(paidSickLeaveViolation);
-    const minorWorkerViolation = checkMinorWorkerViolations(employee, state);
-    if (minorWorkerViolation) violations.push(minorWorkerViolation);
-    const domesticWorkerViolation = checkDomesticWorkerProtections(
-      employee,
-      state,
-    );
-    if (domesticWorkerViolation) violations.push(domesticWorkerViolation);
-    const agriculturalOvertimeViolation = checkAgriculturalOvertimeThresholds(
-      employee,
-      state,
-    );
-    if (agriculturalOvertimeViolation)
-      violations.push(agriculturalOvertimeViolation);
-    const bereavementLeaveViolation = checkBereavementFamilyLeaveViolations(
-      employee,
-      state,
-    );
-    if (bereavementLeaveViolation) violations.push(bereavementLeaveViolation);
-    const shiftDifferentialViolation = checkShiftDifferentialUnderpayment(
-      employee,
-      state,
-    );
-    if (shiftDifferentialViolation)
-      violations.push(shiftDifferentialViolation);
-    const timeRecordViolation = checkTimeRecordFalsification(employee, state);
-    if (timeRecordViolation) violations.push(timeRecordViolation);
+    for (const rule of COMPLIANCE_RULES) {
+      const ruleViolations = rule.run(employee);
+      violations.push(...ruleViolations);
+    }
 
     // Step 2: Loophole detection
     const detectedLoopholes = detectCommonLoopholes(
       employee,
-      state,
+      "CA",
       new Date().getFullYear(),
     );
 
     // Step 3: Industry context (pass "CA" explicitly)
-    const industryContext = getIndustryContext(employee.industry || "", "CA");
+    const industryContext = getIndustryContext(employee.industry || "");
 
     // Populate basic fields
     violations.forEach((v) => {
@@ -483,6 +358,7 @@ export async function analyzeSingleEmployee(
   }
 }
 
+
 export async function analyzePayrollCompliance(
   checkId: string,
   userId: string,
@@ -556,6 +432,8 @@ export async function analyzePayrollCompliance(
   }> = [];
 
   let totalEmployeesProcessed = 0;
+  let caEmployeesCount = 0;
+  let skippedEmployeesCount = 0;
 
   console.log(`[Phase 1] Analyzing ${employees.length} employees...`);
 
@@ -581,9 +459,10 @@ export async function analyzePayrollCompliance(
 
     // Validate state is CA (California-only compliance checks)
     const normalizedState = normalizeState(employee.location || "");
-    if (normalizedState !== "CA") {
+    if (isCAOnlyMode() && normalizedState !== "CA") {
       console.log(`[Out-of-Scope] Skipping non-CA employee: ${employeeName} (location: ${employee.location || "UNKNOWN"})`);
       totalEmployeesProcessed++;
+      skippedEmployeesCount++;
       
       progressEvents.push({
         event: "employee_skipped",
@@ -611,6 +490,8 @@ export async function analyzePayrollCompliance(
       }
       continue;
     }
+
+    caEmployeesCount++;
 
     try {
       const fingerprint = generateEmployeeFingerprint(employee);
@@ -892,12 +773,12 @@ export async function analyzePayrollCompliance(
   }
 
   const patternSkipRate =
-    employees.length > 0
-      ? ((cacheMetrics.patternSkippedAI / employees.length) * 100).toFixed(1)
+    caEmployeesCount > 0
+      ? ((cacheMetrics.patternSkippedAI / caEmployeesCount) * 100).toFixed(1)
       : "0.0";
 
   console.log(
-    `[Complete] Processed ${employees.length} employees: ${
+    `[Complete] Processed ${employees.length} employees (CA: ${caEmployeesCount}, Skipped: ${skippedEmployeesCount}): ${
       cacheMetrics.patternSkippedAI
     } pattern-matched (${patternSkipRate}%), Total: ${((Date.now() - startTime) / 1000).toFixed(2)}s`,
   );
@@ -908,10 +789,10 @@ export async function analyzePayrollCompliance(
     cacheMetrics,
   );
 
-  // Calculate compliance score
+  // Calculate compliance score based on CA employees actually analyzed
   const violationsFound = allViolations.length;
   const complianceScore = Math.round(
-    calculateComplianceScore(employees.length, violationsFound),
+    calculateComplianceScore(caEmployeesCount, violationsFound),
   );
   const processingTimeSeconds = Math.round(
     (Date.now() - startTime) / 1000,
@@ -998,7 +879,17 @@ export async function analyzePayrollCompliance(
     });
   }
 
-  // Fire-and-forget webhook notification
+  // PAGA Exposure calculation: estimated class size is unique employees affected by violations
+  const affectedEmployees = new Set(allViolations.map((v) => v.employee_name));
+  const estimatedClassSize = affectedEmployees.size;
+  // Use a default pay-period count of 1 for single cycle upload instead of total employees length
+  const payPeriodsAffected = 1;
+  const pagaExposure = calculatePAGAExposure(
+    allViolations,
+    payPeriodsAffected,
+    estimatedClassSize,
+  );
+
   if (webhookUrl && apiKeyId && apiKeySecret) {
     const payload: WebhookPayload = {
       event: "batch.completed",
@@ -1006,11 +897,14 @@ export async function analyzePayrollCompliance(
       timestamp: new Date().toISOString(),
       data: {
         total_employees: employees.length,
+        analyzed_employees: caEmployeesCount,
+        skipped_employees: skippedEmployeesCount,
         violations_found: violationsFound,
         compliance_score: complianceScore,
         risk_score: riskScore,
         processing_time_seconds: processingTimeSeconds,
         status: "completed",
+        paga_exposure: pagaExposure,
       },
     };
 
@@ -1028,19 +922,17 @@ export async function analyzePayrollCompliance(
       .catch(() => {});
   }
 
-  // Warm cache from high-confidence patterns (Comment 4)
-  // Fire-and-forget - don't block analysis completion
-  warmCacheFromPatterns(userId).catch((err) => {
-    console.error("Cache warming from patterns failed:", err);
-  });
 
   return {
     checkId,
     totalEmployees: employees.length,
+    analyzedEmployees: caEmployeesCount,
+    skippedEmployees: skippedEmployeesCount,
     violationsFound,
     complianceScore,
     processingTimeSeconds,
     cacheMetrics,
+    paga_exposure: pagaExposure,
   };
 }
 

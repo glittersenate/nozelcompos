@@ -14,7 +14,6 @@ import OpenAI from "openai";
 import { GPT_MODEL } from "@/lib/openai";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-const perplexityApiKey = process.env.PERPLEXITY_API_KEY;
 
 interface Citation {
   title: string;
@@ -35,7 +34,6 @@ export async function POST(req: NextRequest) {
       message,
       chatSessionId,
       analysisId,
-      usePerplexity = false,
       fileUrl,
       metadata = {},
     } = await req.json();
@@ -306,101 +304,56 @@ export async function POST(req: NextRequest) {
     let assistantResponse = "";
     let citations: Citation[] = [];
 
-    if (usePerplexity && perplexityApiKey) {
-      // Use Perplexity for research-heavy queries
-      const perplexityResponse = await fetch(
-        "https://api.perplexity.ai/chat/completions",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${perplexityApiKey}`,
-          },
-          body: JSON.stringify({
-            model: "sonar-pro",
-            messages: [
-              {
-                role: "system",
-                content: `You are an expert HR compliance assistant for Nozel. Help users understand labor law violations, compliance requirements, and payroll regulations. Provide accurate, cited information.${contextInfo}`,
-              },
-              ...(messages?.map((m: any) => ({
-                role: m.role,
-                content: m.content,
-              })) || []),
-            ],
-            temperature: 0.2,
-            return_citations: true,
-          }),
-        },
-      );
+    // Use OpenAI for general chat
+    console.log(
+      "Calling GPT-4o with system prompt length:",
+      `${contextInfo}${fullViolationContext}`.length,
+    );
 
-      const perplexityData = await perplexityResponse.json();
-      assistantResponse =
-        perplexityData.choices?.[0]?.message?.content ||
-        "Sorry, I couldn't generate a response.";
-
-      // Extract citations from Perplexity response
-      if (perplexityData.citations && Array.isArray(perplexityData.citations)) {
-        citations = perplexityData.citations.map(
-          (url: string, idx: number) => ({
-            title: `Source ${idx + 1}`,
-            url,
-            snippet: "",
-          }),
-        );
-      }
-    } else {
-      // Use OpenAI for general chat
-      console.log(
-        "Calling GPT-4o with system prompt length:",
-        `${contextInfo}${fullViolationContext}`.length,
-      );
-
-      try {
-        const completion = await openai.chat.completions.create({
-          model: GPT_MODEL,
-          messages: [
-            {
-              role: "system",
-              content: `You are an HR compliance assistant. Answer questions using this analysis data:
+    try {
+      const completion = await openai.chat.completions.create({
+        model: GPT_MODEL,
+        messages: [
+          {
+            role: "system",
+            content: `You are a California payroll compliance assistant for Nozel. You specialize in CA Labor Code, IWC Wage Orders, and DLSE enforcement. Answer questions using this analysis data:
 ${contextInfo}${fullViolationContext}
 Instructions: Answer using the database above. Be direct and cite laws when discussing violations.`,
-            },
-            ...(messages?.map((m: any) => ({
-              role: m.role as "user" | "assistant",
-              content: m.content,
-            })) || []),
-          ],
-          max_completion_tokens: 4000,
-        });
+          },
+          ...(messages?.map((m: any) => ({
+            role: m.role as "user" | "assistant",
+            content: m.content,
+          })) || []),
+        ],
+        max_completion_tokens: 4000,
+      });
 
-        console.log("GPT-5 response received:", {
-          finish_reason: completion.choices[0]?.finish_reason,
-          content_length: completion.choices[0]?.message?.content?.length || 0,
-          has_content: !!completion.choices[0]?.message?.content,
-        });
+      console.log("GPT-5 response received:", {
+        finish_reason: completion.choices[0]?.finish_reason,
+        content_length: completion.choices[0]?.message?.content?.length || 0,
+        has_content: !!completion.choices[0]?.message?.content,
+      });
 
-        assistantResponse =
-          completion.choices[0]?.message?.content ||
-          "Sorry, I couldn't generate a response.";
-      } catch (openaiError) {
-        console.error("OpenAI API error:", openaiError);
-        throw openaiError;
-      }
-
-      // Extract citations from formatted response
-      const citationRegex = /\[Citation: (.+?) \| (.+?) \| (.+?)\]/g;
-      let match;
-      while ((match = citationRegex.exec(assistantResponse)) !== null) {
-        citations.push({
-          title: match[1],
-          url: match[2],
-          snippet: match[3],
-        });
-      }
-      // Remove citation markers from response
-      assistantResponse = assistantResponse.replace(citationRegex, "").trim();
+      assistantResponse =
+        completion.choices[0]?.message?.content ||
+        "Sorry, I couldn't generate a response.";
+    } catch (openaiError) {
+      console.error("OpenAI API error:", openaiError);
+      throw openaiError;
     }
+
+    // Extract citations from formatted response
+    const citationRegex = /\[Citation: (.+?) \| (.+?) \| (.+?)\]/g;
+    let match;
+    while ((match = citationRegex.exec(assistantResponse)) !== null) {
+      citations.push({
+        title: match[1],
+        url: match[2],
+        snippet: match[3],
+      });
+    }
+    // Remove citation markers from response
+    assistantResponse = assistantResponse.replace(citationRegex, "").trim();
 
     // Save assistant response
     const { error: assistantMsgError } = await supabaseAdmin

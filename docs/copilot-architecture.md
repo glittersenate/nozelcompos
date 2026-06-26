@@ -1,38 +1,45 @@
-# Compliance Copilot Architecture
+# Nozel V2 — 3-Pillar Architecture
 
 ## System Diagram
 
 ```mermaid
-sequenceDiagram
-  participant User
-  participant Chat
-  participant FeatureFlags
-  participant Copilot
-  participant Cache
-  participant DB
-
-  User->>Chat: Fix CA overtime violations
-  Chat->>FeatureFlags: isCopilotEnabledForUser
-  FeatureFlags-->>Chat: enabled
-  Chat->>Copilot: parseIntent + queryViolations
-  Copilot->>Cache: check cache
-  Cache-->>Copilot: hit/miss
-  Copilot->>DB: fetch violations
-  Copilot-->>Chat: preview + actionId
-  Chat->>User: preview card
-  User->>Chat: generate files
-  Chat->>Copilot: generate CSV + emails
-  Copilot-->>Chat: downloads
+graph TD
+    User([User Chat Request]) --> Layer3[Layer 3: Copilot & LLM Reasoning]
+    Layer3 -->|Query/Intents| Layer1[Layer 1: CA Rules Engine & Parser]
+    Layer3 -->|Fetch Previews| Layer2[Layer 2: RAG / Knowledge Base]
+    
+    subgraph Layer 1: Core Rules (Deterministic)
+        direction LR
+        Rules[lib/ca-rules.ts]
+        Industry[lib/industry-rules.ts]
+        Parser[lib/csv-parser.ts]
+    end
+    
+    subgraph Layer 2: Citation Retrieval (RAG)
+        direction LR
+        Retriever[lib/rag/ca-retriever.ts]
+        Cache[lib/law-text-cache.ts]
+    end
+    
+    subgraph Layer 3: Reasoning & Interaction
+        direction LR
+        Copilot[lib/copilot/]
+        ChatAPI[app/api/chat/route.ts]
+    end
 ```
 
 ## Components
 
-- Intent Parser: `lib/copilot/intent-parser.ts`
-- Violation Query Engine: `lib/copilot/violation-query.ts`
-- Correction Workflow: `lib/copilot/correction-workflow.ts`
-- Email Templates: `lib/copilot/email-templates.ts`
-- Feature Flags: `lib/feature-flags.ts`
-- Analytics: `lib/analytics.ts`
+- **Layer 1 (Core Rules):**
+  - California State and City Rules: `lib/ca-rules.ts`
+  - Industry Wage Orders & Context: `lib/industry-rules.ts`
+  - CSV Ingestion and Mapping: `lib/csv-parser.ts`
+- **Layer 2 (Citation Retrieval):**
+  - RAG Retriever: `lib/rag/ca-retriever.ts` *(coming in next phase)*
+  - Local Citation Tooltip Cache: `lib/law-text-cache.ts`
+- **Layer 3 (Reasoning & Interaction):**
+  - Copilot Workflows & Intent Parsing: `lib/copilot/`
+  - Chat Completion & Prompts: `app/api/chat/route.ts`
 
 ## Database Schema
 
@@ -59,6 +66,7 @@ sequenceDiagram
 
 ## Roadmap
 
-- Additional state support
+- Expand CA city minimum wage coverage
+- Add pgvector RAG knowledge base (Phase 6)
 - New payroll adapters
 - Enhanced analytics dashboard

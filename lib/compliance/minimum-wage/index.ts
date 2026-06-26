@@ -1,0 +1,28 @@
+import type { ComplianceRule } from "../types";
+import type { EmployeeRecord } from "../../csv-parser";
+import type { ViolationResult } from "../../compliance-analyzer";
+import { checkMinWageViolation, checkCityCountyMinimumWageOverrides, checkPrevailingWage } from "./engine";
+
+export const MinimumWageRule: ComplianceRule = {
+  name: "minimum-wage",
+  description: "Validates minimum wage compliance against state and local ordinances.",
+  state: "CA",
+  severity: "critical",
+  citations: ["CA Labor Code §1182.12", "Local Municipal Wage Ordinances"],
+  confidence: 95,
+  run(employee: EmployeeRecord): ViolationResult[] {
+    const violations: ViolationResult[] = [];
+    const minWageViolation = checkMinWageViolation(employee, "CA", new Date().getFullYear());
+    if (minWageViolation) violations.push(minWageViolation);
+
+    const cityOverride = checkCityCountyMinimumWageOverrides(employee, "CA");
+    if (cityOverride) violations.push(cityOverride);
+
+    const prevailingWage = checkPrevailingWage(employee, "CA");
+    if (prevailingWage) violations.push(prevailingWage);
+
+    return violations;
+  }
+};
+
+export { checkMinWageViolation, checkCityCountyMinimumWageOverrides, checkPrevailingWage };

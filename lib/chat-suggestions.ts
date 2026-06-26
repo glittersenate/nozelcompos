@@ -3,16 +3,7 @@ import type { Violation } from "@/types/database";
 function extractStateFromCitation(citation: string | null): string | null {
   if (!citation) return null;
   const c = citation.toLowerCase();
-  if (c.startsWith("ca ") || c.includes("ca labor")) return "California";
-  if (c.startsWith("ny ") || c.includes("ny labor")) return "New York";
-  if (c.includes("flsa")) return "United States";
-  if (
-    c.includes("factories act") ||
-    c.includes("minimum wages act") ||
-    c.includes("delhi")
-  )
-    return "Delhi";
-  if (c.includes("tx") || c.includes("texas")) return "Texas";
+  if (c.startsWith("ca ") || c.includes("ca labor") || c.includes("iwc") || c.includes("dlse")) return "California";
   return null;
 }
 
@@ -49,7 +40,7 @@ export function generateSuggestions(violations: Violation[]): string[] {
   }
 
   const questions: string[] = [];
-  const stateLabel = state ? titleCase(state) : "my state";
+  const stateLabel = state ? titleCase(state) : "California";
 
   // Map violation types to suggested questions
   const add = (q: string) => {
