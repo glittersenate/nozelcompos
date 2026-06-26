@@ -1,7 +1,7 @@
 import { ViolationResult } from "./compliance-analyzer";
 import type { ViolationSeverity } from "@/types/database";
 import { EmployeeRecord } from "./csv-parser";
-import { normalizeState } from "./state-rules";
+import { normalizeState } from "./ca-rules";
 import {
   createCompliancePattern,
   getCompliancePattern,

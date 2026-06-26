@@ -1,5 +1,5 @@
 import { openai, GPT_MODEL } from "./openai";
-import { perplexity } from "./perplexity";
+
 import {
   getComplianceCheck,
   updateComplianceCheck,
@@ -65,8 +65,8 @@ import {
   detectCommonLoopholes,
   normalizeState,
   fixTemplates,
-  STATE_RULES,
-} from "./state-rules";
+  CA_RULES,
+} from "./ca-rules";
 import { getIndustryContext, getIndustryRedFlags } from "./industry-rules";
 import crypto from "crypto";
 
@@ -636,12 +636,12 @@ export async function analyzeSingleEmployee(
   const exemptMisclassification = checkExemptClassification(
     employee,
     state,
-    2024,
+    new Date().getFullYear(),
   );
   if (exemptMisclassification)
     preDetectedViolations.push(exemptMisclassification);
 
-  const pieceRateViolation = checkPieceRateCompliance(employee, state, 2024);
+  const pieceRateViolation = checkPieceRateCompliance(employee, state, new Date().getFullYear());
   if (pieceRateViolation) preDetectedViolations.push(pieceRateViolation);
 
   const pieceRateRestBreakViolation = checkPieceRateRestBreakCompliance(
@@ -777,7 +777,7 @@ export async function analyzeSingleEmployee(
     preDetectedViolations.push(bereavementLeaveViolation);
 
   // Step 2: Loophole detection
-  const detectedLoopholes = detectCommonLoopholes(employee, state, 2024);
+  const detectedLoopholes = detectCommonLoopholes(employee, state, new Date().getFullYear());
 
   // Step 3: Industry context
   const industryContext = getIndustryContext(employee.industry || "", state);
@@ -1231,10 +1231,10 @@ export async function analyzePayrollCompliance(
         console.log(`Cache MISS for employee: ${employee.name}, analyzing...`);
 
         // Check for pattern match before rule-based analysis
-        const patternMatch = checkPatternMatch(
-          employee,
-          highConfidencePatterns,
-        );
+        const normalizedState = normalizeState(employee.location || "");
+        const patternMatch = normalizedState === "CA"
+          ? checkPatternMatch(employee, highConfidencePatterns)
+          : null;
         if (patternMatch && patternMatch.violationTypes.length > 0) {
           cacheMetrics.patternHits++;
           console.log(
@@ -1247,7 +1247,7 @@ export async function analyzePayrollCompliance(
           const predictedViolations: ViolationResult[] =
             patternMatch.violationTypes.map((type) => {
               const state = normalizeState(employee.location || "");
-              const rule = STATE_RULES.find((r) => r.state === state);
+              const rule = CA_RULES;
 
               // Use fixTemplates to populate fields, fallback to pattern_matched template
               const fixTemplate =
