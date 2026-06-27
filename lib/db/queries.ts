@@ -326,13 +326,14 @@ export async function getRecentChecks(
       | "compliance_score"
       | "batch_id"
       | "created_at"
+      | "source"
     >
   >
 > {
   const query = supabaseAdmin
     .from("compliance_checks")
     .select(
-      "id, user_id, file_name, total_employees, compliance_score, batch_id, created_at",
+      "id, user_id, file_name, total_employees, compliance_score, batch_id, created_at, source",
     )
     .eq("user_id", userId)
     .order("created_at", { ascending: false });

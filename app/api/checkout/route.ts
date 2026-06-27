@@ -50,6 +50,16 @@ export async function POST(req: Request) {
       targetUserName = body.userName || null;
     }
 
+    // At this point targetUserId is guaranteed non-null: the admin-secret
+    // path returns early when it's missing, and the authenticated path
+    // falls back to clerkUserId. The narrowing is just for the type system.
+    if (!targetUserId) {
+      return NextResponse.json(
+        { error: "Unable to resolve target user" },
+        { status: 400 }
+      );
+    }
+
     const targetUser = await getUser(targetUserId);
     if (!targetUser) {
       return NextResponse.json(
