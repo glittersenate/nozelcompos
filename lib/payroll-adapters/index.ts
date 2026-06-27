@@ -11,6 +11,8 @@ import { GustoAdapter } from "./gusto-adapter";
 import { RipplingAdapter } from "./rippling-adapter";
 import { ADPAdapter } from "./adp-adapter";
 import { QuickBooksAdapter } from "./quickbooks-adapter";
+import { WorkdayAdapter } from "./workday-adapter";
+import { PaychexAdapter } from "./paychex-adapter";
 import { GenericAdapter } from "./generic-adapter";
 import type { PayrollSystem, PayrollAdapter, AdapterMetadata } from "./types";
 
@@ -21,6 +23,8 @@ const adapters: Record<PayrollSystem, PayrollAdapter> = {
   rippling: new RipplingAdapter(),
   adp: new ADPAdapter(),
   quickbooks: new QuickBooksAdapter(),
+  workday: new WorkdayAdapter(),
+  paychex: new PaychexAdapter(),
   generic: new GenericAdapter(),
 };
 
@@ -68,4 +72,6 @@ export { GustoAdapter } from "./gusto-adapter";
 export { RipplingAdapter } from "./rippling-adapter";
 export { ADPAdapter } from "./adp-adapter";
 export { QuickBooksAdapter } from "./quickbooks-adapter";
+export { WorkdayAdapter } from "./workday-adapter";
+export { PaychexAdapter } from "./paychex-adapter";
 export { GenericAdapter } from "./generic-adapter";

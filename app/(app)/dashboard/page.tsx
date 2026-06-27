@@ -52,7 +52,7 @@ export default async function DashboardPage() {
 
   // Fire all remaining data fetches in parallel.
   const [recentChecks, stats, syncHistory, clerkUser] = await Promise.all([
-    getRecentChecks(userId, 5),
+    getRecentChecks(userId, 20),
     getUserStats(userId),
     getSyncHistory(userId, 5),
     (async () => {
@@ -264,9 +264,9 @@ export default async function DashboardPage() {
                   Check history
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-0">
                 {recentChecks.length === 0 ? (
-                  <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 text-center">
+                  <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 p-6 text-center">
                     <FileText className="h-7 w-7 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
                       No checks yet.
@@ -277,72 +277,74 @@ export default async function DashboardPage() {
                     </p>
                   </div>
                 ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
-                          File name
-                        </TableHead>
-                        <TableHead className="text-right text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
-                          Employees
-                        </TableHead>
-                        <TableHead className="text-right text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
-                          Score
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {recentChecks.map((check) => (
-                        <TableRow
-                          key={check.id}
-                          className="hover:bg-accent transition-colors"
-                        >
-                          <TableCell className="font-medium">
-                            <Link
-                              href={
-                                check.batch_id
-                                  ? `/dashboard/results/batch/${check.batch_id}`
-                                  : `/dashboard/results/${check.id}`
-                              }
-                              className="hover:underline"
-                            >
-                              {check.file_name}
-                              {check.batch_id && (
-                                <Badge
-                                  variant="outline"
-                                  className="ml-2 text-[10px] font-normal uppercase tracking-[0.22em]"
-                                >
-                                  Batch
-                                </Badge>
-                              )}
-                              {check.source === "merge" && (
-                                <Badge
-                                  variant="secondary"
-                                  className="ml-2 text-[10px] font-normal uppercase tracking-[0.22em] bg-emerald-500/10 text-emerald-500 border-0"
-                                >
-                                  Synced
-                                </Badge>
-                              )}
-                            </Link>
-                          </TableCell>
-                          <TableCell className="text-right font-mono tabular-nums">
-                            {check.total_employees}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {check.compliance_score !== null ? (
-                              <span className="font-mono tabular-nums">
-                                {check.compliance_score.toFixed(0)}%
-                              </span>
-                            ) : (
-                              <span className="text-muted-foreground">
-                                Pending
-                              </span>
-                            )}
-                          </TableCell>
+                  <div className="max-h-[275px] overflow-y-auto custom-scrollbar px-6 pb-4">
+                    <Table>
+                      <TableHeader className="sticky top-0 bg-card z-10">
+                        <TableRow>
+                          <TableHead className="text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground bg-card">
+                            File name
+                          </TableHead>
+                          <TableHead className="text-right text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground bg-card">
+                            Employees
+                          </TableHead>
+                          <TableHead className="text-right text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground bg-card">
+                            Score
+                          </TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {recentChecks.map((check) => (
+                          <TableRow
+                            key={check.id}
+                            className="hover:bg-accent transition-colors"
+                          >
+                            <TableCell className="font-medium">
+                              <Link
+                                href={
+                                  check.batch_id
+                                    ? `/dashboard/results/batch/${check.batch_id}`
+                                    : `/dashboard/results/${check.id}`
+                                }
+                                className="hover:underline"
+                              >
+                                {check.file_name}
+                                {check.batch_id && (
+                                  <Badge
+                                    variant="outline"
+                                    className="ml-2 text-[10px] font-normal uppercase tracking-[0.22em]"
+                                  >
+                                    Batch
+                                  </Badge>
+                                )}
+                                {check.source === "merge" && (
+                                  <Badge
+                                    variant="secondary"
+                                    className="ml-2 text-[10px] font-normal uppercase tracking-[0.22em] bg-emerald-500/10 text-emerald-500 border-0"
+                                  >
+                                    Synced
+                                  </Badge>
+                                )}
+                              </Link>
+                            </TableCell>
+                            <TableCell className="text-right font-mono tabular-nums">
+                              {check.total_employees}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {check.compliance_score !== null ? (
+                                <span className="font-mono tabular-nums">
+                                  {check.compliance_score.toFixed(0)}%
+                                </span>
+                              ) : (
+                                <span className="text-muted-foreground">
+                                  Pending
+                                </span>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
                 )}
               </CardContent>
             </Card>

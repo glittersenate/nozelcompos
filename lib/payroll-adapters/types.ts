@@ -15,6 +15,8 @@ export type PayrollSystem =
   | "rippling"
   | "adp"
   | "quickbooks"
+  | "workday"
+  | "paychex"
   | "generic";
 
 // ─── Adapter Contract ─────────────────────────────────────────────────────────

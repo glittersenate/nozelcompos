@@ -302,9 +302,10 @@ export async function POST(req: Request) {
     const adapter = getAdapter(validatedSystem);
     const csvBody = adapter.transformCorrections(corrections);
     
-    // Omit comment blocks entirely for ADP and QuickBooks to prevent import parser syntax failures
+    // Omit comment blocks entirely for all specific payroll systems to prevent import parser syntax failures.
+    // Only prepend headers for the 'generic' download format.
     let csv = csvBody;
-    if (validatedSystem !== "adp" && validatedSystem !== "quickbooks") {
+    if (validatedSystem === "generic") {
       const header = buildCsvHeader(
         headerLabel,
         validatedSystem,
@@ -344,7 +345,7 @@ export async function POST(req: Request) {
         const checkCorrected = aggregateCorrections(checkRaw);
         const checkCsvBody = adapter.transformCorrections(checkCorrected);
         let finalCheckCsv = checkCsvBody;
-        if (validatedSystem !== "adp" && validatedSystem !== "quickbooks") {
+        if (validatedSystem === "generic") {
           const checkHeader = buildCsvHeader(
             check.id,
             validatedSystem!,

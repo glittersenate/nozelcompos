@@ -243,7 +243,7 @@ export type CompliancePatternInsert = Omit<
 export interface CorrectionFile {
   id: string;
   check_id: string;
-  payroll_system: "gusto" | "rippling" | "adp" | "quickbooks" | "generic";
+  payroll_system: "gusto" | "rippling" | "adp" | "quickbooks" | "workday" | "paychex" | "generic";
   total_corrections: number;
   total_adjustment_amount: number;
   downloaded_at: string;
