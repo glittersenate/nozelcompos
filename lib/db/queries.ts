@@ -607,6 +607,115 @@ export async function getWeeklyViolationStats(userId: string): Promise<{
   };
 }
 
+export async function getMonthlyUserStats(userId: string): Promise<{
+  total_checks: number;
+  total_violations: number;
+  avg_compliance_score: number;
+}> {
+  // Calculate date 30 days ago
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  const thirtyDaysAgoISO = thirtyDaysAgo.toISOString();
+
+  const { data: checks, error: checksError } = await supabaseAdmin
+    .from("compliance_checks")
+    .select("id, compliance_score")
+    .eq("user_id", userId)
+    .gte("created_at", thirtyDaysAgoISO)
+    .order("created_at", { ascending: false });
+
+  if (checksError) handleError(checksError);
+
+  const typedChecks = (checks ?? []) as Array<
+    Pick<ComplianceCheck, "id" | "compliance_score">
+  >;
+
+  const totalChecks = typedChecks.length;
+  const scores = typedChecks
+    .map((c) => c.compliance_score)
+    .filter((score): score is number => score !== null && score !== undefined);
+  const avgScore = scores.length
+    ? Number(
+        (scores.reduce((sum, val) => sum + val, 0) / scores.length).toFixed(2),
+      )
+    : 0;
+
+  const checkIds = typedChecks.map((c) => c.id);
+  if (!checkIds.length) {
+    return {
+      total_checks: totalChecks,
+      total_violations: 0,
+      avg_compliance_score: avgScore,
+    };
+  }
+
+  const { data: violations, error: violationsError } = await supabaseAdmin
+    .from("violations")
+    .select("id")
+    .in("check_id", checkIds);
+
+  if (violationsError) handleError(violationsError);
+
+  return {
+    total_checks: totalChecks,
+    total_violations: ((violations ?? []) as Array<Pick<Violation, "id">>)
+      .length,
+    avg_compliance_score: avgScore,
+  };
+}
+
+export async function getMonthlyViolationStats(userId: string): Promise<{
+  total: number;
+  by_severity: Record<ViolationSeverity, number>;
+}> {
+  const totals: Record<ViolationSeverity, number> = {
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0,
+  };
+
+  // Calculate date 30 days ago
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  const thirtyDaysAgoISO = thirtyDaysAgo.toISOString();
+
+  const { data: checks, error: checksError } = await supabaseAdmin
+    .from("compliance_checks")
+    .select("id")
+    .eq("user_id", userId)
+    .gte("created_at", thirtyDaysAgoISO);
+
+  if (checksError) handleError(checksError);
+
+  const typedChecks = (checks ?? []) as Array<Pick<ComplianceCheck, "id">>;
+  const checkIds = typedChecks.map((c) => c.id);
+  if (!checkIds.length) return { total: 0, by_severity: totals };
+
+  const { data: violations, error: violationsError } = await supabaseAdmin
+    .from("violations")
+    .select("severity")
+    .in("check_id", checkIds);
+
+  if (violationsError) handleError(violationsError);
+
+  const typedViolations = (violations ?? []) as Array<
+    Pick<Violation, "severity">
+  >;
+
+  typedViolations.forEach((v) => {
+    const severity = v.severity as ViolationSeverity;
+    if (totals[severity] !== undefined) {
+      totals[severity] += 1;
+    }
+  });
+
+  return {
+    total: violations?.length ?? 0,
+    by_severity: totals,
+  };
+}
+
 export async function createBatchUpload(
   data: BatchUploadInsert,
 ): Promise<BatchUpload> {

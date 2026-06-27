@@ -3,8 +3,6 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { getUser, getUserStats } from "@/lib/db/queries";
 import { DashboardNav } from "@/app/_components/DashboardNav";
 import { EmailNotificationToggle } from "@/components/email-notification-toggle";
-import { ManageBillingButton } from "@/components/manage-billing-button";
-import { CancelSubscriptionButton } from "@/components/cancel-subscription-button";
 import {
   Card,
   CardContent,
@@ -44,23 +42,13 @@ export default async function SettingsPage() {
   });
 
   // Plan wordmark — single ink, no accent color.
-  const planLabel =
-    user.subscription_status === "active"
-      ? "Pro · active"
-      : user.subscription_status === "trial"
-        ? "Trial"
-        : "Ended";
+  const planLabel = "Enterprise Pro";
 
   // Helper copy per plan state. V2 is sales-led; "Talk to sales" is the
   // single CTA. No upgrade flows, no self-serve trial mechanics.
-  const planHelper =
-    user.subscription_status === "active"
-      ? "Pricing is calibrated per workspace. Talk to sales to expand usage or update seats."
-      : user.subscription_status === "trial"
-        ? "Pricing is calibrated per workspace. Talk to sales to enable a Pro plan."
-        : "Trial ended. Talk to sales to continue using Nozel.";
+  const planHelper = "Pricing is calibrated per workspace. Talk to sales to expand usage, update seats, or manage billing.";
 
-  const isActive = user.subscription_status === "active";
+  const isActive = true;
 
   return (
     <div className="min-h-screen bg-background">
@@ -130,14 +118,6 @@ export default async function SettingsPage() {
             <p className="mt-2.5 max-w-xl text-sm text-muted-foreground">
               {planHelper}
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {isActive && (
-                <>
-                  <ManageBillingButton size="sm" />
-                  <CancelSubscriptionButton size="sm" />
-                </>
-              )}
-            </div>
           </div>
 
           <div className="border-t border-border" />
@@ -182,6 +162,7 @@ export default async function SettingsPage() {
             <EmailNotificationToggle
               userId={userId}
               initialEnabled={user.email_notifications_enabled}
+              initialDay={user.monthly_report_day ?? 1}
             />
           </div>
         </Card>

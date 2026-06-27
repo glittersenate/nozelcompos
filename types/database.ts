@@ -46,6 +46,7 @@ export interface User {
   subscription_status: SubscriptionStatus;
   dodo_payment_id: string | null;
   email_notifications_enabled: boolean;
+  monthly_report_day?: number | null;
   merge_account_token: string | null;
   payroll_provider: string | null;
   connected_at: string | null;
