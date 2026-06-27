@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useDropzone } from "react-dropzone";
@@ -40,6 +40,22 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
     useState<ParsedCSVResult | null>(null);
   const [currentFile, setCurrentFile] = useState<File | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
+
+  const isProcessing =
+    uploadState === "preparing" ||
+    uploadState === "uploading" ||
+    uploadState === "analyzing";
+
+  useEffect(() => {
+    if (isProcessing) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isProcessing]);
 
   const resetUpload = useCallback(() => {
     setUploadState("ready");
@@ -264,11 +280,6 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
     return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
   };
 
-  const isProcessing =
-    uploadState === "preparing" ||
-    uploadState === "uploading" ||
-    uploadState === "analyzing";
-
   const processingLabel =
     uploadState === "preparing"
       ? "Preparing your check…"
@@ -389,12 +400,11 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
         </CardContent>
       </Card>
 
-      {/* Fullscreen Nozel loader — covers the dashboard during any server round-trip */}
       {isProcessing && (
         <div
           role="status"
           aria-label="Processing your upload"
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background"
+          className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-background overflow-hidden touch-none"
         >
           <div className="animate-spin-slow">
             <Image
