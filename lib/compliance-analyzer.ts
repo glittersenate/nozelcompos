@@ -791,8 +791,9 @@ export async function analyzePayrollCompliance(
 
   // Calculate compliance score based on CA employees actually analyzed
   const violationsFound = allViolations.length;
+  const uniqueEmployeesWithViolations = new Set(allViolations.map((v) => v.employee_name)).size;
   const complianceScore = Math.round(
-    calculateComplianceScore(caEmployeesCount, violationsFound),
+    calculateComplianceScore(caEmployeesCount, uniqueEmployeesWithViolations),
   );
   const processingTimeSeconds = Math.round(
     (Date.now() - startTime) / 1000,

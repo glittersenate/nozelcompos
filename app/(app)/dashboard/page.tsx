@@ -5,13 +5,16 @@ import {
   getUser,
   getRecentChecks,
   getUserStats,
+  getSyncHistory,
 } from "@/lib/db/queries";
 import { CSVUpload } from "@/components/csv-upload";
 import { ConnectCard } from "@/components/connect-card";
 import { DashboardNav } from "@/app/_components/DashboardNav";
+import { SyncPayrollButton } from "@/components/sync-payroll-button";
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -29,6 +32,7 @@ import {
   AlertTriangle,
   TrendingUp,
   Shield,
+  RefreshCw,
 } from "lucide-react";
 
 export default async function DashboardPage() {
@@ -39,22 +43,18 @@ export default async function DashboardPage() {
   }
 
   // Resolve the user record (and create one on first sign-in) before
-  // kicking off the rest of the data fetching — the user row is
-  // cheap, sequential, and required before any user-scoped queries
-  // make sense.
+  // kicking off the rest of the data fetching.
   let user = await getUser(userId);
 
   if (!user) {
     redirect("/not-authorized");
   }
 
-  // Fire all remaining data fetches in parallel. `currentUser()` here
-  // is only used for the greeting (`.firstName`), and we wrap it in a
-  // try/catch so a Clerk outage degrades to "Welcome back." instead
-  // of a 500. Each call independently resolves; the slowest wins.
-  const [recentChecks, stats, clerkUser] = await Promise.all([
+  // Fire all remaining data fetches in parallel.
+  const [recentChecks, stats, syncHistory, clerkUser] = await Promise.all([
     getRecentChecks(userId, 5),
     getUserStats(userId),
+    getSyncHistory(userId, 5),
     (async () => {
       try {
         return await currentUser();
@@ -64,6 +64,8 @@ export default async function DashboardPage() {
       }
     })(),
   ]);
+
+  const isConnected = !!user.merge_account_token;
 
   return (
     <div className="min-h-screen bg-background">
@@ -161,13 +163,94 @@ export default async function DashboardPage() {
           </Card>
         </div>
 
+        {/* Sync / Upload Area */}
         <div className="grid gap-12 lg:grid-cols-2">
-          {/* Upload Section */}
-          <div className="space-y-4">
-            <h2 className="text-base font-medium tracking-tight">
-              Run a compliance check
-            </h2>
-            <CSVUpload />
+          {/* Sync or Upload Section */}
+          <div className="space-y-6">
+            {isConnected ? (
+              <div className="space-y-6">
+                <Card className="p-6 space-y-4">
+                  <div className="space-y-1">
+                    <h2 className="text-lg font-medium tracking-tight text-foreground">
+                      Direct Payroll Sync
+                    </h2>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Connected to <span className="font-medium text-foreground uppercase">{user.payroll_provider}</span>. 
+                      Sync latest records directly to calculate compliance issues.
+                    </p>
+                  </div>
+                  <SyncPayrollButton lastSyncedAt={user.last_sync_at} />
+                </Card>
+
+                <div className="rounded-md border border-dashed border-border p-6 space-y-4">
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-medium text-foreground">Manual CSV Fallback</h3>
+                    <p className="text-xs text-muted-foreground">
+                      If direct sync is unavailable or you need to run a manual check, you can drop a CSV here.
+                    </p>
+                  </div>
+                  <CSVUpload />
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <h2 className="text-base font-medium tracking-tight">
+                  Run a compliance check
+                </h2>
+                <CSVUpload />
+              </div>
+            )}
+
+            {/* Sync History (Only shown if connected via Merge) */}
+            {isConnected && (
+              <div className="space-y-4">
+                <h3 className="text-sm font-medium tracking-tight text-foreground">
+                  Sync History
+                </h3>
+                <Card>
+                  <CardContent className="p-0">
+                    {syncHistory.length === 0 ? (
+                      <p className="p-6 text-sm text-muted-foreground text-center">
+                        No successful sync runs recorded yet. Click &quot;Sync Latest Payroll&quot; above to start.
+                      </p>
+                    ) : (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                              Synced At
+                            </TableHead>
+                            <TableHead className="text-right text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                              Employees
+                            </TableHead>
+                            <TableHead className="text-right text-xs font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                              Violations
+                            </TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {syncHistory.map((sync) => (
+                            <TableRow key={sync.id} className="hover:bg-accent transition-colors">
+                              <TableCell className="font-mono text-xs text-foreground">
+                                <Link href={`/dashboard/results/${sync.id}`} className="hover:underline">
+                                  {new Date(sync.created_at).toLocaleString()}
+                                </Link>
+                              </TableCell>
+                              <TableCell className="text-right font-mono tabular-nums text-xs">
+                                {sync.total_employees}
+                              </TableCell>
+                              <TableCell className="text-right font-mono tabular-nums text-xs">
+                                {sync.violations_found}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            )}
           </div>
 
           {/* Recent Checks */}
@@ -232,6 +315,14 @@ export default async function DashboardPage() {
                                   Batch
                                 </Badge>
                               )}
+                              {check.source === "merge" && (
+                                <Badge
+                                  variant="secondary"
+                                  className="ml-2 text-[10px] font-normal uppercase tracking-[0.22em] bg-emerald-500/10 text-emerald-500 border-0"
+                                >
+                                  Synced
+                                </Badge>
+                              )}
                             </Link>
                           </TableCell>
                           <TableCell className="text-right font-mono tabular-nums">
@@ -260,7 +351,10 @@ export default async function DashboardPage() {
 
         {/* Connect — payroll provider support */}
         <div className="mt-16">
-          <ConnectCard />
+          <ConnectCard
+            isConnected={isConnected}
+            payrollProvider={user.payroll_provider}
+          />
         </div>
       </main>
     </div>

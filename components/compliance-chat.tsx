@@ -79,6 +79,74 @@ const COPILOT_EXAMPLES = [
   "Fix CA meal break violations",
 ];
 
+function ChainOfThought() {
+  const [activeStep, setActiveStep] = useState(0);
+  const steps = [
+    "Analyzing user query context...",
+    "Querying California Labor Code RAG vector database...",
+    "Retrieving statutory precedents and Section 510 citations...",
+    "Formulating compliance analysis recommendations..."
+  ];
+
+  useEffect(() => {
+    const intervals = [1200, 1800, 2400];
+    let currentStep = 0;
+    
+    const runStep = () => {
+      if (currentStep < steps.length - 1) {
+        const delay = intervals[currentStep] || 2000;
+        const timer = setTimeout(() => {
+          currentStep++;
+          setActiveStep(currentStep);
+          runStep();
+        }, delay);
+        return timer;
+      }
+    };
+    
+    const timer = runStep();
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  return (
+    <div className="flex justify-start">
+      <div className="w-full max-w-[85%] rounded-md bg-card border border-border px-5 py-4 space-y-3.5 shadow-sm">
+        <div className="flex items-center gap-2.5">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+          <span className="text-xs font-medium tracking-tight text-foreground/80">Compliance Assistant is thinking...</span>
+        </div>
+        
+        <div className="border-l border-border pl-3 ml-1.5 space-y-2.5">
+          {steps.map((step, idx) => {
+            const isCompleted = idx < activeStep;
+            const isActive = idx === activeStep;
+            return (
+              <div 
+                key={idx} 
+                className={cn(
+                  "flex items-center gap-2 text-xs transition-opacity duration-300",
+                  isCompleted ? "text-muted-foreground/75" : isActive ? "text-foreground font-medium" : "text-muted-foreground/30"
+                )}
+              >
+                {isCompleted ? (
+                  <span className="text-muted-foreground/60 font-semibold shrink-0">✓</span>
+                ) : isActive ? (
+                  <Loader2 className="h-3 w-3 animate-spin text-foreground shrink-0" />
+                ) : (
+                  <span className="h-1.5 w-1.5 rounded-full bg-border shrink-0 ml-0.5" />
+                )}
+                <span>{step}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
   const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -750,62 +818,89 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                       : "bg-card text-foreground border border-border",
                   )}
                 >
-                  <div className="whitespace-pre-wrap break-words text-sm">
+                  <div className={cn("break-words text-sm", message.role === "user" && "whitespace-pre-wrap")}>
                     <ReactMarkdown
                       components={{
                         h1: ({ node, ...props }) => (
                           <h1
-                            className="text-lg font-bold mb-0 mt-0"
+                            className="text-lg font-semibold tracking-tight text-foreground mt-4 mb-2 first:mt-0"
                             {...props}
                           />
                         ),
                         h2: ({ node, ...props }) => (
                           <h2
-                            className="text-base font-bold mb-0 mt-0"
+                            className="text-base font-semibold tracking-tight text-foreground mt-3 mb-1.5 first:mt-0"
                             {...props}
                           />
                         ),
                         h3: ({ node, ...props }) => (
                           <h3
-                            className="text-sm font-bold mb-0 mt-0"
+                            className="text-sm font-semibold tracking-tight text-foreground mt-2.5 mb-1 first:mt-0"
                             {...props}
                           />
                         ),
                         strong: ({ node, ...props }) => (
-                          <strong className="font-bold" {...props} />
+                          <strong className="font-semibold text-foreground" {...props} />
                         ),
                         em: ({ node, ...props }) => (
-                          <em className="italic" {...props} />
+                          <em className="italic text-foreground/90" {...props} />
                         ),
                         p: ({ node, ...props }) => (
-                          <p className="mb-0 mt-0 leading-tight" {...props} />
+                          <p className="text-sm text-foreground/95 leading-relaxed mb-3 last:mb-0 mt-0" {...props} />
                         ),
                         ul: ({ node, ...props }) => (
                           <ul
-                            className="list-disc list-inside mb-0 mt-0 space-y-0 ml-2"
+                            className="list-disc list-outside pl-5 mb-3 space-y-1 text-sm text-foreground/90"
                             {...props}
                           />
                         ),
                         ol: ({ node, ...props }) => (
                           <ol
-                            className="list-decimal list-inside mb-0 mt-0 space-y-0 ml-2"
+                            className="list-decimal list-outside pl-5 mb-3 space-y-1 text-sm text-foreground/90"
                             {...props}
                           />
                         ),
                         li: ({ node, ...props }) => (
-                          <li className="mb-0 mt-0 leading-tight" {...props} />
+                          <li className="mb-1.5 leading-relaxed text-sm text-foreground/95 [&>p]:inline" {...props} />
                         ),
+                        a: ({ node, children, href, ...props }) => {
+                          const isInlineCitation = typeof children === "string" && /^\[\d+\]$/.test(children);
+                          if (isInlineCitation) {
+                            return (
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center justify-center font-mono text-[9px] bg-muted hover:bg-accent border border-border/80 rounded px-1.5 py-0.5 mx-0.5 align-middle font-bold text-foreground/90 hover:text-foreground no-underline transition-colors shadow-sm"
+                                {...props}
+                              >
+                                {children.replace(/[\[\]]/g, '')}
+                              </a>
+                            );
+                          }
+                          return (
+                            <a
+                              href={href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-foreground hover:text-foreground/80 underline font-medium"
+                              {...props}
+                            >
+                              {children}
+                            </a>
+                          );
+                        },
                         code: ({ inline, children, ...props }: any) =>
                           inline ? (
                             <code
-                              className="bg-muted px-1 py-0 rounded text-xs font-mono"
+                              className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono font-semibold"
                               {...props}
                             >
                               {children}
                             </code>
                           ) : (
                             <code
-                              className="block bg-muted p-2 rounded text-xs font-mono overflow-x-auto mb-0 mt-0"
+                              className="block bg-muted p-3 rounded text-xs font-mono overflow-x-auto my-3 border border-border/40"
                               {...props}
                             >
                               {children}
@@ -813,7 +908,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                           ),
                         blockquote: ({ node, ...props }) => (
                           <blockquote
-                            className="border-l-2 border-border pl-2 mb-0 mt-0 italic text-muted-foreground"
+                            className="border-l-2 border-border pl-3 my-3 italic text-muted-foreground"
                             {...props}
                           />
                         ),
@@ -823,21 +918,26 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                     </ReactMarkdown>
                   </div>
                   {message.citations && message.citations.length > 0 && (
-                    <div className="mt-3 space-y-2 border-t border-border/50 pt-2">
-                      <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                        Sources
-                      </p>
-                      {message.citations.map((citation, citIdx) => (
-                        <a
-                          key={citIdx}
-                          href={citation.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block text-xs text-muted-foreground hover:text-foreground hover:underline"
-                        >
-                          [{citIdx + 1}] {citation.title}
-                        </a>
-                      ))}
+                    <div className="mt-4 border-t border-border/40 pt-3 space-y-2">
+                      <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.15em] text-muted-foreground">
+                        <span>Citations & Sources</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {message.citations.map((citation, citIdx) => (
+                          <a
+                            key={citIdx}
+                            href={citation.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded bg-muted/60 hover:bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground border border-border/50 transition-colors"
+                          >
+                            <span className="font-mono text-[9px] bg-foreground/10 px-1 rounded-sm text-foreground">
+                              {citIdx + 1}
+                            </span>
+                            {citation.title}
+                          </a>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -846,7 +946,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
           })}
           </div>
         )}
-        <div className="space-y-3 px-5 py-6">
+        <div className="space-y-3 px-5 pb-3 pt-0">
           {generatingCopilot && (
             <div className="flex justify-start">
               <div className="max-w-[85%]">
@@ -855,14 +955,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
             </div>
           )}
           {isLoading && (
-            <div className="flex justify-start">
-              <div className="max-w-[85%] rounded-md bg-card border border-border px-4 py-3">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  <span>Thinking…</span>
-                </div>
-              </div>
-            </div>
+            <ChainOfThought />
           )}
           <div />
         </div>

@@ -46,6 +46,10 @@ export interface User {
   subscription_status: SubscriptionStatus;
   dodo_payment_id: string | null;
   email_notifications_enabled: boolean;
+  merge_account_token: string | null;
+  payroll_provider: string | null;
+  connected_at: string | null;
+  last_sync_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -66,6 +70,7 @@ export interface ComplianceCheck {
   current_employee_index: number;
   current_phase: string | null;
   phase_details: Record<string, any> | null;
+  source?: string | null;
   created_at: string;
 }
 
@@ -166,22 +171,7 @@ export type BatchUploadInsert = Omit<
   "id" | "created_at" | "updated_at"
 >;
 
-export type RateLimitTier = "free" | "pro" | "enterprise";
 
-export interface ApiKey {
-  id: string;
-  user_id: string;
-  key: string;
-  name: string;
-  rate_limit_tier: RateLimitTier;
-  api_calls_count: number;
-  last_used_at: string | null;
-  created_at: string;
-  updated_at: string;
-  webhook_url: string | null;
-}
-
-export type ApiKeyInsert = Omit<ApiKey, "id" | "created_at" | "updated_at">;
 
 export interface WebhookLog {
   id: string;

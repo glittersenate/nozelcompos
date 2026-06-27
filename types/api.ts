@@ -1,23 +1,4 @@
 // Response types for public API
-export interface ApiAnalyzeResponse {
-  success: boolean;
-  employee: {
-    name: string;
-    location: string;
-  };
-  violations: Array<{
-    type: string;
-    severity: string;
-    description: string;
-    law_citation: string | null;
-    penalty_estimate: string | null;
-    suggested_fix: string | null;
-  }>;
-  compliance_score: number;
-  risk_score: number | null;
-  analysis_time_ms: number;
-  paga_exposure?: PAGAExposure;
-}
 
 export interface PAGAExposure {
   totalExposure: number;
@@ -27,29 +8,6 @@ export interface PAGAExposure {
   statute_of_limitations_years: number;
   tolling_applicable: boolean;
   estimated_class_size: number;
-}
-
-export interface ApiBatchResponse {
-  success: boolean;
-  batch_id: string;
-  status: "processing" | "completed" | "failed";
-  total_employees: number;
-  estimated_completion_seconds?: number;
-  status_url?: string;
-  poll_interval_seconds?: number;
-  webhook_enabled?: boolean;
-  progress_percentage?: number;
-  current_phase?: string;
-  employees_processed?: number;
-  estimated_time_remaining_seconds?: number;
-  risk_score?: number | null;
-  paga_exposure?: PAGAExposure;
-}
-
-export interface ApiErrorResponse {
-  error: string;
-  details?: string;
-  resetAt?: number; // For rate limit errors
 }
 
 export interface WebhookPayload {

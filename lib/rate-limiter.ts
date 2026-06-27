@@ -1,4 +1,4 @@
-import { RateLimitTier } from "@/types/database";
+type RateLimitTier = "free" | "pro" | "enterprise";
 
 interface RateLimitCheckResult {
   allowed: boolean;

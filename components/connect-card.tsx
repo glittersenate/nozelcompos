@@ -1,3 +1,5 @@
+"use client";
+
 import { listAdapters } from "@/lib/payroll-adapters";
 import {
   Card,
@@ -6,24 +8,25 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { MergeLinkButton } from "./merge-link-button";
+
+interface ConnectCardProps {
+  isConnected?: boolean;
+  payrollProvider?: string | null;
+  onSuccess?: () => void;
+}
 
 /**
  * Connect card for the dashboard.
  *
- * Honestly frames what Nozel supports today and what is coming next:
- *
- *   • Today — every supported provider has a working CSV export adapter,
- *     so a user can run a check, get violations, and export corrections
- *     in their provider's import format.
- *
- *   • Tomorrow — direct sync (OAuth/pull from the provider's API) is
- *     a partner-program-level build. Not available yet. The card lists
- *     it explicitly so users know the roadmap.
- *
- * Reads the adapter list from `lib/payroll-adapters` so the supported
- * providers stay in sync with what the export engine can actually do.
+ * Support direct sync (OAuth/pull from the provider's API via Merge.dev)
+ * and falls back to CSV upload.
  */
-export function ConnectCard() {
+export function ConnectCard({
+  isConnected = false,
+  payrollProvider = null,
+  onSuccess,
+}: ConnectCardProps) {
   const adapters = listAdapters().filter((a) => a.id !== "generic");
 
   return (
@@ -36,12 +39,18 @@ export function ConnectCard() {
           Bring your payroll export. We handle the rest.
         </CardTitle>
         <CardDescription>
-          Today: download a CSV from your payroll provider, drop it into the
-          check above. The export side is wired up for every provider below.
-          Direct sync (OAuth pull) is on the roadmap.
+          {isConnected
+            ? `Connected to ${payrollProvider?.toUpperCase()} via direct sync. We pull your payroll data automatically.`
+            : "Connect directly to your payroll provider for automatic daily sync, or continue upload using CSV files as a fallback."}
         </CardDescription>
+        <div className="pt-2">
+          <MergeLinkButton onSuccess={onSuccess} isConnected={isConnected} />
+        </div>
       </CardHeader>
       <CardContent>
+        <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground mb-3">
+          Supported Integrations & Export Templates
+        </p>
         <ul className="grid gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2">
           {adapters.map((adapter) => (
             <li
@@ -53,7 +62,7 @@ export function ConnectCard() {
                   {adapter.metadata.displayName}
                 </p>
                 <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                  Export ready
+                  Live Sync + Export
                 </span>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -62,9 +71,6 @@ export function ConnectCard() {
             </li>
           ))}
         </ul>
-        <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-          Direct sync — coming next
-        </p>
       </CardContent>
     </Card>
   );
