@@ -1,4 +1,5 @@
-import { supabase, supabaseAdmin } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 import type {
   ComplianceCheck,
   ComplianceCheckInsert,

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { render } from "@react-email/render";
 import { resend, FROM_EMAIL } from "@/lib/email/resend-client";
-import { supabaseAdmin } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getWeeklyUserStats, getWeeklyViolationStats } from "@/lib/db/queries";
 import WeeklySummaryEmail from "@/lib/email/templates/weekly-summary";
 import type { User } from "@/types/database";

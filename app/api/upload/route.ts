@@ -85,11 +85,17 @@ export async function POST(req: Request) {
       const now = new Date();
       const expiresAt = new Date(now.getTime() + 60 * 60 * 1000); // 1 hour from now
 
+      // Reparse in non-strict mode to get the parsed data baseline for editing
+      const nonStrictResult = parseCSVFromString(fileContent, false);
+      const parsedDataToStore = nonStrictResult.data && nonStrictResult.data.length > 0
+        ? nonStrictResult.data
+        : result.data;
+
       const tempUpload = await createTempUpload({
         user_id: userId,
         file_name: file.name,
         raw_csv_content: fileContent,
-        parsed_data: result.data,
+        parsed_data: parsedDataToStore,
         data_issues: result.dataIssues || {
           negativePayRows: [],
           missingNameRows: [],

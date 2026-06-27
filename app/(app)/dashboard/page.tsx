@@ -45,7 +45,7 @@ export default async function DashboardPage() {
   let user = await getUser(userId);
 
   if (!user) {
-    redirect("/sign-in");
+    redirect("/not-authorized");
   }
 
   // Fire all remaining data fetches in parallel. `currentUser()` here

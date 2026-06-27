@@ -2,7 +2,6 @@ import { auth, clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import {
   getUser,
-  createUser,
   createBatchUpload,
   createComplianceCheck,
   incrementTrialChecks,
@@ -78,11 +77,10 @@ export async function POST(req: Request) {
       status: "processing",
     });
 
-    // Process files in parallel
     const processingPromises = files.map(async (file) => {
       try {
         const fileContent = await file.text();
-        const result = parseCSVFromString(fileContent);
+        const result = parseCSVFromString(fileContent, true);
 
         // Check for data issues or suggestions
         const hasSuggestions =
@@ -91,18 +89,26 @@ export async function POST(req: Request) {
           (result.dataIssues?.negativePayRows?.length ?? 0) > 0 ||
           (result.dataIssues?.missingNameRows?.length ?? 0) > 0 ||
           (result.dataIssues?.invalidHoursRows?.length ?? 0) > 0 ||
-          (result.dataIssues?.anomalies?.length ?? 0) > 0;
+          (result.dataIssues?.anomalies?.length ?? 0) > 0 ||
+          (result.dataIssues?.missingHourlyRateRows?.length ?? 0) > 0 ||
+          (result.dataIssues?.suggestedCalculations?.length ?? 0) > 0;
 
         // If parse failed or has issues, create temp upload instead of analyzing
         if (!result.success || hasSuggestions || hasDataIssues) {
           const now = new Date();
           const expiresAt = new Date(now.getTime() + 60 * 60 * 1000); // 1 hour from now
 
+          // Reparse in non-strict mode to get the parsed data baseline for editing
+          const nonStrictResult = parseCSVFromString(fileContent, false);
+          const parsedDataToStore = nonStrictResult.data && nonStrictResult.data.length > 0
+            ? nonStrictResult.data
+            : result.data;
+
            const tempUpload = await createTempUpload({
             user_id: userId,
             file_name: file.name,
             raw_csv_content: fileContent,
-            parsed_data: result.data,
+            parsed_data: parsedDataToStore,
             data_issues: result.dataIssues || {
               negativePayRows: [],
               missingNameRows: [],

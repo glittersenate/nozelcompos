@@ -4,7 +4,7 @@ import { getUser, getUserStats } from "@/lib/db/queries";
 import { DashboardNav } from "@/app/_components/DashboardNav";
 import { EmailNotificationToggle } from "@/components/email-notification-toggle";
 import { ManageBillingButton } from "@/components/manage-billing-button";
-import { UpgradeButton } from "@/components/upgrade-button";
+import { CancelSubscriptionButton } from "@/components/cancel-subscription-button";
 import {
   Card,
   CardContent,
@@ -33,24 +33,8 @@ export default async function SettingsPage() {
     })),
   ]);
 
-  // If the row doesn't exist yet (first visit after Clerk signup), create
-  // it. This stays sequential because everything below depends on `user`.
-  let user = dbUser;
-  if (!user && clerkUser) {
-    const { createUser } = await import("@/lib/db/queries");
-    user = await createUser({
-      id: userId,
-      email: clerkUser.emailAddresses[0]?.emailAddress || "",
-      name: clerkUser.fullName || null,
-      trial_started_at: new Date().toISOString(),
-      trial_checks_used: 0,
-      subscription_status: "trial" as const,
-      dodo_payment_id: null,
-      email_notifications_enabled: true,
-    });
-  }
-
-  if (!user) redirect("/sign-in");
+  const user = dbUser;
+  if (!user) redirect("/not-authorized");
 
   const fullName = clerkUser?.fullName || user.name || "Account holder";
   const email = user.email;
@@ -147,15 +131,10 @@ export default async function SettingsPage() {
               {planHelper}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <UpgradeButton size="sm" />
               {isActive && (
                 <>
                   <ManageBillingButton size="sm" />
-                  <Button asChild variant="ghost" size="sm">
-                    <Link href="/book-demo?intent=cancel">
-                      Cancel plan
-                    </Link>
-                  </Button>
+                  <CancelSubscriptionButton size="sm" />
                 </>
               )}
             </div>

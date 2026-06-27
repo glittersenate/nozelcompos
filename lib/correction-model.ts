@@ -819,7 +819,12 @@ function mapViolationToCorrections(v: ViolationResult): PayrollCorrection[] {
   const type = v.violation_type.toLowerCase();
 
   // ── Wage Violations → BACK_WAGES ───────────────────────────────────────
-  if (type === "minimum_wage" || type === "city_county_minimum_wage") {
+  if (
+    type === "minimum_wage" ||
+    type === "city_county_minimum_wage" ||
+    type === "piece_rate_minimum_wage" ||
+    type === "piece_rate_violation"
+  ) {
     corrections.push(mapWageViolation(v));
   }
   // ── Overtime Violations → OVERTIME / DOUBLE_OVERTIME ───────────────────
@@ -847,7 +852,7 @@ function mapViolationToCorrections(v: ViolationResult): PayrollCorrection[] {
     corrections.push(mapRestBreakViolation(v));
   }
   // ── Split Shift → SPLIT_SHIFT_PREMIUM ──────────────────────────────────
-  else if (type === "split_shift_premium") {
+  else if (type === "split_shift_premium" || type === "split_shift") {
     corrections.push(mapSplitShiftViolation(v));
   }
   // ── Reporting Time → REPORTING_TIME_PAY ────────────────────────────────
@@ -870,16 +875,22 @@ function mapViolationToCorrections(v: ViolationResult): PayrollCorrection[] {
   else if (
     type === "illegal_wage_deduction" ||
     type === "uniform_equipment_cost" ||
-    type === "loan_deduction"
+    type === "loan_deduction" ||
+    type === "deductions_violation" ||
+    type === "deduction"
   ) {
     corrections.push(mapDeductionViolation(v));
   }
   // ── Paystub → ADJUSTMENT (non-monetary) ────────────────────────────────
-  else if (type === "paystub_violation") {
+  else if (type === "paystub_violation" || type === "paystub") {
     corrections.push(mapPaystubViolation(v));
   }
   // ── Sick Leave → SICK_LEAVE_PAY ────────────────────────────────────────
-  else if (type === "paid_sick_leave") {
+  else if (
+    type === "paid_sick_leave" ||
+    type === "sick_leave" ||
+    type === "sick_leave_violation"
+  ) {
     corrections.push(mapSickLeaveViolation(v));
   }
   // ── Vacation Payout → VACATION_PAYOUT ──────────────────────────────────
@@ -887,13 +898,18 @@ function mapViolationToCorrections(v: ViolationResult): PayrollCorrection[] {
     corrections.push(mapVacationPayoutViolation(v));
   }
   // ── Final Wages → FINAL_WAGES_PENALTY ──────────────────────────────────
-  else if (type === "final_wages_timing") {
+  else if (
+    type === "final_wages_timing" ||
+    type === "waiting_time" ||
+    type === "waiting_time_penalty"
+  ) {
     corrections.push(mapFinalWagesViolation(v));
   }
   // ── Misclassification → BACK_WAGES ────────────────────────────────────
   else if (
     type === "exempt_misclassification" ||
-    type === "misclassification"
+    type === "misclassification" ||
+    type === "classification"
   ) {
     corrections.push(mapMisclassificationViolation(v));
   }

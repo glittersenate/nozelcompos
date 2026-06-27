@@ -45,6 +45,7 @@ interface CSVMappingPreviewProps {
   onMappingsApplied: (
     data: File | EmployeeRecord[],
     previewId?: string | null,
+    userReviewedFields?: Array<{ rowIndex: number; field: string }>,
   ) => void;
   onCancel: () => void;
   previewId?: string | null;
@@ -342,8 +343,17 @@ export function CSVMappingPreview({
       console.log("Edited parseResult.data:", editedData);
       console.log("Is array?", Array.isArray(editedData));
 
+      // Construct userReviewedFields
+      const userReviewedFields: Array<{ rowIndex: number; field: string }> = [];
+      Object.entries(localEdits).forEach(([rowStr, fieldEdits]) => {
+        const rowIndex = Number(rowStr) + 1; // 1-indexed
+        Object.keys(fieldEdits).forEach((field) => {
+          userReviewedFields.push({ rowIndex, field });
+        });
+      });
+
       // Pass all corrected data - parseResult.data is already in EmployeeRecord format
-      onMappingsApplied(editedData as any, previewId);
+      onMappingsApplied(editedData as any, previewId, userReviewedFields);
     } catch (error) {
       console.error("Error in handleApplyManualEdits:", error);
       toast({
@@ -361,8 +371,15 @@ export function CSVMappingPreview({
     try {
       if (showAIFix && correctedData) {
         // Use corrected data instead of remapped file
+        const userReviewedFields: Array<{ rowIndex: number; field: string }> = [];
+        corrections.forEach((c) => {
+          userReviewedFields.push({
+            rowIndex: c.employee_index + 1,
+            field: c.field,
+          });
+        });
         console.log("Passing previewId to onMappingsApplied:", previewId);
-        onMappingsApplied(correctedData as any, previewId);
+        onMappingsApplied(correctedData as any, previewId, userReviewedFields);
       } else {
         // Existing mapping logic
         const applicableMappings = Object.fromEntries(

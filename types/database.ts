@@ -1,7 +1,7 @@
 // Import ParsedIntent type from copilot module
 import type { ParsedIntent } from "@/lib/copilot/intent-parser";
 
-export type SubscriptionStatus = "trial" | "active" | "expired";
+export type SubscriptionStatus = "trial" | "active" | "expired" | "admin";
 export type ViolationSeverity = "critical" | "high" | "medium" | "low";
 export type TempUploadStatus = "pending" | "corrected" | "uploaded" | "expired";
 

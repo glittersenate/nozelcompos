@@ -5,30 +5,72 @@ import { createCheckoutSession } from "@/lib/dodo";
 
 export async function POST(req: Request) {
   try {
-    const { userId } = await auth();
+    const authHeader = req.headers.get("Authorization");
+    const adminSecret = process.env.ADMIN_SECRET;
+    const hasValidSecret =
+      !!adminSecret &&
+      !!authHeader &&
+      authHeader === `Bearer ${adminSecret}`;
 
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    let body: any = {};
+    try {
+      body = await req.json();
+    } catch (e) {
+      // Body might be empty
     }
 
-    const user = await getUser(userId);
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    let targetUserId: string | null = null;
+    let targetUserEmail: string | null = null;
+    let targetUserName: string | null = null;
+
+    if (hasValidSecret) {
+      targetUserId = body.userId || null;
+      targetUserEmail = body.userEmail || null;
+      targetUserName = body.userName || null;
+
+      if (!targetUserId) {
+        return NextResponse.json(
+          { error: "userId is required for secret-based checkout" },
+          { status: 400 }
+        );
+      }
+    } else {
+      const { userId: clerkUserId } = await auth();
+      if (!clerkUserId) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+
+      const loggedInUser = await getUser(clerkUserId);
+      if (!loggedInUser || loggedInUser.subscription_status !== "admin") {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+
+      targetUserId = body.userId || clerkUserId;
+      targetUserEmail = body.userEmail || null;
+      targetUserName = body.userName || null;
     }
 
-    // Check if user is already on active subscription
-    if (user.subscription_status === "active") {
+    const targetUser = await getUser(targetUserId);
+    if (!targetUser) {
       return NextResponse.json(
-        { error: "User already has active subscription" },
+        { error: `Target user ${targetUserId} not found` },
+        { status: 404 }
+      );
+    }
+
+    // Check if target user is already on active subscription
+    if (targetUser.subscription_status === "active") {
+      return NextResponse.json(
+        { error: "Target user already has active subscription" },
         { status: 400 }
       );
     }
 
     // Create DodoPayments checkout session
     const session = await createCheckoutSession({
-      userEmail: user.email,
-      userName: user.name,
-      userId,
+      userEmail: targetUserEmail || targetUser.email,
+      userName: targetUserName || targetUser.name,
+      userId: targetUserId,
     });
 
     // Return the checkout URL

@@ -104,6 +104,72 @@ export function generateSuggestions(violations: Violation[]): string[] {
     add("How do tip credit rules work and how can I fix violations?");
   }
 
+  if (
+    types.has("waiting_time") ||
+    types.has("final_wages_timing") ||
+    types.has("waiting_time_penalty")
+  ) {
+    const count =
+      (typeCounts["waiting_time"] || 0) +
+      (typeCounts["final_wages_timing"] || 0) +
+      (typeCounts["waiting_time_penalty"] || 0);
+    if (count > 0)
+      add(
+        `You have ${count} waiting time violations. What are the penalties for late final paychecks in ${stateLabel}?`
+      );
+    add("How do I fix waiting time penalty violations?");
+  }
+
+  if (types.has("paystub") || types.has("paystub_violation")) {
+    const count = (typeCounts["paystub"] || 0) + (typeCounts["paystub_violation"] || 0);
+    if (count > 0)
+      add(
+        `You have ${count} paystub violations. What must a ${stateLabel} wage statement include?`
+      );
+    add("How do I fix paystub itemization violations?");
+  }
+
+  if (types.has("sick_leave") || types.has("paid_sick_leave")) {
+    const count = (typeCounts["sick_leave"] || 0) + (typeCounts["paid_sick_leave"] || 0);
+    if (count > 0)
+      add(
+        `You have ${count} sick leave violations. What are ${stateLabel}'s sick leave accrual requirements?`
+      );
+    add("How do I fix sick leave violations?");
+  }
+
+  if (types.has("deductions") || types.has("illegal_wage_deduction")) {
+    const count = (typeCounts["deductions"] || 0) + (typeCounts["illegal_wage_deduction"] || 0);
+    if (count > 0)
+      add(
+        `You have ${count} illegal deduction violations. What deductions are prohibited under ${stateLabel} law?`
+      );
+    add("How do I reimburse illegal wage deductions?");
+  }
+
+  if (
+    types.has("piece_rate") ||
+    types.has("piece_rate_rest_break") ||
+    types.has("piece_rate_minimum_wage")
+  ) {
+    const count =
+      (typeCounts["piece_rate"] || 0) +
+      (typeCounts["piece_rate_rest_break"] || 0) +
+      (typeCounts["piece_rate_minimum_wage"] || 0);
+    if (count > 0)
+      add(
+        `You have ${count} piece rate violations. How does ${stateLabel} calculate rest break pay for piece rate workers?`
+      );
+  }
+
+  if (types.has("classification")) {
+    const count = typeCounts["classification"] || 0;
+    if (count > 0)
+      add(
+        `You have ${count} classification issues. What is the ABC test for worker classification in ${stateLabel}?`
+      );
+  }
+
   if (hasCombo) {
     add("You have multiple violations. What are the combined penalties?");
   }

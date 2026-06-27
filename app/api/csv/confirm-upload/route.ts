@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { previewId, correctedData } = body;
+    const { previewId, correctedData, userReviewedFields } = body;
 
     if (!previewId) {
       return NextResponse.json({ error: "Missing previewId" }, { status: 400 });
@@ -81,7 +81,13 @@ export async function POST(req: NextRequest) {
               Math.abs(Number(s.suggested) - numericVal) < 0.01
           );
 
-          if (!hasMatchingSuggestion) {
+          const isUserReviewed = userReviewedFields?.some(
+            (r: any) =>
+              r.rowIndex === rowIndex &&
+              r.field === field
+          );
+
+          if (!hasMatchingSuggestion && !isUserReviewed) {
             return NextResponse.json(
               { error: "Unauthorized correction: numeric payroll field was not user-confirmed" },
               { status: 400 }

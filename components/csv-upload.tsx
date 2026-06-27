@@ -421,6 +421,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
           onMappingsApplied={async (
             data: File | any[],
             uploadPreviewId?: string | null,
+            userReviewedFields?: Array<{ rowIndex: number; field: string }>,
           ) => {
             setShowMappingPreview(false);
 
@@ -438,6 +439,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
                   body: JSON.stringify({
                     previewId: finalPreviewId,
                     correctedData: data,
+                    userReviewedFields,
                   }),
                 });
 

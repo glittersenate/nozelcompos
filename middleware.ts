@@ -5,6 +5,10 @@ import { NextResponse } from "next/server";
 const isProtectedRoute = createRouteMatcher(["/dashboard(.*)", "/(app)/dashboard(.*)"]);
 
 export default clerkMiddleware(async (auth, req) => {
+  if (req.nextUrl.pathname === "/not-authorized") {
+    return NextResponse.next();
+  }
+
   if (isProtectedRoute(req)) {
     auth.protect();
 

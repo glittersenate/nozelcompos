@@ -74,15 +74,57 @@ function categorizeViolationType(violationType: string): string {
   if (normalized.includes("overtime") || normalized.includes("ot")) {
     return "overtime";
   }
-  if (normalized.includes("minimum") || normalized.includes("wage")) {
-    return "minimum_wage";
-  }
   if (
     normalized.includes("meal") ||
     normalized.includes("rest") ||
     normalized.includes("break")
   ) {
     return "meal_rest_break";
+  }
+  if (
+    normalized.includes("waiting") ||
+    normalized.includes("final_wages") ||
+    normalized.includes("final wages")
+  ) {
+    return "waiting_time";
+  }
+  if (
+    normalized.includes("paystub") ||
+    normalized.includes("pay_stub") ||
+    normalized.includes("wage_statement")
+  ) {
+    return "paystub";
+  }
+  if (
+    normalized.includes("classification") &&
+    !normalized.includes("misclassification")
+  ) {
+    return "classification";
+  }
+  if (
+    normalized.includes("misclassification") ||
+    normalized.includes("exempt")
+  ) {
+    return "misclassification";
+  }
+  if (
+    normalized.includes("deduction") ||
+    normalized.includes("uniform") ||
+    normalized.includes("equipment")
+  ) {
+    return "deductions";
+  }
+  if (normalized.includes("sick")) {
+    return "sick_leave";
+  }
+  if (normalized.includes("piece")) {
+    return "piece_rate";
+  }
+  if (normalized.includes("split")) {
+    return "split_shift";
+  }
+  if (normalized.includes("minimum") || normalized.includes("wage")) {
+    return "minimum_wage";
   }
 
   return normalized;
@@ -92,6 +134,14 @@ function categorizeViolationType(violationType: string): string {
  * Extract state from violation (cached from violation-query logic)
  */
 function extractStateFromViolation(violation: Violation): string | null {
+  const citation = violation.law_citation || "";
+  if (
+    citation.startsWith("CA Labor Code") ||
+    citation.startsWith("IWC Wage Order")
+  ) {
+    return "CA";
+  }
+
   const text = [
     violation.description || "",
     violation.current_value || "",
@@ -101,7 +151,11 @@ function extractStateFromViolation(violation: Violation): string | null {
     .join(" ")
     .toUpperCase();
 
-  if (text.includes("CALIFORNIA") || text.includes("CA")) {
+  if (
+    /\bCALIFORNIA\b/i.test(text) ||
+    /\bCA\b/i.test(text) ||
+    /\bCA\.(?!\w)/i.test(text)
+  ) {
     return "CA";
   }
 

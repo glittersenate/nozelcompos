@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { supabaseAdmin } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 import { parseIntent, isActionableIntent } from "@/lib/copilot/intent-parser";
 import { queryViolations } from "@/lib/copilot/violation-query";
 import { createCorrectionWorkflow } from "@/lib/copilot/correction-workflow";
@@ -340,7 +340,12 @@ export async function POST(req: NextRequest) {
     let ragContext = "";
     if (analysisId) {
       const intent = await detectUserIntent(message);
-      if (intent === "legal_explanation" && hasViolations) {
+      if (
+        (intent === "legal_explanation" ||
+          intent === "violation_detail" ||
+          intent === "fix_guidance") &&
+        hasViolations
+      ) {
         const chunks = await retrieveCALaw(message, {
           topK: 6,
           effectiveDate: checkDate,

@@ -70,6 +70,14 @@ export function invalidateViolationCache(analysisId: string): void {
  * Uses fuzzy matching for state codes in common formats
  */
 function extractStateFromViolation(violation: Violation): string | null {
+  const citation = violation.law_citation || "";
+  if (
+    citation.startsWith("CA Labor Code") ||
+    citation.startsWith("IWC Wage Order")
+  ) {
+    return "CA";
+  }
+
   const text = [
     violation.description || "",
     violation.current_value || "",
@@ -79,27 +87,27 @@ function extractStateFromViolation(violation: Violation): string | null {
     .join(" ")
     .toUpperCase();
 
-  // Look for state codes
+  // Look for state codes with word boundaries
   if (
-    text.includes("CALIFORNIA") ||
-    text.includes("CA") ||
-    text.includes("CA.")
+    /\bCALIFORNIA\b/i.test(text) ||
+    /\bCA\b/i.test(text) ||
+    /\bCA\.(?!\w)/i.test(text)
   ) {
     return "CA";
   }
 
-  // Look for specific city/region indicators
+  // Look for specific city/region indicators with word boundaries
   if (
-    text.includes("ORANGE COUNTY") ||
-    text.includes("LOS ANGELES") ||
-    text.includes("SAN FRANCISCO") ||
-    text.includes("SILICON VALLEY") ||
-    text.includes("BERKELEY") ||
-    text.includes("EMERYVILLE") ||
-    text.includes("SANTA MONICA") ||
-    text.includes("PASADENA") ||
-    text.includes("LONG BEACH") ||
-    text.includes("SAN JOSE")
+    /\bORANGE COUNTY\b/i.test(text) ||
+    /\bLOS ANGELES\b/i.test(text) ||
+    /\bSAN FRANCISCO\b/i.test(text) ||
+    /\bSILICON VALLEY\b/i.test(text) ||
+    /\bBERKELEY\b/i.test(text) ||
+    /\bEMERYVILLE\b/i.test(text) ||
+    /\bSANTA MONICA\b/i.test(text) ||
+    /\bPASADENA\b/i.test(text) ||
+    /\bLONG BEACH\b/i.test(text) ||
+    /\bSAN JOSE\b/i.test(text)
   ) {
     return "CA";
   }
@@ -116,15 +124,57 @@ function categorizeViolationType(violationType: string): string {
   if (normalized.includes("overtime") || normalized.includes("ot")) {
     return "overtime";
   }
-  if (normalized.includes("minimum") || normalized.includes("wage")) {
-    return "minimum_wage";
-  }
   if (
     normalized.includes("meal") ||
     normalized.includes("rest") ||
     normalized.includes("break")
   ) {
     return "meal_rest_break";
+  }
+  if (
+    normalized.includes("waiting") ||
+    normalized.includes("final_wages") ||
+    normalized.includes("final wages")
+  ) {
+    return "waiting_time";
+  }
+  if (
+    normalized.includes("paystub") ||
+    normalized.includes("pay_stub") ||
+    normalized.includes("wage_statement")
+  ) {
+    return "paystub";
+  }
+  if (
+    normalized.includes("classification") &&
+    !normalized.includes("misclassification")
+  ) {
+    return "classification";
+  }
+  if (
+    normalized.includes("misclassification") ||
+    normalized.includes("exempt")
+  ) {
+    return "misclassification";
+  }
+  if (
+    normalized.includes("deduction") ||
+    normalized.includes("uniform") ||
+    normalized.includes("equipment")
+  ) {
+    return "deductions";
+  }
+  if (normalized.includes("sick")) {
+    return "sick_leave";
+  }
+  if (normalized.includes("piece")) {
+    return "piece_rate";
+  }
+  if (normalized.includes("split")) {
+    return "split_shift";
+  }
+  if (normalized.includes("minimum") || normalized.includes("wage")) {
+    return "minimum_wage";
   }
 
   return normalized;
