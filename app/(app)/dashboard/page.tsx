@@ -5,7 +5,6 @@ import {
   getUser,
   getRecentChecks,
   getUserStats,
-  createUser,
 } from "@/lib/db/queries";
 import { CSVUpload } from "@/components/csv-upload";
 import { ConnectCard } from "@/components/connect-card";
@@ -44,32 +43,6 @@ export default async function DashboardPage() {
   // cheap, sequential, and required before any user-scoped queries
   // make sense.
   let user = await getUser(userId);
-
-  if (!user) {
-    // First sign-in path: ask Clerk for the profile once, then create
-    // the DB row. Wrapped in a try/catch so a Clerk hiccup doesn't
-    // 500 the entire dashboard — a missing user record is recoverable
-    // on next sign-in via the webhook handler.
-    let clerkProfile: Awaited<ReturnType<typeof currentUser>> | null = null;
-    try {
-      clerkProfile = await currentUser();
-    } catch (err) {
-      console.error("[dashboard] currentUser() failed during user create", err);
-    }
-
-    if (clerkProfile) {
-      user = await createUser({
-        id: userId,
-        email: clerkProfile.emailAddresses[0]?.emailAddress || "",
-        name: clerkProfile.fullName || null,
-        trial_started_at: new Date().toISOString(),
-        trial_checks_used: 0,
-        subscription_status: "trial" as const,
-        dodo_payment_id: null,
-        email_notifications_enabled: true,
-      });
-    }
-  }
 
   if (!user) {
     redirect("/sign-in");

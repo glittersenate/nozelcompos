@@ -21,46 +21,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Get user from database (create on-demand if missing)
+    // Get user from database (must exist, no on-demand creation)
     let user = await getUser(userId);
     if (!user) {
-      try {
-        const clerk = await clerkClient();
-        const clerkUser = await clerk.users.getUser(userId);
-        const email = clerkUser.emailAddresses[0]?.emailAddress || "";
-        const name =
-          clerkUser.fullName ||
-          [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
-          clerkUser.username ||
-          null;
-
-        user = await createUser({
-          id: userId,
-          email,
-          name,
-          trial_started_at: new Date().toISOString(),
-          trial_checks_used: 0,
-          subscription_status: "trial",
-          dodo_payment_id: null,
-          email_notifications_enabled: true,
-        });
-
-        console.log("✓ User initialized:", userId, user.email);
-      } catch (createError) {
-        console.error("Failed to create user on-demand:", createError);
-        return NextResponse.json(
-          { error: "Failed to initialize user account. Please try again." },
-          { status: 500 },
-        );
-      }
-    }
-
-    // Double-check user exists before proceeding
-    if (!user) {
-      console.error("User still null after creation attempt:", userId);
       return NextResponse.json(
-        { error: "User account initialization failed" },
-        { status: 500 },
+        { error: "Account not found. Contact support to get access." },
+        { status: 403 },
       );
     }
 
@@ -110,7 +76,9 @@ export async function POST(req: Request) {
       (result.dataIssues?.negativePayRows?.length ?? 0) > 0 ||
       (result.dataIssues?.missingNameRows?.length ?? 0) > 0 ||
       (result.dataIssues?.invalidHoursRows?.length ?? 0) > 0 ||
-      (result.dataIssues?.anomalies?.length ?? 0) > 0;
+      (result.dataIssues?.anomalies?.length ?? 0) > 0 ||
+      (result.dataIssues?.missingHourlyRateRows?.length ?? 0) > 0 ||
+      (result.dataIssues?.suggestedCalculations?.length ?? 0) > 0;
 
     // If parse failed, check if we can recover with temp upload
     if (!result.success && (hasSuggestions || hasDataIssues)) {
@@ -128,6 +96,7 @@ export async function POST(req: Request) {
           invalidHoursRows: [],
           partialRows: [],
           anomalies: [],
+          suggestedCalculations: [],
         },
         suggested_mappings: result.suggestedMappings || {},
         warnings: result.warnings || [],
@@ -143,6 +112,7 @@ export async function POST(req: Request) {
           message: result.errors.join(". "),
           parsedData: result.data,
           dataIssues: result.dataIssues,
+          suggestedCalculations: result.dataIssues?.suggestedCalculations,
           suggestedMappings: result.suggestedMappings,
         },
         { status: 200 },
@@ -182,6 +152,7 @@ export async function POST(req: Request) {
           invalidHoursRows: [],
           partialRows: [],
           anomalies: [],
+          suggestedCalculations: [],
         },
         suggested_mappings: result.suggestedMappings || {},
         warnings: result.warnings || [],
@@ -198,6 +169,7 @@ export async function POST(req: Request) {
             "CSV has data quality issues. Please review and fix them before proceeding.",
           parsedData: employeeRecords,
           dataIssues: result.dataIssues,
+          suggestedCalculations: result.dataIssues?.suggestedCalculations,
           suggestedMappings: result.suggestedMappings,
         },
         { status: 200 },

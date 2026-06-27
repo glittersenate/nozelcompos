@@ -24,11 +24,6 @@ const STATE_MAPPING: Record<string, string> = {
   california: "CA",
   calif: "CA",
   ca: "CA",
-  "new york": "NY",
-  ny: "NY",
-  newyork: "NY",
-  texas: "TX",
-  tx: "TX",
 };
 
 /**
@@ -54,7 +49,7 @@ const VIOLATION_TYPE_MAPPING: Record<string, string> = {
 /**
  * V1 supported states
  */
-const SUPPORTED_STATES = ["CA", "NY", "TX"];
+const SUPPORTED_STATES = ["CA"];
 
 /**
  * V1 supported violation types
@@ -139,10 +134,6 @@ function normalizeViolationType(type: string | null): string | null {
  * Extract state from message using flexible pattern matching
  */
 function extractState(message: string): string | null {
-  // Pattern: explicit state names or codes
-  const statePattern =
-    /(?:for\s+|in\s+|CA|california|calif|NY|new\s+york|newyork|TX|texas)\s+(?:employees|workers|staff)?/gi;
-
   // Try to find state mentions in a more flexible way
   for (const [pattern, code] of Object.entries(STATE_MAPPING)) {
     const patternRegex = new RegExp(`\\b${pattern}\\b`, "i");
@@ -152,7 +143,7 @@ function extractState(message: string): string | null {
   }
 
   // Check for 2-letter codes
-  const codePattern = /\b(CA|NY|TX)\b/i;
+  const codePattern = /\b(CA)\b/i;
   const match = message.match(codePattern);
   if (match) {
     return match[1].toUpperCase();

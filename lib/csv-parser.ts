@@ -108,6 +108,12 @@ export interface ParsedCSVResult {
     missingHourlyRateRows: number[]; // row numbers with missing or invalid hourly_rate
     partialRows: number[]; // rows where defaults/cleanups were applied
     anomalies: string[]; // detailed anomaly messages
+    suggestedCalculations: Array<{
+      rowIndex: number;
+      field: string;
+      suggested: number;
+      derivation: string;
+    }>;
   };
   warnings?: string[]; // non-fatal issues
 }
@@ -246,6 +252,7 @@ export function parseCSVFromString(
         missingHourlyRateRows: [],
         partialRows: [],
         anomalies: [],
+        suggestedCalculations: [],
       },
       warnings: [],
     };
@@ -271,6 +278,7 @@ export function parseCSVFromString(
         missingHourlyRateRows: [],
         partialRows: [],
         anomalies: [],
+        suggestedCalculations: [],
       },
       warnings: hasSuggestions
         ? [
@@ -354,6 +362,7 @@ export function parseCSVFromString(
         missingHourlyRateRows: [],
         partialRows: [],
         anomalies: [],
+        suggestedCalculations: [],
       },
       warnings: validation.warnings,
     };
@@ -384,6 +393,7 @@ export function parseCSV(
               missingHourlyRateRows: [],
               partialRows: [],
               anomalies: [],
+              suggestedCalculations: [],
             },
             warnings: [],
           });
@@ -410,6 +420,7 @@ export function parseCSV(
               missingHourlyRateRows: [],
               partialRows: [],
               anomalies: [],
+              suggestedCalculations: [],
             },
             warnings: hasSuggestions
               ? [
@@ -499,6 +510,7 @@ export function parseCSV(
               missingHourlyRateRows: [],
               partialRows: [],
               anomalies: [],
+              suggestedCalculations: [],
             },
             warnings: validation.warnings,
           });
@@ -518,6 +530,7 @@ export function parseCSV(
             missingHourlyRateRows: [],
             partialRows: [],
             anomalies: [],
+            suggestedCalculations: [],
           },
           warnings: [],
         });
@@ -600,6 +613,7 @@ export function transformToEmployeeRecords(data: any[]): {
     missingHourlyRateRows: [],
     partialRows: [],
     anomalies: [],
+    suggestedCalculations: [],
   };
   const warnings: string[] = [];
 
@@ -674,6 +688,19 @@ export function transformToEmployeeRecords(data: any[]): {
     ) {
       // Missing hourly_rate - flag but don't fill default yet
       dataIssues.missingHourlyRateRows.push(index + 1);
+      if (
+        record.gross_pay !== undefined &&
+        record.gross_pay > 0 &&
+        record.hours_worked !== undefined &&
+        record.hours_worked > 0
+      ) {
+        dataIssues.suggestedCalculations.push({
+          rowIndex: index + 1,
+          field: "hourly_rate",
+          suggested: record.gross_pay / record.hours_worked,
+          derivation: "gross_pay / hours_worked",
+        });
+      }
       usedDefault = true;
     } else {
       const hourly_rate = Number(hourlyRateRaw);
@@ -682,6 +709,19 @@ export function transformToEmployeeRecords(data: any[]): {
       } else if (isNaN(hourly_rate) || hourly_rate <= 0) {
         // Invalid hourly_rate
         dataIssues.missingHourlyRateRows.push(index + 1);
+        if (
+          record.gross_pay !== undefined &&
+          record.gross_pay > 0 &&
+          record.hours_worked !== undefined &&
+          record.hours_worked > 0
+        ) {
+          dataIssues.suggestedCalculations.push({
+            rowIndex: index + 1,
+            field: "hourly_rate",
+            suggested: record.gross_pay / record.hours_worked,
+            derivation: "gross_pay / hours_worked",
+          });
+        }
         usedDefault = true;
       }
     }

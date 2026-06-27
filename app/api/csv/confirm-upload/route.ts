@@ -46,6 +46,51 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Extract suggestedCalculations
+    const suggestedCalculations = (tempUpload.data_issues as any)?.suggestedCalculations || [];
+    const PROTECTED_FIELDS = [
+      "hourly_rate",
+      "gross_pay",
+      "hours_worked",
+      "overtime_hours",
+      "meal_breaks",
+      "pay_dates",
+    ];
+    const parsedData = (tempUpload.parsed_data as any[]) || [];
+
+    const normalizeVal = (v: any) => (v === undefined || v === null ? "" : String(v).trim());
+
+    for (let index = 0; index < correctedData.length; index++) {
+      const record = correctedData[index];
+      const originalRecord = parsedData[index] || {};
+      const rowIndex = index + 1;
+
+      for (const field of PROTECTED_FIELDS) {
+        const val = record[field];
+        const origVal = originalRecord[field];
+
+        const normVal = normalizeVal(val);
+        const normOrigVal = normalizeVal(origVal);
+
+        if (normVal !== normOrigVal) {
+          const numericVal = Number(normVal);
+          const hasMatchingSuggestion = suggestedCalculations.some(
+            (s: any) =>
+              s.rowIndex === rowIndex &&
+              s.field === field &&
+              Math.abs(Number(s.suggested) - numericVal) < 0.01
+          );
+
+          if (!hasMatchingSuggestion) {
+            return NextResponse.json(
+              { error: "Unauthorized correction: numeric payroll field was not user-confirmed" },
+              { status: 400 }
+            );
+          }
+        }
+      }
+    }
+
     // Create compliance check with corrected data
     const check = await createComplianceCheck({
       user_id: userId,

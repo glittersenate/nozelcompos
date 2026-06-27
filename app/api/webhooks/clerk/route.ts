@@ -1,6 +1,7 @@
 import { Webhook } from "svix";
 import { headers } from "next/headers";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getInvitation, activateInvitation } from "@/lib/db/queries";
 
 export async function POST(req: Request) {
   const headerPayload = await headers();
@@ -38,6 +39,13 @@ export async function POST(req: Request) {
     const name = [first_name, last_name].filter(Boolean).join(" ") || null;
 
     try {
+      // Check invitation status
+      const invitation = await getInvitation(email);
+      if (!invitation || invitation.status !== "pending") {
+        console.warn(`Uninvited signup attempt rejected for email: ${email}`);
+        return new Response("User not invited", { status: 200 });
+      }
+
       // Check if user already exists (by ID or email)
       const { data: existingUser } = await supabaseAdmin
         .from("users")
@@ -78,6 +86,9 @@ export async function POST(req: Request) {
         console.error("Error creating user in Supabase:", error);
         return new Response("Error: Failed to create user", { status: 500 });
       }
+
+      // Activate invitation
+      await activateInvitation(email);
 
       return new Response("User created successfully", { status: 200 });
     } catch (error) {

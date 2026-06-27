@@ -12,6 +12,7 @@ import {
 } from "@/lib/analytics";
 import OpenAI from "openai";
 import { GPT_MODEL } from "@/lib/openai";
+import { detectUserIntent, retrieveCALaw } from "@/lib/rag";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -222,6 +223,10 @@ export async function POST(req: NextRequest) {
     // Get analysis context if available
     let contextInfo = "";
     let fullViolationContext = "";
+    let hasViolations = false;
+    let cityFilter: string | undefined = undefined;
+    let checkDate = new Date();
+
     if (analysisId) {
       console.log("Loading violations for analysisId:", analysisId);
       const { data: analysis } = await supabaseAdmin
@@ -233,7 +238,38 @@ export async function POST(req: NextRequest) {
       console.log("Analysis data loaded:", analysis ? "yes" : "no");
       console.log("Violations count:", analysis?.violations?.length || 0);
 
+      if (analysis) {
+        checkDate = analysis.created_at ? new Date(analysis.created_at) : new Date();
+        const rawEmployees = analysis.raw_data;
+        if (rawEmployees && Array.isArray(rawEmployees)) {
+          for (const emp of rawEmployees) {
+            if (emp.city) {
+              cityFilter = emp.city;
+              break;
+            } else if (emp.location && typeof emp.location === "string" && emp.location.includes(",")) {
+              const parts = emp.location.split(",").map((s: string) => s.trim());
+              const potentialCity = parts.find((p: string) => !["CA", "California", "USA"].includes(p));
+              if (potentialCity) {
+                cityFilter = potentialCity;
+                break;
+              }
+            }
+          }
+
+          for (const emp of rawEmployees) {
+            if (emp.work_schedule && Array.isArray(emp.work_schedule) && emp.work_schedule.length > 0) {
+              const firstDate = new Date(emp.work_schedule[0]);
+              if (!isNaN(firstDate.getTime())) {
+                checkDate = firstDate;
+                break;
+              }
+            }
+          }
+        }
+      }
+
       if (analysis && analysis.violations && analysis.violations.length > 0) {
+        hasViolations = true;
         // Build detailed violation context for the LLM
         const violationsByType: Record<string, any[]> = {};
         const violationsBySeverity: Record<string, any[]> = {};
@@ -301,13 +337,34 @@ export async function POST(req: NextRequest) {
       console.log("No analysisId provided to chat endpoint");
     }
 
+    let ragContext = "";
+    if (analysisId) {
+      const intent = await detectUserIntent(message);
+      if (intent === "legal_explanation" && hasViolations) {
+        const chunks = await retrieveCALaw(message, {
+          topK: 6,
+          effectiveDate: checkDate,
+          city: cityFilter,
+        });
+        if (chunks && chunks.length > 0) {
+          ragContext = "RELEVANT CA LAW (retrieved from knowledge base):\n";
+          for (const chunk of chunks) {
+            ragContext += `[Source: ${chunk.source} | Effective: ${chunk.effective_date}]\n`;
+            ragContext += `${chunk.content}\n`;
+            ragContext += "---\n";
+          }
+          ragContext += "\n";
+        }
+      }
+    }
+
     let assistantResponse = "";
     let citations: Citation[] = [];
 
     // Use OpenAI for general chat
     console.log(
       "Calling GPT-4o with system prompt length:",
-      `${contextInfo}${fullViolationContext}`.length,
+      `${ragContext}${contextInfo}${fullViolationContext}`.length,
     );
 
     try {
@@ -317,8 +374,8 @@ export async function POST(req: NextRequest) {
           {
             role: "system",
             content: `You are a California payroll compliance assistant for Nozel. You specialize in CA Labor Code, IWC Wage Orders, and DLSE enforcement. Answer questions using this analysis data:
-${contextInfo}${fullViolationContext}
-Instructions: Answer using the database above. Be direct and cite laws when discussing violations.`,
+${ragContext}${contextInfo}${fullViolationContext}
+Instructions: When explaining violations, cite the specific law sections provided above. Do not invent citations.`,
           },
           ...(messages?.map((m: any) => ({
             role: m.role as "user" | "assistant",

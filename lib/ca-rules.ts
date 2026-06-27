@@ -146,68 +146,7 @@ export {
   checkHazardPayCompliance,
 };
 
-export function checkMultiStateEmployeeIssues(
-  employee: EmployeeRecord,
-  state: string,
-): ViolationResult | null {
-  if (!employee.work_states || employee.work_states.length <= 1) {
-    return null;
-  }
 
-  const workStates = employee.work_states;
-  const issues: string[] = [];
-
-  // Determine highest minimum wage
-  const stateMinWages: { [key: string]: number } = {
-    CA: 16.9,
-    NY: 17,
-    WA: 16.66,
-    IL: 15,
-    TX: 7.25,
-    FL: 13,
-  };
-
-  const minWages = workStates.map((s) => stateMinWages[s] || 7.25);
-  const highestMinWage = Math.max(...minWages);
-  const employeeRate =
-    employee.hourly_rate ||
-    (employee.gross_pay || 0) / (employee.hours_worked || 1);
-
-  if (employeeRate < highestMinWage) {
-    issues.push(
-      `Paid below highest applicable state min wage: $${highestMinWage}/hr (worked in ${workStates.join(", ")})`,
-    );
-  }
-
-  // Check if using correct state OT rules
-  if (workStates.includes("CA") && !employee.california_overtime_applied) {
-    issues.push("CA overtime rules not applied for CA work");
-  }
-
-  if (issues.length === 0) return null;
-
-  const shortfall =
-    Math.max(0, highestMinWage - employeeRate) * (employee.hours_worked || 0);
-
-  return {
-    employee_name: employee.name || "Unknown",
-    violation_type: "multi_state_employee",
-    severity: "high",
-    description: `Multi-state employee (${workStates.join(", ")}): ${issues.join("; ")}.`,
-    law_citation: "State choice-of-law rules",
-    penalty_estimate:
-      shortfall > 0
-        ? `$${Math.round(shortfall * 100) / 100}`
-        : "Policy violations",
-    current_value: `$${employeeRate.toFixed(2)}/hr across ${workStates.length} states`,
-    required_value: `$${highestMinWage}/hr (highest state)`,
-    suggested_fix: `Pay at highest state rate ($${highestMinWage}/hr). Apply most protective state laws. Track hours by state.`,
-    combo_violations: employeeRate < highestMinWage ? ["minimum_wage"] : [],
-    industry_context:
-      "Remote workers and traveling employees require multi-state compliance.",
-    detected_loopholes: [],
-  };
-}
 
 export function detectCommonLoopholes(
   employee: EmployeeRecord,

@@ -147,6 +147,69 @@ export async function createUser(data: UserInsert): Promise<User> {
   throw error;
 }
 
+export interface Invitation {
+  id: string;
+  email: string;
+  invited_by: string;
+  invited_at: string;
+  status: 'pending' | 'activated';
+  activated_at: string | null;
+  created_at: string;
+}
+
+export async function createInvitation(
+  email: string,
+  invitedBy: string,
+): Promise<Invitation> {
+  const normalizedEmail = email.toLowerCase().trim();
+  const { data, error } = await supabaseAdmin
+    .from("invitations")
+    .insert({
+      email: normalizedEmail,
+      invited_by: invitedBy,
+      status: "pending",
+    })
+    .select()
+    .single();
+
+  if (error) {
+    handleError(error);
+  }
+  return data as Invitation;
+}
+
+export async function getInvitation(email: string): Promise<Invitation | null> {
+  const normalizedEmail = email.toLowerCase().trim();
+  const { data, error } = await supabaseAdmin
+    .from("invitations")
+    .select("*")
+    .eq("email", normalizedEmail)
+    .single();
+
+  if (error) {
+    if (error.code === "PGRST116") {
+      return null;
+    }
+    handleError(error);
+  }
+  return data as Invitation;
+}
+
+export async function activateInvitation(email: string): Promise<void> {
+  const normalizedEmail = email.toLowerCase().trim();
+  const { error } = await supabaseAdmin
+    .from("invitations")
+    .update({
+      status: "activated",
+      activated_at: new Date().toISOString(),
+    })
+    .eq("email", normalizedEmail);
+
+  if (error) {
+    handleError(error);
+  }
+}
+
 export async function updateUser(
   userId: string,
   data: Partial<User>,

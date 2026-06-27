@@ -25,42 +25,9 @@ export async function POST(req: Request) {
 
     let user = await getUser(userId);
     if (!user) {
-      try {
-        const clerk = await clerkClient();
-        const clerkUser = await clerk.users.getUser(userId);
-        const email = clerkUser.emailAddresses[0]?.emailAddress || "";
-        const name =
-          clerkUser.fullName ||
-          [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
-          clerkUser.username ||
-          null;
-
-        user = await createUser({
-          id: userId,
-          email,
-          name,
-          trial_started_at: new Date().toISOString(),
-          trial_checks_used: 0,
-          subscription_status: "trial",
-          dodo_payment_id: null,
-          email_notifications_enabled: true,
-        });
-
-        console.log("✓ User initialized:", userId, user.email);
-      } catch (createError) {
-        console.error("Failed to create user on-demand:", createError);
-        return NextResponse.json(
-          { error: "Failed to initialize user account. Please try again." },
-          { status: 500 },
-        );
-      }
-    }
-
-    if (!user) {
-      console.error("User still null after creation attempt:", userId);
       return NextResponse.json(
-        { error: "User account initialization failed" },
-        { status: 500 },
+        { error: "Account not found. Contact support to get access." },
+        { status: 403 },
       );
     }
 
@@ -131,7 +98,7 @@ export async function POST(req: Request) {
           const now = new Date();
           const expiresAt = new Date(now.getTime() + 60 * 60 * 1000); // 1 hour from now
 
-          const tempUpload = await createTempUpload({
+           const tempUpload = await createTempUpload({
             user_id: userId,
             file_name: file.name,
             raw_csv_content: fileContent,
@@ -142,6 +109,7 @@ export async function POST(req: Request) {
               invalidHoursRows: [],
               partialRows: [],
               anomalies: [],
+              suggestedCalculations: [],
             },
             suggested_mappings: result.suggestedMappings || {},
             warnings: result.warnings || [],
@@ -158,6 +126,7 @@ export async function POST(req: Request) {
               ? result.errors.join(". ")
               : "Data quality issues detected",
             dataIssues: result.dataIssues,
+            suggestedCalculations: result.dataIssues?.suggestedCalculations,
             suggestedMappings: result.suggestedMappings,
           };
         }

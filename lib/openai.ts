@@ -21,32 +21,31 @@ export function buildDataCorrectionPrompt(
     negativePayRows: number[];
     missingNameRows: number[];
     invalidHoursRows: number[];
-    missingHourlyRateRows: number[];
     partialRows: number[];
     anomalies: string[];
   },
 ): string {
   return `You are a payroll data correction assistant. Fix ONLY the specific data quality issues detected below.
 
+FORBIDDEN:
+NEVER infer, calculate, or invent values for: \`hourly_rate\`, \`gross_pay\`, \`hours_worked\`, \`overtime_hours\`, \`meal_breaks\`, \`pay_dates\`. If these fields are missing, leave them absent in the corrected record.
+
+PERMITTED CORRECTION TYPES:
+1. Whitespace/formatting cleanup.
+2. State normalization (\`California\` → \`CA\`, \`california\` → \`CA\`).
+3. Classification normalization (\`1099 contractor\` → \`1099\`, \`W2\` → \`W-2\`).
+4. Missing name substitution (for rows with missing names, replace with "Unknown Employee").
+
 ISSUES THAT NEED CORRECTION:
-- Rows with negative gross_pay: ${
-    dataIssues.negativePayRows.join(", ") || "none"
-  } → Fix by setting gross_pay to 0
 - Rows with EMPTY/MISSING names: ${
     dataIssues.missingNameRows.join(", ") || "none"
-  } → Fix by setting name to "Unknown Employee (index)"
-- Rows with invalid hours_worked: ${
-    dataIssues.invalidHoursRows.join(", ") || "none"
-  } → Fix by setting hours_worked to 0
-- Rows with missing/invalid hourly_rate: ${
-    dataIssues.missingHourlyRateRows.join(", ") || "none"
-  } → Fix by inferring from gross_pay/hours_worked or setting to reasonable default
+  } → Fix by setting name to "Unknown Employee"
 
 IMPORTANT RULES:
-1. ONLY correct the rows and fields listed above
-2. Do NOT modify valid data (e.g., "John Doe" stays "John Doe")
-3. Do NOT modify fields that are not in the issues list
-4. If a row has no issues, return empty corrections object for it
+1. ONLY correct the rows and fields listed above using the permitted correction types.
+2. Do NOT modify valid data.
+3. Do NOT modify fields that are not in the issues list.
+4. If a row has no issues, return empty corrections object for it.
 
 EMPLOYEE DATA:
 ${JSON.stringify(employeeRecords, null, 2)}

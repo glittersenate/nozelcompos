@@ -104,12 +104,6 @@ function extractStateFromViolation(violation: Violation): string | null {
   if (text.includes("CALIFORNIA") || text.includes("CA")) {
     return "CA";
   }
-  if (text.includes("NEW YORK") || text.includes("NY")) {
-    return "NY";
-  }
-  if (text.includes("TEXAS") || text.includes("TX")) {
-    return "TX";
-  }
 
   return null;
 }

@@ -87,38 +87,21 @@ function extractStateFromViolation(violation: Violation): string | null {
   ) {
     return "CA";
   }
-  if (
-    text.includes("NEW YORK") ||
-    (text.includes("NY") && !text.includes("NYC"))
-  ) {
-    return "NY";
-  }
-  if (text.includes("TEXAS") || text.includes("TX")) {
-    return "TX";
-  }
 
   // Look for specific city/region indicators
   if (
     text.includes("ORANGE COUNTY") ||
     text.includes("LOS ANGELES") ||
     text.includes("SAN FRANCISCO") ||
-    text.includes("SILICON VALLEY")
+    text.includes("SILICON VALLEY") ||
+    text.includes("BERKELEY") ||
+    text.includes("EMERYVILLE") ||
+    text.includes("SANTA MONICA") ||
+    text.includes("PASADENA") ||
+    text.includes("LONG BEACH") ||
+    text.includes("SAN JOSE")
   ) {
     return "CA";
-  }
-  if (
-    text.includes("NEW YORK CITY") ||
-    text.includes("BROOKLYN") ||
-    text.includes("MANHATTAN")
-  ) {
-    return "NY";
-  }
-  if (
-    text.includes("AUSTIN") ||
-    text.includes("HOUSTON") ||
-    text.includes("DALLAS")
-  ) {
-    return "TX";
   }
 
   return null;

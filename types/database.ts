@@ -17,6 +17,12 @@ export interface TempUpload {
     invalidHoursRows: number[];
     partialRows: number[];
     anomalies: string[];
+    suggestedCalculations?: Array<{
+      rowIndex: number;
+      field: string;
+      suggested: number;
+      derivation: string;
+    }>;
   };
   suggested_mappings: Record<string, string>;
   warnings: string[];

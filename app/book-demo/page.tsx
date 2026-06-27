@@ -1,48 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { IntakeForm } from "@/app/book-demo/_components/IntakeForm";
-import { isBookDemoEnabled } from "@/lib/feature-flags";
 
 export const metadata: Metadata = {
   title: "Book a demo — Nozel",
   description:
-    "Tell us a little about your California payroll team. We'll be in touch within one business day.",
+    "Tell us a little about your California payroll team. We'll be in touch.",
 };
 
 export default function BookDemoPage() {
-  if (!isBookDemoEnabled()) {
-    return (
-      <div className="flex min-h-screen flex-col bg-background">
-        <header className="border-b border-border">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-            <Link href="/" className="text-base font-medium tracking-tight">
-              Nozel
-            </Link>
-          </div>
-        </header>
-        <main className="mx-auto flex max-w-xl flex-1 items-center px-6 py-24 text-center">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
-              Paused
-            </p>
-            <h1 className="mt-3 text-2xl font-medium tracking-tight sm:text-3xl">
-              Demo bookings are paused right now.
-            </h1>
-            <p className="mt-5 text-sm text-muted-foreground">
-              If you'd like to talk to us, email{" "}
-              <a
-                href="mailto:hello@nozel.io"
-                className="underline-offset-4 hover:underline"
-              >
-                hello@nozel.io
-              </a>{" "}
-              and we'll get back to you.
-            </p>
-          </div>
-        </main>
-      </div>
-    );
-  }
+  const calendlyUrl = process.env.NEXT_PUBLIC_CALENDLY_URL;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -69,11 +35,30 @@ export default function BookDemoPage() {
             Tell us about your California payroll team.
           </h1>
           <p className="text-sm text-muted-foreground">
-            Five short steps. We'll be in touch within one business day.
+            We'll be in touch within one business day.
           </p>
         </div>
 
-        <IntakeForm />
+        {calendlyUrl ? (
+          <iframe
+            src={calendlyUrl}
+            width="100%"
+            height="630px"
+            frameBorder="0"
+            title="Book a demo"
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Scheduling is temporarily unavailable. Email{" "}
+            <a
+              href="mailto:hello@nozel.io"
+              className="underline-offset-4 hover:underline"
+            >
+              hello@nozel.io
+            </a>
+            .
+          </p>
+        )}
       </main>
     </div>
   );

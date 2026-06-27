@@ -7,7 +7,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { getCitationUrl, getCitationSearchUrl } from "@/lib/citation-links";
-import { getLawTextPreview } from "@/lib/law-text-cache";
 
 interface CitationLinkProps {
   citation: string;
@@ -16,7 +15,6 @@ interface CitationLinkProps {
 
 export function CitationLink({ citation, className }: CitationLinkProps) {
   const url = getCitationUrl(citation) || getCitationSearchUrl(citation);
-  const preview = getLawTextPreview(citation);
 
   return (
     <Tooltip>
@@ -34,25 +32,10 @@ export function CitationLink({ citation, className }: CitationLinkProps) {
         </a>
       </TooltipTrigger>
       <TooltipContent side="top" className="max-w-xs">
-        {preview ? (
-          <div className="space-y-1">
-            <p className="font-semibold">{preview.title}</p>
-            <p className="text-xs opacity-90">{preview.summary}</p>
-            {preview.effectiveDate && (
-              <p className="text-xs opacity-75">
-                Effective: {preview.effectiveDate}
-              </p>
-            )}
-            <p className="text-xs opacity-75 pt-1 border-t border-border">
-              Click to view official source
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-1">
-            <p className="font-semibold">{citation}</p>
-            <p className="text-xs opacity-75">Click to view official source</p>
-          </div>
-        )}
+        <div className="space-y-1">
+          <p className="font-semibold">{citation}</p>
+          <p className="text-xs opacity-75">Click to view official source</p>
+        </div>
       </TooltipContent>
     </Tooltip>
   );

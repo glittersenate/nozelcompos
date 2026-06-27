@@ -90,3 +90,22 @@ export interface CorrectionExportResponse {
   totalAmount: number;
   error?: string;
 }
+
+export interface CALawChunk {
+  id: string;
+  source: string;           // e.g. 'CA Labor Code §510'
+  title: string;            // e.g. 'Overtime Compensation'
+  jurisdiction: string;     // e.g. 'California'
+  state: string;            // e.g. 'CA'
+  city?: string;            // e.g. 'San Francisco' (nullable)
+  effective_date: string;   // ISO date when this version became law
+  expires_date?: string;    // ISO date when this version expires (nullable)
+  version: string;          // e.g. '2024.1'
+  keywords: string[];       // e.g. ['overtime', 'daily', 'weekly']
+  category: string;         // e.g. 'overtime'
+  wage_order?: number;      // IWC Wage Order number if applicable
+  section?: string;         // e.g. '510'
+  content: string;          // The actual statute text
+  similarity?: number;      // Cosine similarity score from retrieval
+}
+
