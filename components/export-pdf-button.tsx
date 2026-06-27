@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ComplianceCheck } from "@/types/database";
 import { Button } from "@/components/ui/button";
 import { Download, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface ExportPDFButtonProps {
   check: ComplianceCheck;
@@ -24,26 +25,37 @@ interface ExportPDFButtonProps {
  */
 export function ExportPDFButton({ check }: ExportPDFButtonProps) {
   const [isRendering, setIsRendering] = useState(false);
+  const { toast } = useToast();
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     if (isRendering) return;
     setIsRendering(true);
     try {
       const url = `/api/export-pdf/${check.id}`;
-      // Use a hidden anchor click — opens the browser's native
-      // download UI without leaving the page.
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error("Failed to render PDF");
+      }
+      const blob = await response.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      
       const a = document.createElement("a");
-      a.href = url;
+      a.href = downloadUrl;
       a.download = `nozel-compliance-report-${check.id}.pdf`;
       a.rel = "noopener";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+      window.URL.revokeObjectURL(downloadUrl);
+    } catch (err) {
+      console.error(err);
+      toast({
+        title: "Export failed",
+        description: "Failed to generate the compliance report PDF. Please try again.",
+        variant: "destructive",
+      });
     } finally {
-      // Reset after a short delay so the spinner shows for ~1s
-      // even on fast renders. Otherwise the button would flicker
-      // between "Rendering…" and idle too quickly to read.
-      setTimeout(() => setIsRendering(false), 1200);
+      setIsRendering(false);
     }
   };
 
@@ -55,7 +67,12 @@ export function ExportPDFButton({ check }: ExportPDFButtonProps) {
       disabled={isRendering}
     >
       {isRendering ? (
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <Loader2 
+          className="h-4 w-4" 
+          style={{
+            animation: "spin 1s linear infinite"
+          }}
+        />
       ) : (
         <Download className="h-4 w-4" />
       )}

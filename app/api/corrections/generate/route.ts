@@ -301,13 +301,18 @@ export async function POST(req: Request) {
     }
     const adapter = getAdapter(validatedSystem);
     const csvBody = adapter.transformCorrections(corrections);
-    const header = buildCsvHeader(
-      headerLabel,
-      validatedSystem,
-      corrections.length,
-      batchMeta,
-    );
-    const csv = header + csvBody;
+    
+    // Omit comment blocks entirely for ADP and QuickBooks to prevent import parser syntax failures
+    let csv = csvBody;
+    if (validatedSystem !== "adp" && validatedSystem !== "quickbooks") {
+      const header = buildCsvHeader(
+        headerLabel,
+        validatedSystem,
+        corrections.length,
+        batchMeta,
+      );
+      csv = header + csvBody;
+    }
 
     // 10. Track correction file generation (non-blocking) — single record
     const totalAmount = calculateTotalAdjustment(corrections);
@@ -338,18 +343,22 @@ export async function POST(req: Request) {
         const checkRaw = generateCorrectionsFromViolations(checkResults);
         const checkCorrected = aggregateCorrections(checkRaw);
         const checkCsvBody = adapter.transformCorrections(checkCorrected);
-        const checkHeader = buildCsvHeader(
-          check.id,
-          validatedSystem!,
-          checkCorrected.length,
-        );
+        let finalCheckCsv = checkCsvBody;
+        if (validatedSystem !== "adp" && validatedSystem !== "quickbooks") {
+          const checkHeader = buildCsvHeader(
+            check.id,
+            validatedSystem!,
+            checkCorrected.length,
+          );
+          finalCheckCsv = checkHeader + checkCsvBody;
+        }
 
         const safeName = check.file_name
           .replace(/\.[^.]+$/, "")
           .replace(/[^a-zA-Z0-9_-]/g, "_");
         zip.file(
           `nozel-corrections-${safeName}-${validatedSystem}-${dateSlug}.csv`,
-          checkHeader + checkCsvBody,
+          finalCheckCsv,
         );
       }
 

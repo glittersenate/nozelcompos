@@ -69,6 +69,9 @@ export async function POST(req: Request) {
     // Parse CSV from string with strict validation for server-side
     const result = parseCSVFromString(fileContent, true);
 
+    const { searchParams } = new URL(req.url);
+    const ignoreCorrectionSession = searchParams.get("ignoreCorrectionSession") === "true";
+
     // Check for recovery paths: suggestions or data issues
     const hasSuggestions =
       Object.keys(result.suggestedMappings ?? {}).length > 0;
@@ -143,7 +146,7 @@ export async function POST(req: Request) {
     }
 
     // If parse succeeded but has data issues, create temp upload for correction
-    if (hasDataIssues) {
+    if (hasDataIssues && !ignoreCorrectionSession) {
       const now = new Date();
       const expiresAt = new Date(now.getTime() + 60 * 60 * 1000); // 1 hour from now
 

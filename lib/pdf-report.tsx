@@ -528,7 +528,6 @@ const ViolationBlock: React.FC<{ v: Violation }> = ({ v }) => {
   const amount = formatAmount(parsePenaltyEstimate(v.penalty_estimate));
   const citation = citationLabel(v);
   const desc = (v.description ?? "").toString().trim();
-  const fixSteps = parseFixSteps((v as any).suggested_fix);
 
   return (
     <View style={s.violationBlock} wrap={false}>
@@ -541,16 +540,6 @@ const ViolationBlock: React.FC<{ v: Violation }> = ({ v }) => {
       </View>
       {citation && <Text style={s.violationCitation}>{citation}</Text>}
       {desc && <Text style={s.violationDescription}>{desc}</Text>}
-      {fixSteps.length > 0 && (
-        <View>
-          <Text style={s.fixHeader}>FIX — Suggested correction steps</Text>
-          {fixSteps.map((step, i) => (
-            <Text key={i} style={s.fixStep}>
-              {i + 1}. {step}
-            </Text>
-          ))}
-        </View>
-      )}
     </View>
   );
 };
@@ -658,6 +647,19 @@ const ReportDocument: React.FC<{
   const totalViolations =
     breakdown.critical + breakdown.high + breakdown.medium + breakdown.low;
 
+  // Extract unique recommendations across all violations
+  const allFixSteps = new Set<string>();
+  violations.forEach((v) => {
+    parseFixSteps((v as any).suggested_fix).forEach((step) => {
+      // Clean and normalize recommend text
+      const cleanStep = step.trim();
+      if (cleanStep) {
+        allFixSteps.add(cleanStep);
+      }
+    });
+  });
+  const consolidatedRecommendations = Array.from(allFixSteps);
+
   return (
     <Document
       title={`Nozel — California payroll compliance report — ${check.file_name}`}
@@ -677,6 +679,21 @@ const ReportDocument: React.FC<{
             breakdown={breakdown}
             totalViolations={totalViolations}
           />
+          
+          {/* Consolidated Company-wide recommendations section */}
+          {consolidatedRecommendations.length > 0 && (
+            <View style={{ marginBottom: 28, padding: 14, borderWidth: 0.5, borderColor: rule, backgroundColor: "#FAF9F6" }} wrap={false}>
+              <Text style={[s.sectionHeader, { marginBottom: 10, color: ink, fontSize: 10, fontFamily: "JetBrainsMono-Medium", letterSpacing: 1.2 }]}>
+                COMPANY-WIDE COMPLIANCE RECOMMENDATIONS
+              </Text>
+              {consolidatedRecommendations.map((recommendation, idx) => (
+                <Text key={idx} style={[s.fixStep, { fontSize: 8.5, marginBottom: 5 }]}>
+                  {idx + 1}. {recommendation}
+                </Text>
+              ))}
+            </View>
+          )}
+
           <ViolationsSection violations={violations} />
         </View>
         <Footer checkId={check.id} />

@@ -61,7 +61,7 @@ export function checkExemptClassification(
 
   const wageOrder = getWageOrder(employee.industry);
 
-  // Calculate estimated back wages for potential overtime (conservative estimate: 10 hours/week at 1.5x; actual depends on work schedule)
+  // Calculate estimated back wages for potential overtime (illustrative estimate: 10 hours/week at 1.5x; actual depends on work schedule)
   const overtimeHoursPerWeek = 10;
   const weeksPerYear = 52;
   const overtimeMultiplier = 1.5;
@@ -141,9 +141,9 @@ export function checkExemptClassification(
       "; ",
     )}. Misclassified employees are entitled to overtime pay. Decision required by ${decisionDateStr}.`,
     law_citation: `CA Labor Code §515; IWC Wage Order ${wageOrder}, §1(A)`,
-    penalty_estimate: `$${backWagesOwed.toFixed(
+    penalty_estimate: `Illustrative estimate: $${backWagesOwed.toFixed(
       2,
-    )} in back overtime wages + DLSE penalties + interest`,
+    )} in back overtime wages (based on standard 10hr/week model) + DLSE penalties + interest`,
     current_value: `Annual salary: $${annualSalary.toFixed(
       0,
     )}, Classification: ${employee.classification}`,

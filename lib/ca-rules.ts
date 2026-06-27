@@ -244,8 +244,36 @@ export function detectCommonLoopholes(
 export function normalizeState(location: string): string {
   const cleaned = location.toLowerCase().trim();
 
-  // Word boundary regex matches ca or california as whole words
-  if (/\b(ca|california)\b/.test(cleaned)) {
+  // 1. Direct short-circuits for exact codes
+  if (cleaned === "ca" || cleaned === "california" || cleaned === "calif" || cleaned === "calif.") {
+    return "CA";
+  }
+
+  // 2. Extract city/state if structured like "Los Angeles, CA" or "San Francisco, Calif."
+  // Look for state indicators in comma-separated strings
+  if (cleaned.includes(",")) {
+    const parts = cleaned.split(",");
+    const statePart = parts[parts.length - 1].trim();
+    if (statePart === "ca" || statePart === "california" || statePart === "calif" || statePart === "calif.") {
+      return "CA";
+    }
+  }
+
+  // 3. Match major California cities that stand alone (from our CA_CITY_WAGES database and common cities)
+  const californiaCities = [
+    "los angeles", "la", "san francisco", "sf", "san jose", 
+    "emeryville", "berkeley", "santa monica", "pasadena", 
+    "long beach", "oakland", "san diego", "sacramento", 
+    "fresno", "anaheim", "irvine", "glendale", "burbank"
+  ];
+
+  // Match if the input strictly matches a California city, or is a prefix/suffix match (e.g. "san francisco ca")
+  if (californiaCities.some(city => cleaned === city || cleaned.startsWith(city + " ") || cleaned.endsWith(" " + city))) {
+    return "CA";
+  }
+
+  // Generic boundary check as fallback
+  if (/\b(ca|california|calif|san francisco|los angeles|san diego|san jose|sacramento|oakland|fresno|berkeley)\b/.test(cleaned)) {
     return "CA";
   }
 

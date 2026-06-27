@@ -404,7 +404,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
         <div
           role="status"
           aria-label="Processing your upload"
-          className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-background overflow-hidden touch-none"
+          className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-black w-screen h-screen overflow-hidden touch-none"
         >
           <div className="animate-spin-slow">
             <Image
@@ -489,16 +489,70 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
                 );
               }
             } else {
-              const newResult = await parseCSV(data);
-              if (newResult.success) {
-                setFiles([data]);
+              // Close the preview modal first to prevent it showing up again
+              setShowMappingPreview(false);
+              // Trigger upload and execution of the remapped file immediately
+              setUploadState("uploading");
+              setErrorMessage("");
+              try {
+                const formData = new FormData();
+                formData.append("file", data);
+                const uploadResponse = await fetch("/api/upload?ignoreCorrectionSession=true", {
+                  method: "POST",
+                  body: formData,
+                });
+
+                if (!uploadResponse.ok) {
+                  const errorBody = await uploadResponse.json().catch(() => null);
+                  throw new Error(errorBody?.error || "Failed to upload remapped CSV");
+                }
+
+                const uploadData = await uploadResponse.json();
+
+                if (uploadData.requiresCorrection && uploadData.previewId) {
+                  // If it still requires corrections, reopen with the new parsed content
+                  setUploadState("ready");
+                  setPreviewId(uploadData.previewId);
+                  setCurrentParseResult({
+                    success: false,
+                    data: uploadData.parsedData || [],
+                    errors: [],
+                    totalRows: uploadData.parsedData?.length || 0,
+                    warnings: uploadData.message ? [uploadData.message] : [],
+                    dataIssues: uploadData.dataIssues,
+                    suggestedMappings: uploadData.suggestedMappings || {},
+                  });
+                  setCurrentFile(data);
+                  setShowMappingPreview(true);
+                  return;
+                }
+
+                if (uploadData.success && uploadData.checkId) {
+                  setUploadState("analyzing");
+                  setAnalysisStep("fetching_laws");
+
+                  const steps: AnalysisStep[] = [
+                    "fetching_laws",
+                    "analyzing_violations",
+                    "generating_report",
+                  ];
+                  let stepIndex = 0;
+
+                  const stepInterval = setInterval(() => {
+                    stepIndex++;
+                    if (stepIndex < steps.length) {
+                      setAnalysisStep(steps[stepIndex]);
+                    } else {
+                      clearInterval(stepInterval);
+                      router.push(`/dashboard/results/${uploadData.checkId}`);
+                    }
+                  }, 2000);
+                  return;
+                }
                 setUploadState("ready");
-                setErrorMessage("");
-              } else {
+              } catch (err) {
                 setUploadState("error");
-                setErrorMessage(
-                  `Still invalid: ${newResult.errors.join(". ")}`,
-                );
+                setErrorMessage(err instanceof Error ? err.message : "Failed to run remapped file");
               }
             }
           }}

@@ -369,6 +369,8 @@ export function CSVMappingPreview({
   const handleApplyAndContinue = async () => {
     setIsApplying(true);
     try {
+      const hasLocalEdits = Object.keys(localEdits).length > 0;
+
       if (showAIFix && correctedData) {
         // Use corrected data instead of remapped file
         const userReviewedFields: Array<{ rowIndex: number; field: string }> = [];
@@ -378,8 +380,49 @@ export function CSVMappingPreview({
             field: c.field,
           });
         });
+        // If there are manual edits on top of AI corrections, merge them
+        const finalData = hasLocalEdits
+          ? correctedData.map((row, idx) => {
+              if (localEdits[idx]) {
+                return { ...row, ...localEdits[idx] };
+              }
+              return row;
+            })
+          : correctedData;
+
+        // Add local manual edits to userReviewedFields
+        if (hasLocalEdits) {
+          Object.entries(localEdits).forEach(([rowStr, fieldEdits]) => {
+            const rowIndex = Number(rowStr) + 1;
+            Object.keys(fieldEdits).forEach((field) => {
+              if (!userReviewedFields.some((f) => f.rowIndex === rowIndex && f.field === field)) {
+                userReviewedFields.push({ rowIndex, field });
+              }
+            });
+          });
+        }
+
         console.log("Passing previewId to onMappingsApplied:", previewId);
-        onMappingsApplied(correctedData as any, previewId, userReviewedFields);
+        onMappingsApplied(finalData as any, previewId, userReviewedFields);
+      } else if (hasLocalEdits) {
+        // If the user made manual edits and then clicked "Apply & continue" (or "Done editing" then "Apply & continue")
+        const editedData = parseResult.data.map((row, idx) => {
+          if (localEdits[idx]) {
+            return { ...row, ...localEdits[idx] };
+          }
+          return row;
+        });
+
+        const userReviewedFields: Array<{ rowIndex: number; field: string }> = [];
+        Object.entries(localEdits).forEach(([rowStr, fieldEdits]) => {
+          const rowIndex = Number(rowStr) + 1;
+          Object.keys(fieldEdits).forEach((field) => {
+            userReviewedFields.push({ rowIndex, field });
+          });
+        });
+
+        console.log("Applying manual edits and continuing:", editedData);
+        onMappingsApplied(editedData as any, previewId, userReviewedFields);
       } else {
         // Existing mapping logic
         const applicableMappings = Object.fromEntries(

@@ -21,26 +21,27 @@ const COLUMNS = [
   "Rate",
   "Amount",
   "CheckDate",
+  "Memo",
 ] as const;
 
 // ─── Earning Code Map ─────────────────────────────────────────────────────────
 
 const ADP_EARNING_CODES: Record<EarningType, string> = {
-  [EarningType.REGULAR]: "REG",
-  [EarningType.OVERTIME]: "OT",
-  [EarningType.DOUBLE_OVERTIME]: "OT2",
-  [EarningType.ADJUSTMENT]: "MISC",
-  [EarningType.MEAL_BREAK_PREMIUM]: "BONUS",
-  [EarningType.SPLIT_SHIFT_PREMIUM]: "BONUS",
-  [EarningType.REST_BREAK_PREMIUM]: "BONUS",
-  [EarningType.REPORTING_TIME_PAY]: "MISC",
-  [EarningType.SPREAD_OF_HOURS_PAY]: "MISC",
-  [EarningType.ON_CALL_PAY]: "MISC",
-  [EarningType.CALL_IN_PAY]: "MISC",
-  [EarningType.FINAL_WAGES_PENALTY]: "MISC",
-  [EarningType.SICK_LEAVE_PAY]: "MISC",
-  [EarningType.VACATION_PAYOUT]: "MISC",
-  [EarningType.BACK_WAGES]: "REG",
+  [EarningType.REGULAR]: "REG_ADJ", // Never overwrite normal REG
+  [EarningType.OVERTIME]: "OT_ADJ",
+  [EarningType.DOUBLE_OVERTIME]: "OT2_ADJ",
+  [EarningType.ADJUSTMENT]: "BACKPAY",
+  [EarningType.MEAL_BREAK_PREMIUM]: "MEAL_PREMIUM",
+  [EarningType.SPLIT_SHIFT_PREMIUM]: "SPLIT_PREMIUM",
+  [EarningType.REST_BREAK_PREMIUM]: "REST_PREMIUM",
+  [EarningType.REPORTING_TIME_PAY]: "WAITTIME",
+  [EarningType.SPREAD_OF_HOURS_PAY]: "MISC_ADJ",
+  [EarningType.ON_CALL_PAY]: "MISC_ADJ",
+  [EarningType.CALL_IN_PAY]: "MISC_ADJ",
+  [EarningType.FINAL_WAGES_PENALTY]: "WAITTIME",
+  [EarningType.SICK_LEAVE_PAY]: "SICK_ADJ",
+  [EarningType.VACATION_PAYOUT]: "VAC_ADJ",
+  [EarningType.BACK_WAGES]: "BACKPAY",
 };
 
 // ─── Internal row type ────────────────────────────────────────────────────────
@@ -52,6 +53,7 @@ interface ADPRow {
   Rate: string;
   Amount: string;
   CheckDate: string;
+  Memo: string;
 }
 
 // ─── Adapter Implementation ───────────────────────────────────────────────────
@@ -69,14 +71,19 @@ export class ADPAdapter implements PayrollAdapter {
       // ADP is ID-based; use employee_id if it looks like a real ID,
       // otherwise fall back to the derived name-based ID with a comment
       const empId = sanitizeEmployeeId(c.employee_id);
+      
+      // Default CheckDate to today's date if not provided in the pay run
+      const today = new Date().toISOString().split("T")[0];
+      const checkDate = c.pay_period_end || today;
 
       return {
         EmployeeID: empId,
-        EarningCode: ADP_EARNING_CODES[c.earning_type],
+        EarningCode: ADP_EARNING_CODES[c.earning_type] || "MISC_ADJ",
         Hours: formatHours(c.hours),
         Rate: c.rate !== null ? formatCurrency(c.rate) : "",
         Amount: formatCurrency(c.amount),
-        CheckDate: c.pay_period_end ?? "",
+        CheckDate: checkDate,
+        Memo: `Nozel Compliance Adj: ${c.reason || c.violation_type}`,
       };
     });
 
@@ -95,7 +102,7 @@ export class ADPAdapter implements PayrollAdapter {
     return {
       displayName: "ADP",
       description:
-        "ADP batch adjustment format. Uses employee IDs and ADP earning codes (REG, OT, OT2, MISC, BONUS). No spaces in column headers.",
+        "ADP batch adjustment format. Uses employee IDs, specific correction earning codes (REG_ADJ, OT_ADJ, BACKPAY, MEAL_PREMIUM, REST_PREMIUM), and Audit trail Memos.",
       documentationUrl:
         "https://www.adp.com/resources/articles-and-insights.aspx",
       supportedEarningTypes: Object.values(EarningType),

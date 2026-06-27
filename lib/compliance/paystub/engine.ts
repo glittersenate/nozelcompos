@@ -16,13 +16,13 @@ export function checkPaystubRequirements(
     return {
       employee_name: employee.name || "Unknown",
       violation_type: "paystub_violation",
-      severity: "medium",
-      description: `Cannot verify paystub compliance. ${state} requires detailed paystubs with all required fields.`,
+      severity: "low", // Muted severity for missing validation evidence
+      description: `Unable to verify paystub compliance. Sample paystub not provided for review.`,
       law_citation: "CA Labor Code §226(a)",
-      penalty_estimate: "$50-$4,000 per violation + attorney fees",
-      current_value: "Paystub data not provided for verification",
+      penalty_estimate: "Potential statutory exposure: Up to $4,000 maximum per employee. Evidence required: Sample paystub not provided.",
+      current_value: "Unable to determine compliance (missing evidence)",
       required_value: allLabels,
-      suggested_fix: `1. Provide sample paystub for ${employee.name || "[Employee Name]"} for verification.\n2. Ensure paystubs include: ${allLabels}.\n3. CA requirement: Must include all applicable hourly rates if multiple rates paid.\n4. Review all employee paystubs for past 3 years for compliance.\n5. Update payroll system to generate compliant paystubs.`,
+      suggested_fix: `1. Review employee paystubs to ensure they contain: ${allLabels}.\n2. Confirm that all active hourly rates and hours worked at each rate are explicitly itemized.\n3. Implement a compliance audit of payroll statements generated for the past 3 years.`,
       combo_violations: [],
       industry_context: null,
       detected_loopholes: [],
