@@ -160,10 +160,12 @@ const s = StyleSheet.create({
   cardGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
+    height: 120, // Explicit height to prevent react-pdf from collapsing layout
   },
   cardCell: {
     width: "50%",
-    paddingVertical: 14,
+    height: 60, // Explicit cell height to prevent rendering engine overlapping collapse
+    paddingVertical: 10,
     paddingHorizontal: 16,
     borderRightWidth: 0.5,
     borderBottomWidth: 0.5,
