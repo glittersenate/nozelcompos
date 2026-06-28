@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { MobileMenu } from "@/app/_components/MobileMenu";
 import { Footer } from "@/components/footer";
+import { LazyVideoPlayer } from "@/components/lazy-video-player";
 
 const CHECKS = [
   "Minimum wage (city-aware — SF, LA, San Jose, and statewide floors)",
@@ -93,6 +94,13 @@ export default function HomePage() {
                   >
                     Already a customer? Sign in
                   </Link>
+                </div>
+              </div>
+
+              {/* Autoplaying, unpausable premium demo video */}
+              <div className="pt-8">
+                <div className="relative overflow-hidden rounded-lg border border-border/80 bg-muted/20 shadow-2xl shadow-black/40">
+                  <LazyVideoPlayer />
                 </div>
               </div>
             </div>
