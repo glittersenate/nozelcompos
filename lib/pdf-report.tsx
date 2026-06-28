@@ -160,12 +160,10 @@ const s = StyleSheet.create({
   cardGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    height: 120, // Explicit height to prevent react-pdf from collapsing layout
   },
   cardCell: {
     width: "50%",
-    height: 60, // Explicit cell height to prevent rendering engine overlapping collapse
-    paddingVertical: 10,
+    paddingVertical: 14,
     paddingHorizontal: 16,
     borderRightWidth: 0.5,
     borderBottomWidth: 0.5,
@@ -649,19 +647,6 @@ const ReportDocument: React.FC<{
   const totalViolations =
     breakdown.critical + breakdown.high + breakdown.medium + breakdown.low;
 
-  // Extract unique recommendations across all violations
-  const allFixSteps = new Set<string>();
-  violations.forEach((v) => {
-    parseFixSteps((v as any).suggested_fix).forEach((step) => {
-      // Clean and normalize recommend text
-      const cleanStep = step.trim();
-      if (cleanStep) {
-        allFixSteps.add(cleanStep);
-      }
-    });
-  });
-  const consolidatedRecommendations = Array.from(allFixSteps);
-
   return (
     <Document
       title={`Nozel — California payroll compliance report — ${check.file_name}`}
@@ -682,19 +667,6 @@ const ReportDocument: React.FC<{
             totalViolations={totalViolations}
           />
           
-          {/* Consolidated Company-wide recommendations section */}
-          {consolidatedRecommendations.length > 0 && (
-            <View style={{ marginBottom: 28, padding: 14, borderWidth: 0.5, borderColor: rule, backgroundColor: "#FAF9F6" }} wrap={false}>
-              <Text style={[s.sectionHeader, { marginBottom: 10, color: ink, fontSize: 10, fontFamily: "JetBrainsMono-Medium", letterSpacing: 1.2 }]}>
-                COMPANY-WIDE COMPLIANCE RECOMMENDATIONS
-              </Text>
-              {consolidatedRecommendations.map((recommendation, idx) => (
-                <Text key={idx} style={[s.fixStep, { fontSize: 8.5, marginBottom: 5 }]}>
-                  {idx + 1}. {recommendation}
-                </Text>
-              ))}
-            </View>
-          )}
 
           <ViolationsSection violations={violations} />
         </View>
