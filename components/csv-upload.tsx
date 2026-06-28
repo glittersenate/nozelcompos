@@ -404,7 +404,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
         <div
           role="status"
           aria-label="Processing your upload"
-          className="fixed inset-0 left-0 top-0 z-[9999] flex flex-col items-center justify-center bg-black w-full h-full overflow-hidden touch-none"
+          className="fixed inset-0 top-0 bottom-0 left-0 right-0 z-[999999] flex flex-col items-center justify-center bg-black w-screen h-screen overflow-hidden touch-none"
         >
           <div className="animate-spin-slow">
             <Image
@@ -416,7 +416,7 @@ export function CSVUpload({ disabled = false, className }: CSVUploadProps) {
               className="h-14 w-14 saturate-0 opacity-90"
             />
           </div>
-          <p className="mt-6 text-sm text-muted-foreground">
+          <p className="mt-6 text-sm text-muted-foreground font-medium">
             {processingLabel}
           </p>
         </div>
