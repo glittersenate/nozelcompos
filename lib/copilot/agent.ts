@@ -44,11 +44,10 @@ export interface RunAgentInput {
     cityFilter?: string;
     checkDate: Date;
   };
-  /**
-   * Optional: fired the moment each tool begins executing, so a streaming
-   * caller can surface the real step live. Omitting it changes nothing.
-   */
+  /** Fired the moment each tool begins executing — surfaces real steps live. */
   onStep?: (toolName: string) => void;
+  /** Fired for each text token of the final answer — enables typewriter streaming. */
+  onToken?: (token: string) => void;
 }
 
 export interface RunAgentResult {
@@ -78,13 +77,38 @@ ${summary || "(no violation summary available)"}`;
 }
 
 /**
- * Run one chat-completions call. Isolated so the loop can fall back to a
- * tools-disabled final call without duplicating config.
+ * Run one chat-completions call.
+ *
+ * When `onToken` is provided and `withTools` is false (final text-only answer),
+ * uses OpenAI's streaming API so the caller receives tokens incrementally.
  */
 async function complete(
   messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[],
   withTools: boolean,
+  onToken?: (token: string) => void,
 ): Promise<OpenAI.Chat.Completions.ChatCompletionMessage> {
+  if (onToken && !withTools) {
+    const stream = await openai.chat.completions.create({
+      model: GPT_MODEL,
+      messages,
+      stream: true,
+      max_completion_tokens: 1500,
+    });
+    let content = "";
+    for await (const chunk of stream) {
+      const delta = chunk.choices[0]?.delta?.content;
+      if (delta) {
+        content += delta;
+        onToken(delta);
+      }
+    }
+    return {
+      role: "assistant",
+      content,
+      refusal: null,
+    } as OpenAI.Chat.Completions.ChatCompletionMessage;
+  }
+
   const completion = await openai.chat.completions.create({
     model: GPT_MODEL,
     messages,
@@ -125,12 +149,15 @@ export async function runComplianceAgent(
 
       // No tool calls → the model produced its final answer.
       if (toolCalls.length === 0) {
-        return {
-          response: assistant.content ?? "",
-          citations,
-          copilotResponse,
-          steps,
-        };
+        const content = assistant.content ?? "";
+        // Emit the already-received content word-by-word so the SSE channel
+        // carries tokens even when the model answered without using tools.
+        if (input.onToken && content) {
+          for (const word of content.match(/\S+\s*/g) ?? []) {
+            input.onToken(word);
+          }
+        }
+        return { response: content, citations, copilotResponse, steps };
       }
 
       // Execute all requested tools in parallel.
@@ -178,7 +205,7 @@ export async function runComplianceAgent(
       // A correction preview is a terminal action: stop tool use and let the
       // model write a short contextual intro to the card.
       if (copilotResponse) {
-        const finalMsg = await complete(messages, false);
+        const finalMsg = await complete(messages, false, input.onToken);
         return {
           response:
             finalMsg.content ??
@@ -192,7 +219,7 @@ export async function runComplianceAgent(
 
     // Hit the round cap — force a final text-only answer so we never return
     // a dangling tool-call turn.
-    const forced = await complete(messages, false);
+    const forced = await complete(messages, false, input.onToken);
     return {
       response:
         forced.content ??

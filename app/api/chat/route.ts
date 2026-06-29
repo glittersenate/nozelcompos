@@ -392,6 +392,7 @@ export async function POST(req: NextRequest) {
                 history: agentHistory,
                 checkContext: { summary: contextInfo, cityFilter, checkDate },
                 onStep: (toolName) => send({ type: "step", tool: toolName }),
+                onToken: (token) => send({ type: "token", text: token }),
               });
 
               const finalResponse =

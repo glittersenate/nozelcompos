@@ -199,6 +199,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [streamingSteps, setStreamingSteps] = useState<string[]>([]);
+  const [streamingText, setStreamingText] = useState("");
   const [chatSessionId, setChatSessionId] = useState<string | null>(null);
   const [lastMessageId, setLastMessageId] = useState<string | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
@@ -320,6 +321,10 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
   }, [messages]);
 
   useEffect(() => {
+    if (streamingText) scrollToBottom();
+  }, [streamingText]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     const onboarded =
       window.localStorage.getItem("copilot_onboarded") === "true";
@@ -359,6 +364,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
     setInputValue("");
     setIsLoading(true);
     setStreamingSteps([]);
+    setStreamingText("");
 
     // Turns a success payload (from a JSON response OR a stream `done` event)
     // into the rendered assistant message. Shared so both transports behave
@@ -437,6 +443,8 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
             }
             if (evt.type === "step") {
               setStreamingSteps((prev) => [...prev, evt.tool]);
+            } else if (evt.type === "token") {
+              setStreamingText((prev) => prev + evt.text);
             } else if (evt.type === "done") {
               finalData = evt;
             } else if (evt.type === "error") {
@@ -473,6 +481,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
     } finally {
       setIsLoading(false);
       setStreamingSteps([]);
+      setStreamingText("");
     }
   };
 
@@ -1031,12 +1040,38 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               </div>
             </div>
           )}
-          {isLoading &&
-            (streamingSteps.length > 0 ? (
-              <LiveThinking steps={streamingSteps} />
-            ) : (
-              <ChainOfThought />
-            ))}
+          {isLoading && streamingText.length > 0 ? (
+            <div className="flex justify-start">
+              <div className="w-full max-w-[85%] rounded-md bg-card border border-border px-4 py-3 text-sm text-foreground">
+                <ReactMarkdown
+                  components={{
+                    p: ({ node, ...props }) => (
+                      <p className="text-sm text-foreground/95 leading-relaxed mb-3 last:mb-0 mt-0" {...props} />
+                    ),
+                    strong: ({ node, ...props }) => (
+                      <strong className="font-semibold text-foreground" {...props} />
+                    ),
+                    ul: ({ node, ...props }) => (
+                      <ul className="list-disc list-outside pl-5 mb-3 space-y-1 text-sm text-foreground/90" {...props} />
+                    ),
+                    ol: ({ node, ...props }) => (
+                      <ol className="list-decimal list-outside pl-5 mb-3 space-y-1 text-sm text-foreground/90" {...props} />
+                    ),
+                    li: ({ node, ...props }) => (
+                      <li className="mb-1.5 leading-relaxed text-sm text-foreground/95" {...props} />
+                    ),
+                  }}
+                >
+                  {streamingText}
+                </ReactMarkdown>
+                <span className="inline-block w-[3px] h-[14px] bg-foreground/50 animate-pulse ml-0.5 align-middle rounded-sm" />
+              </div>
+            </div>
+          ) : isLoading && streamingSteps.length > 0 ? (
+            <LiveThinking steps={streamingSteps} />
+          ) : isLoading ? (
+            <ChainOfThought />
+          ) : null}
           <div />
         </div>
       </div>
