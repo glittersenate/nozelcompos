@@ -50,7 +50,7 @@ interface RecentCheckItem {
   id: string;
   batch_id: string | null;
   file_name: string;
-  source: string;
+  source?: string | null;
   total_employees: number;
   compliance_score: number | null;
 }
