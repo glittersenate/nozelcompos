@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { parseIntent, isActionableIntent } from "@/lib/copilot/intent-parser";
 import { queryViolations } from "@/lib/copilot/violation-query";
 import { createCorrectionWorkflow } from "@/lib/copilot/correction-workflow";
+import { runComplianceAgent } from "@/lib/copilot/agent";
 import { isCopilotEnabledForUser } from "@/lib/feature-flags";
 import {
   trackCommandSent,
@@ -337,87 +338,126 @@ export async function POST(req: NextRequest) {
       console.log("No analysisId provided to chat endpoint");
     }
 
-    let ragContext = "";
+    let assistantResponse = "";
+    let citations: Citation[] = [];
+    let copilotResponse: any = null;
+    let agentSteps: string[] = [];
+
+    // Decide whether the agentic path is available for this user.
+    let copilotEnabledForChat = false;
     if (analysisId) {
-      const intent = await detectUserIntent(message);
-      if (
-        (intent === "legal_explanation" ||
-          intent === "violation_detail" ||
-          intent === "fix_guidance") &&
-        hasViolations
-      ) {
-        const chunks = await retrieveCALaw(message, {
-          topK: 6,
-          effectiveDate: checkDate,
-          city: cityFilter,
-        });
-        if (chunks && chunks.length > 0) {
-          ragContext = "RELEVANT CA LAW (retrieved from knowledge base):\n";
-          for (const chunk of chunks) {
-            ragContext += `[Source: ${chunk.source} | Effective: ${chunk.effective_date}]\n`;
-            ragContext += `${chunk.content}\n`;
-            ragContext += "---\n";
-          }
-          ragContext += "\n";
-        }
+      try {
+        copilotEnabledForChat = await isCopilotEnabledForUser(userId);
+      } catch {
+        copilotEnabledForChat = false;
       }
     }
 
-    let assistantResponse = "";
-    let citations: Citation[] = [];
+    if (analysisId && copilotEnabledForChat) {
+      // ── Agentic path ──────────────────────────────────────────────────
+      // The tool-calling agent has its own RAG (look_up_law) and correction
+      // tools, so we skip the inline RAG retrieval and full-violation dump
+      // and feed it only the lightweight summary.
+      const agentHistory = (messages || [])
+        .filter((m: any) => m.role === "user" || m.role === "assistant")
+        .map((m: any) => ({ role: m.role, content: m.content }));
+      // The current user message was just persisted, so it's the tail of
+      // `messages`. Drop it from history — it's passed separately.
+      const tail = agentHistory[agentHistory.length - 1];
+      if (tail && tail.role === "user" && tail.content === message) {
+        agentHistory.pop();
+      }
 
-    // Use OpenAI for general chat
-    console.log(
-      "Calling GPT-4o with system prompt length:",
-      `${ragContext}${contextInfo}${fullViolationContext}`.length,
-    );
-
-    try {
-      const completion = await openai.chat.completions.create({
-        model: GPT_MODEL,
-        messages: [
-          {
-            role: "system",
-            content: `You are a California payroll compliance assistant for Nozel. You specialize in CA Labor Code, IWC Wage Orders, and DLSE enforcement. Answer questions using this analysis data:
-${ragContext}${contextInfo}${fullViolationContext}
-Instructions: When explaining violations, cite the specific law sections provided above. Do not invent citations.`,
-          },
-          ...(messages?.map((m: any) => ({
-            role: m.role as "user" | "assistant",
-            content: m.content,
-          })) || []),
-        ],
-        max_completion_tokens: 4000,
-      });
-
-      console.log("GPT-5 response received:", {
-        finish_reason: completion.choices[0]?.finish_reason,
-        content_length: completion.choices[0]?.message?.content?.length || 0,
-        has_content: !!completion.choices[0]?.message?.content,
+      const agentResult = await runComplianceAgent({
+        message,
+        userId,
+        analysisId,
+        history: agentHistory,
+        checkContext: {
+          summary: contextInfo,
+          cityFilter,
+          checkDate,
+        },
       });
 
       assistantResponse =
-        completion.choices[0]?.message?.content ||
-        "Sorry, I couldn't generate a response.";
-    } catch (openaiError) {
-      console.error("OpenAI API error:", openaiError);
-      throw openaiError;
+        agentResult.response || "Sorry, I couldn't generate a response.";
+      citations = agentResult.citations || [];
+      agentSteps = agentResult.steps || [];
+      if (agentResult.copilotResponse) {
+        copilotResponse = agentResult.copilotResponse;
+      }
+    } else {
+      // ── Fallback path (non-copilot users): original RAG + single GPT call ──
+      let ragContext = "";
+      if (analysisId) {
+        const intent = await detectUserIntent(message);
+        if (
+          (intent === "legal_explanation" ||
+            intent === "violation_detail" ||
+            intent === "fix_guidance") &&
+          hasViolations
+        ) {
+          const chunks = await retrieveCALaw(message, {
+            topK: 6,
+            effectiveDate: checkDate,
+            city: cityFilter,
+          });
+          if (chunks && chunks.length > 0) {
+            ragContext = "RELEVANT CA LAW (retrieved from knowledge base):\n";
+            for (const chunk of chunks) {
+              ragContext += `[Source: ${chunk.source} | Effective: ${chunk.effective_date}]\n`;
+              ragContext += `${chunk.content}\n`;
+              ragContext += "---\n";
+            }
+            ragContext += "\n";
+          }
+        }
+      }
+
+      try {
+        const completion = await openai.chat.completions.create({
+          model: GPT_MODEL,
+          messages: [
+            {
+              role: "system",
+              content: `You are a California payroll compliance assistant for Nozel. You specialize in CA Labor Code, IWC Wage Orders, and DLSE enforcement. Answer questions using this analysis data:
+${ragContext}${contextInfo}${fullViolationContext}
+Instructions: When explaining violations, cite the specific law sections provided above. Do not invent citations.`,
+            },
+            ...(messages?.map((m: any) => ({
+              role: m.role as "user" | "assistant",
+              content: m.content,
+            })) || []),
+          ],
+          max_completion_tokens: 4000,
+        });
+
+        assistantResponse =
+          completion.choices[0]?.message?.content ||
+          "Sorry, I couldn't generate a response.";
+      } catch (openaiError) {
+        console.error("OpenAI API error:", openaiError);
+        throw openaiError;
+      }
+
+      // Extract citations from formatted response
+      const citationRegex = /\[Citation: (.+?) \| (.+?) \| (.+?)\]/g;
+      let match;
+      while ((match = citationRegex.exec(assistantResponse)) !== null) {
+        citations.push({
+          title: match[1],
+          url: match[2],
+          snippet: match[3],
+        });
+      }
+      // Remove citation markers from response
+      assistantResponse = assistantResponse.replace(citationRegex, "").trim();
     }
 
-    // Extract citations from formatted response
-    const citationRegex = /\[Citation: (.+?) \| (.+?) \| (.+?)\]/g;
-    let match;
-    while ((match = citationRegex.exec(assistantResponse)) !== null) {
-      citations.push({
-        title: match[1],
-        url: match[2],
-        snippet: match[3],
-      });
-    }
-    // Remove citation markers from response
-    assistantResponse = assistantResponse.replace(citationRegex, "").trim();
-
-    // Save assistant response
+    // Save assistant response. When the agent produced a correction preview,
+    // persist the same copilot metadata the fast-path writes so the card
+    // rehydrates on reload.
     const { error: assistantMsgError } = await supabaseAdmin
       .from("chat_messages")
       .insert({
@@ -426,6 +466,17 @@ Instructions: When explaining violations, cite the specific law sections provide
         content: assistantResponse,
         citations: citations,
         file_urls: null,
+        metadata: {
+          ...(copilotResponse
+            ? {
+                copilot: true,
+                actionId: copilotResponse.actionId,
+                preview: copilotResponse.preview,
+                intent: copilotResponse.intent,
+              }
+            : {}),
+          ...(agentSteps.length ? { steps: agentSteps } : {}),
+        },
       });
 
     if (assistantMsgError) {
@@ -437,6 +488,8 @@ Instructions: When explaining violations, cite the specific law sections provide
       chatSessionId: sessionId,
       response: assistantResponse,
       citations,
+      ...(agentSteps.length ? { steps: agentSteps } : {}),
+      ...(copilotResponse ? { copilotResponse } : {}),
     });
   } catch (error) {
     console.error("Chat API error:", error);

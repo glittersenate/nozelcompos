@@ -26,6 +26,7 @@ import {
 } from "@/components/copilot-preview-card";
 import { CopilotDownloadCard } from "@/components/copilot-download-card";
 import { CopilotLoadingState } from "@/components/copilot-loading-state";
+import { CopilotMessageTrace } from "@/components/copilot-message-trace";
 import {
   Dialog,
   DialogContent,
@@ -54,6 +55,7 @@ interface Message {
   citations: Array<{ title: string; url: string; snippet: string }>;
   file_urls: string[] | null;
   created_at: string;
+  steps?: string[];
   copilotData?: {
     type: "preview";
     preview: CorrectionPreview;
@@ -82,10 +84,9 @@ const COPILOT_EXAMPLES = [
 function ChainOfThought() {
   const [activeStep, setActiveStep] = useState(0);
   const steps = [
-    "Analyzing user query context...",
-    "Querying California Labor Code RAG vector database...",
-    "Retrieving statutory precedents and Section 510 citations...",
-    "Formulating compliance analysis recommendations..."
+    "Understanding your request...",
+    "Working through the check data...",
+    "Composing your answer...",
   ];
 
   useEffect(() => {
@@ -115,7 +116,7 @@ function ChainOfThought() {
       <div className="w-full max-w-[85%] rounded-md bg-card border border-border px-5 py-4 space-y-3.5 shadow-sm">
         <div className="flex items-center gap-2.5">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
-          <span className="text-xs font-medium tracking-tight text-foreground/80">Compliance Assistant is thinking...</span>
+          <span className="text-xs font-medium tracking-tight text-foreground/80">Olga is thinking...</span>
         </div>
         
         <div className="border-l border-border pl-3 ml-1.5 space-y-2.5">
@@ -200,6 +201,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
             ...message,
             copilotData,
             downloads,
+            steps: metadata.steps,
           };
         });
 
@@ -338,6 +340,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
           citations: data.citations || [],
           file_urls: null,
           created_at: new Date().toISOString(),
+          steps: data.steps,
           copilotData: data.copilotResponse
             ? {
                 type: data.copilotResponse.type,
@@ -604,10 +607,10 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
           </div>
           <div className="leading-tight">
             <h3 className="text-sm font-medium text-foreground">
-              Compliance Assistant
+              Olga
             </h3>
             <p className="text-[10px] font-normal uppercase tracking-[0.18em] text-muted-foreground">
-              California · Labor Code
+              Compliance Agent · California
             </p>
           </div>
         </div>
@@ -705,7 +708,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                 Two lines: a quiet uppercase eyebrow and a real h1 that
                 describes what the assistant does. */}
             <p className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
-              Compliance Assistant
+              Olga · Compliance Agent
             </p>
             <h2 className="mt-3 text-balance text-xl font-medium tracking-tight text-foreground">
               Ask about California payroll
@@ -917,29 +920,10 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
                       {message.content}
                     </ReactMarkdown>
                   </div>
-                  {message.citations && message.citations.length > 0 && (
-                    <div className="mt-4 border-t border-border/40 pt-3 space-y-2">
-                      <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.15em] text-muted-foreground">
-                        <span>Citations & Sources</span>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {message.citations.map((citation, citIdx) => (
-                          <a
-                            key={citIdx}
-                            href={citation.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded bg-muted/60 hover:bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground border border-border/50 transition-colors"
-                          >
-                            <span className="font-mono text-[9px] bg-foreground/10 px-1 rounded-sm text-foreground">
-                              {citIdx + 1}
-                            </span>
-                            {citation.title}
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  <CopilotMessageTrace
+                    steps={message.steps}
+                    citations={message.citations}
+                  />
                 </div>
               </div>
             );
@@ -1063,9 +1047,10 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
       <Dialog open={showHelp} onOpenChange={setShowHelp}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Copilot Command Help</DialogTitle>
+            <DialogTitle>Olga — Command Help</DialogTitle>
             <DialogDescription>
-              Use these commands to generate correction previews and downloads.
+              Ask in plain English, or use these commands to generate correction
+              previews and downloads.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-sm">
@@ -1096,12 +1081,13 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
           <div className="max-w-md rounded-md border border-border bg-card p-6">
             <h4 className="text-base font-medium text-foreground">
-              Welcome to Compliance Copilot
+              Meet Olga, your compliance agent
             </h4>
             <p className="mt-2 text-sm text-muted-foreground">
-              Copilot helps you generate correction previews and downloadable
-              files. Use commands like "Fix CA overtime violations" to get a
-              preview card with next steps.
+              Olga can scan violations, look up the Labor Code, estimate PAGA
+              exposure, and prepare correction files. Ask in plain English, or
+              use a command like "Fix CA overtime violations" to get a preview
+              card with next steps.
             </p>
             <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
               <li>· Review the preview summary and breakdown.</li>

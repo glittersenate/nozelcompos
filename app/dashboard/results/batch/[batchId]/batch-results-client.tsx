@@ -109,10 +109,10 @@ export function BatchResultsClient({
               type="button"
               onClick={() => setShowChat(true)}
               className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-accent"
-              aria-label="Open Compliance Assistant"
+              aria-label="Open Olga, your compliance agent"
             >
               <MessageSquare className="h-4 w-4" />
-              <span className="hidden sm:inline">Compliance Assistant</span>
+              <span className="hidden sm:inline">Ask Olga</span>
             </button>
           )}
         </div>
