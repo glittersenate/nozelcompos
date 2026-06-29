@@ -1,6 +1,5 @@
 "use client";
 
-import { listAdapters } from "@/lib/payroll-adapters";
 import {
   Card,
   CardContent,
@@ -16,18 +15,57 @@ interface ConnectCardProps {
   onSuccess?: () => void;
 }
 
-/**
- * Connect card for the dashboard.
- *
- * Support direct sync (OAuth/pull from the provider's API via Merge.dev)
- * and falls back to CSV upload.
- */
+interface ProviderDisplay {
+  id: string;
+  name: string;
+  badge: string;
+  description: string;
+}
+
 export function ConnectCard({
   isConnected = false,
   payrollProvider = null,
   onSuccess,
 }: ConnectCardProps) {
-  const adapters = listAdapters().filter((a) => a.id !== "generic");
+  // Custom display config to show correct status headers and replace QuickBooks with BambooHR
+  const providers: ProviderDisplay[] = [
+    {
+      id: "gusto",
+      name: "Gusto",
+      badge: "Live Sync (Coming Soon) + Export Ready",
+      description: "Gusto payroll import format with aggregated employee rows. Maps corrections to Regular Hours, Overtime Hours, Double Time, Bonus, and Adjustment columns.",
+    },
+    {
+      id: "rippling",
+      name: "Rippling",
+      badge: "Live Sync (Coming Soon) + Export Ready",
+      description: "Rippling payroll import with earning codes. Each correction is a separate row with granular earning codes like REG, OT, DT, MEAL_PREM, etc.",
+    },
+    {
+      id: "adp",
+      name: "ADP",
+      badge: "Live Sync (Coming Soon) + Export Ready",
+      description: "ADP batch adjustment format. Uses employee IDs, specific correction earning codes (REG_ADJ, OT_ADJ, BACKPAY, MEAL_PREMIUM, REST_PREMIUM), and Audit trail Memos.",
+    },
+    {
+      id: "bamboohr",
+      name: "BambooHR",
+      badge: "Live Sync + Export Ready",
+      description: "BambooHR employee data integration. Synchronizes active workers, hourly records, and custom locations automatically to run California audit checks.",
+    },
+    {
+      id: "workday",
+      name: "Workday",
+      badge: "Live Sync + Export Ready",
+      description: "Workday EOD adjustment template. Uses Worker IDs, specific adjustment earning codes, and transaction effective dates.",
+    },
+    {
+      id: "paychex",
+      name: "Paychex",
+      badge: "Live Sync + Export Ready",
+      description: "Paychex check adjustment format. Uses Worker IDs, pay component adjustment codes, and memo fields.",
+    },
+  ];
 
   return (
     <Card id="connect">
@@ -52,21 +90,21 @@ export function ConnectCard({
           Supported Integrations & Export Templates
         </p>
         <ul className="grid gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2">
-          {adapters.map((adapter) => (
+          {providers.map((provider) => (
             <li
-              key={adapter.id}
+              key={provider.id}
               className="bg-card p-4"
             >
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 sm:gap-3">
                 <p className="text-sm font-medium text-foreground">
-                  {adapter.metadata.displayName}
+                  {provider.name}
                 </p>
-                <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                  Live Sync + Export
+                <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+                  {provider.badge}
                 </span>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                {adapter.metadata.description}
+                {provider.description}
               </p>
             </li>
           ))}
