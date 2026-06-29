@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, Loader2, Play, AlertCircle, CheckCircle } from "lucide-react";
+import { RefreshCw, Loader2 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 
@@ -15,14 +15,18 @@ export function SyncPayrollButton({ onSyncComplete, lastSyncedAt }: SyncPayrollB
   const [syncing, setSyncing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [statusMessage, setStatusMessage] = useState("");
+  const [mounted, setMounted] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleSync = async () => {
     setSyncing(true);
     setProgress(5);
     setStatusMessage("Authenticating with payroll provider...");
 
-    // Smooth progress simulation during the synchronous API call
     const progressInterval = setInterval(() => {
       setProgress((prev) => {
         if (prev < 20) {
@@ -90,6 +94,8 @@ export function SyncPayrollButton({ onSyncComplete, lastSyncedAt }: SyncPayrollB
     }
   };
 
+  const formattedDate = mounted && lastSyncedAt ? new Date(lastSyncedAt).toLocaleString() : "";
+
   return (
     <div className="space-y-4 w-full max-w-md">
       {!syncing ? (
@@ -98,9 +104,9 @@ export function SyncPayrollButton({ onSyncComplete, lastSyncedAt }: SyncPayrollB
             <RefreshCw className="h-4 w-4" />
             Sync Latest Payroll
           </Button>
-          {lastSyncedAt && (
+          {formattedDate && (
             <p className="text-xs text-muted-foreground">
-              Last synced: {new Date(lastSyncedAt).toLocaleString()}
+              Last synced: {formattedDate}
             </p>
           )}
         </div>
