@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
       analysisId,
       fileUrl,
       metadata = {},
+      stream: wantsStream = false,
     } = await req.json();
 
     if (!message || typeof message !== "string") {
@@ -366,6 +367,97 @@ export async function POST(req: NextRequest) {
       const tail = agentHistory[agentHistory.length - 1];
       if (tail && tail.role === "user" && tail.content === message) {
         agentHistory.pop();
+      }
+
+      // ── Streaming variant (opt-in) ────────────────────────────────────
+      // When the client asks for a stream, return a live SSE feed: one
+      // `step` event per tool as it fires, then a `done` event carrying the
+      // same payload the JSON path returns. If the client does NOT ask for a
+      // stream, we fall through to the unchanged JSON agent path below.
+      if (wantsStream) {
+        const sessionForStream = sessionId;
+        const encoder = new TextEncoder();
+        const sseStream = new ReadableStream({
+          async start(controller) {
+            const send = (event: Record<string, any>) =>
+              controller.enqueue(
+                encoder.encode(`data: ${JSON.stringify(event)}\n\n`),
+              );
+
+            try {
+              const agentResult = await runComplianceAgent({
+                message,
+                userId,
+                analysisId,
+                history: agentHistory,
+                checkContext: { summary: contextInfo, cityFilter, checkDate },
+                onStep: (toolName) => send({ type: "step", tool: toolName }),
+              });
+
+              const finalResponse =
+                agentResult.response ||
+                "Sorry, I couldn't generate a response.";
+              const finalCitations = agentResult.citations || [];
+              const finalSteps = agentResult.steps || [];
+              const finalCopilot = agentResult.copilotResponse || null;
+
+              // Persist the assistant message (same shape as the JSON path).
+              const { error: saveError } = await supabaseAdmin
+                .from("chat_messages")
+                .insert({
+                  chat_session_id: sessionForStream,
+                  role: "assistant",
+                  content: finalResponse,
+                  citations: finalCitations,
+                  file_urls: null,
+                  metadata: {
+                    ...(finalCopilot
+                      ? {
+                          copilot: true,
+                          actionId: finalCopilot.actionId,
+                          preview: finalCopilot.preview,
+                          intent: finalCopilot.intent,
+                        }
+                      : {}),
+                    ...(finalSteps.length ? { steps: finalSteps } : {}),
+                  },
+                });
+              if (saveError) {
+                console.error(
+                  "Error saving streamed assistant message:",
+                  saveError,
+                );
+              }
+
+              send({
+                type: "done",
+                success: true,
+                chatSessionId: sessionForStream,
+                response: finalResponse,
+                citations: finalCitations,
+                steps: finalSteps,
+                ...(finalCopilot ? { copilotResponse: finalCopilot } : {}),
+              });
+            } catch (streamErr) {
+              console.error("Streaming agent error:", streamErr);
+              send({
+                type: "error",
+                error: "Sorry, I couldn't process your message.",
+              });
+            } finally {
+              controller.close();
+            }
+          },
+        });
+
+        return new Response(sseStream, {
+          headers: {
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-cache, no-transform",
+            Connection: "keep-alive",
+            "X-Accel-Buffering": "no",
+          },
+        });
       }
 
       const agentResult = await runComplianceAgent({

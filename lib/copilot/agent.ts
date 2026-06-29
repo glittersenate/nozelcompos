@@ -44,6 +44,11 @@ export interface RunAgentInput {
     cityFilter?: string;
     checkDate: Date;
   };
+  /**
+   * Optional: fired the moment each tool begins executing, so a streaming
+   * caller can surface the real step live. Omitting it changes nothing.
+   */
+  onStep?: (toolName: string) => void;
 }
 
 export interface RunAgentResult {
@@ -143,6 +148,7 @@ export async function runComplianceAgent(
             args = {};
           }
           steps.push(call.function.name);
+          input.onStep?.(call.function.name);
           const output = await executeTool(call.function.name, args, ctx);
           return { call, output };
         }),

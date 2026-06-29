@@ -40,7 +40,7 @@ const STEP_META: Record<
   prepare_corrections: { label: "Prepared corrections", Icon: FileEdit },
 };
 
-function labelFor(step: string) {
+export function labelFor(step: string) {
   return (
     STEP_META[step] ?? {
       label: step.replace(/_/g, " "),

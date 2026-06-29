@@ -26,7 +26,10 @@ import {
 } from "@/components/copilot-preview-card";
 import { CopilotDownloadCard } from "@/components/copilot-download-card";
 import { CopilotLoadingState } from "@/components/copilot-loading-state";
-import { CopilotMessageTrace } from "@/components/copilot-message-trace";
+import {
+  CopilotMessageTrace,
+  labelFor,
+} from "@/components/copilot-message-trace";
 import {
   Dialog,
   DialogContent,
@@ -148,11 +151,54 @@ function ChainOfThought() {
   );
 }
 
+function LiveThinking({ steps }: { steps: string[] }) {
+  return (
+    <div className="flex justify-start">
+      <div className="w-full max-w-[85%] rounded-md bg-card border border-border px-5 py-4 space-y-3.5 shadow-sm">
+        <div className="flex items-center gap-2.5">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+          <span className="text-xs font-medium tracking-tight text-foreground/80">
+            Olga is working...
+          </span>
+        </div>
+
+        <div className="border-l border-border pl-3 ml-1.5 space-y-2.5">
+          {steps.map((step, idx) => {
+            const isActive = idx === steps.length - 1;
+            const { label } = labelFor(step);
+            return (
+              <div
+                key={`${step}-${idx}`}
+                className={cn(
+                  "flex items-center gap-2 text-xs transition-opacity duration-300",
+                  isActive
+                    ? "text-foreground font-medium"
+                    : "text-muted-foreground/75",
+                )}
+              >
+                {isActive ? (
+                  <Loader2 className="h-3 w-3 animate-spin text-foreground shrink-0" />
+                ) : (
+                  <span className="text-muted-foreground/60 font-semibold shrink-0">
+                    ✓
+                  </span>
+                )}
+                <span>{label}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
   const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [streamingSteps, setStreamingSteps] = useState<string[]>([]);
   const [chatSessionId, setChatSessionId] = useState<string | null>(null);
   const [lastMessageId, setLastMessageId] = useState<string | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
@@ -312,6 +358,44 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
     setMessages((prev) => [...prev, userMessage]);
     setInputValue("");
     setIsLoading(true);
+    setStreamingSteps([]);
+
+    // Turns a success payload (from a JSON response OR a stream `done` event)
+    // into the rendered assistant message. Shared so both transports behave
+    // identically.
+    const applyAssistantData = (data: any) => {
+      if (!chatSessionId && data.chatSessionId) {
+        setChatSessionId(data.chatSessionId);
+      }
+
+      const assistantMessage: Message = {
+        id: `assistant-${Date.now()}`,
+        role: "assistant",
+        content: data.response,
+        citations: data.citations || [],
+        file_urls: null,
+        created_at: new Date().toISOString(),
+        steps: data.steps,
+        copilotData: data.copilotResponse
+          ? {
+              type: data.copilotResponse.type,
+              preview: data.copilotResponse.preview,
+              actionId: data.copilotResponse.actionId,
+              intent: data.copilotResponse.intent,
+            }
+          : undefined,
+      };
+
+      setMessages((prev) => [...prev, assistantMessage]);
+      setLastMessageId(assistantMessage.id);
+      if (data.copilotResponse?.actionId) {
+        setCurrentActionId(data.copilotResponse.actionId);
+      }
+      setShowSuggestions(false);
+      if (showHistory) {
+        fetchChatHistory();
+      }
+    };
 
     try {
       const response = await fetch("/api/chat", {
@@ -321,51 +405,59 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
           message,
           chatSessionId,
           analysisId,
-
           metadata,
+          stream: true,
         }),
       });
 
-      const data = await response.json();
+      const contentType = response.headers.get("content-type") || "";
 
-      if (data.success) {
-        if (!chatSessionId) {
-          setChatSessionId(data.chatSessionId);
+      if (contentType.includes("text/event-stream") && response.body) {
+        // ── Live streaming path: light up each real tool as it fires ──────
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let finalData: any = null;
+        let streamError: string | null = null;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split("\n\n");
+          buffer = parts.pop() || "";
+          for (const part of parts) {
+            const line = part.replace(/^data:\s*/, "").trim();
+            if (!line) continue;
+            let evt: any;
+            try {
+              evt = JSON.parse(line);
+            } catch {
+              continue;
+            }
+            if (evt.type === "step") {
+              setStreamingSteps((prev) => [...prev, evt.tool]);
+            } else if (evt.type === "done") {
+              finalData = evt;
+            } else if (evt.type === "error") {
+              streamError = evt.error || "Failed to send message";
+            }
+          }
         }
 
-        const assistantMessage: Message = {
-          id: `assistant-${Date.now()}`,
-          role: "assistant",
-          content: data.response,
-          citations: data.citations || [],
-          file_urls: null,
-          created_at: new Date().toISOString(),
-          steps: data.steps,
-          copilotData: data.copilotResponse
-            ? {
-                type: data.copilotResponse.type,
-                preview: data.copilotResponse.preview,
-                actionId: data.copilotResponse.actionId,
-                intent: data.copilotResponse.intent,
-              }
-            : undefined,
-        };
-
-        setMessages((prev) => [...prev, assistantMessage]);
-        setLastMessageId(assistantMessage.id);
-        if (data.copilotResponse?.actionId) {
-          setCurrentActionId(data.copilotResponse.actionId);
-        }
-
-        // Hide suggestions after first message
-        setShowSuggestions(false);
-
-        // Refresh history after successful message
-        if (showHistory) {
-          fetchChatHistory();
+        if (finalData) {
+          applyAssistantData(finalData);
+        } else {
+          throw new Error(streamError || "Failed to send message");
         }
       } else {
-        throw new Error(data.error || "Failed to send message");
+        // ── Non-streaming path: fast-path command, fallback user, file save ──
+        const data = await response.json();
+        if (data.success) {
+          applyAssistantData(data);
+        } else {
+          throw new Error(data.error || "Failed to send message");
+        }
       }
     } catch (error) {
       console.error("Error sending message:", error);
@@ -380,6 +472,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
+      setStreamingSteps([]);
     }
   };
 
@@ -938,9 +1031,12 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               </div>
             </div>
           )}
-          {isLoading && (
-            <ChainOfThought />
-          )}
+          {isLoading &&
+            (streamingSteps.length > 0 ? (
+              <LiveThinking steps={streamingSteps} />
+            ) : (
+              <ChainOfThought />
+            ))}
           <div />
         </div>
       </div>
