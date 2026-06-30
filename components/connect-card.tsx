@@ -36,6 +36,12 @@ export function ConnectCard({
       description: "Gusto payroll import format with aggregated employee rows. Maps corrections to Regular Hours, Overtime Hours, Double Time, Bonus, and Adjustment columns.",
     },
     {
+      id: "rippling",
+      name: "Rippling",
+      badge: "Live Sync (Coming Soon) + Export Ready",
+      description: "Rippling payroll import with earning codes. Each correction is a separate row with granular earning codes like REG, OT, DT, MEAL_PREM, etc.",
+    },
+    {
       id: "adp",
       name: "ADP",
       badge: "Live Sync (Coming Soon) + Export Ready",
