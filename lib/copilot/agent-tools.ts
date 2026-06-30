@@ -65,6 +65,17 @@ const VIOLATION_TYPE_ENUM = [
 
 const SEVERITY_ENUM = ["critical", "high", "medium", "low"];
 
+/** Payroll systems we ship adapters for. Mirrors lib/payroll-adapters/types.ts
+ * but is duplicated here so the tool schema lives next to its executor. */
+const PAYROLL_SYSTEM_ENUM = [
+  "adp",
+  "gusto",
+  "paychex",
+  "workday",
+  "quickbooks",
+  "generic",
+] as const;
+
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 /** Cast a DB Violation to the ViolationResult shape the math layers expect. */
@@ -105,12 +116,14 @@ function chunkToCitation(chunk: {
 
 // ─── Tool result type ────────────────────────────────────────────────────────
 
+// ─── Tool result type ────────────────────────────────────────────────────────
+
 /**
  * Some tools carry side-channel data the agent loop consumes but the model
- * should not see verbatim (citations, the copilot preview). Executors return
- * the model-facing payload directly; the two special tools below attach
- * `__citations` / `__copilotResponse` which the loop strips before sending
- * the result back to the model.
+ * should not see verbatim (citations, the copilot preview, a generated CSV
+ * download). Executors return the model-facing payload directly; the special
+ * tools attach `__citations` / `__copilotResponse` which the loop strips
+ * before sending the result back to the model.
  */
 export interface CopilotPreviewResponse {
   type: "preview";
@@ -118,6 +131,24 @@ export interface CopilotPreviewResponse {
   actionId: string;
   intent: ParsedIntent;
 }
+
+/**
+ * Direct download (skip the preview card). The chat UI renders this via the
+ * existing CopilotDownloadCard — `content` is base64-encoded to match the
+ * contract of /api/copilot/generate, so the browser File API gets the raw
+ * CSV bytes on decode.
+ */
+export interface CopilotDownloadResponse {
+  type: "download";
+  system: string;
+  employeeCount: number;
+  correctionCount: number;
+  csv: { content: string; filename: string; mimeType: "text/csv" };
+}
+
+export type CopilotResponse =
+  | CopilotPreviewResponse
+  | CopilotDownloadResponse;
 
 // ─── Executors ───────────────────────────────────────────────────────────────
 
@@ -360,6 +391,11 @@ async function prepareCorrections(
     },
   );
 
+  if (!workflow.actionId) {
+    // Should never happen — prepare_corrections always persists.
+    return { error: "Failed to create correction workflow" };
+  }
+
   const copilotResponse: CopilotPreviewResponse = {
     type: "preview",
     preview: workflow.preview,
@@ -379,6 +415,111 @@ async function prepareCorrections(
   };
 }
 
+/**
+ * Generate a correction CSV directly (skip the preview card + Generate
+ * button). Backs natural-language requests like "Export the overtime
+ * corrections as ADP" or "Download John Smith's QuickBooks file".
+ *
+ * Filtering mirrors prepare_corrections plus an optional employee-name
+ * substring match. No `copilot_actions` DB row is created — these are
+ * ad-hoc, single-shot downloads, not actions that need replay.
+ */
+async function exportCorrections(
+  args: {
+    system: string;
+    violationType?: string;
+    employeeName?: string;
+  },
+  ctx: AgentToolContext,
+) {
+  const system = args.system;
+  if (!PAYROLL_SYSTEM_ENUM.includes(system as (typeof PAYROLL_SYSTEM_ENUM)[number])) {
+    return {
+      error: `Unsupported payroll system: "${system}". Supported: ${PAYROLL_SYSTEM_ENUM.join(
+        ", ",
+      )}.`,
+    };
+  }
+
+  // Reuse the same violation query the preview tool uses.
+  const result = await queryViolations({
+    analysisId: ctx.analysisId,
+    violationType: args.violationType,
+    state: "CA",
+  });
+
+  let violations = result.violations;
+
+  if (args.employeeName) {
+    const needle = args.employeeName.trim().toLowerCase();
+    violations = violations.filter((v) =>
+      (v.employee_name || "").toLowerCase().includes(needle),
+    );
+  }
+
+  if (violations.length === 0) {
+    const filterDesc = [
+      args.violationType ? `${args.violationType} violations` : "violations",
+      args.employeeName ? `for "${args.employeeName}"` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return {
+      found: false,
+      message: `No ${filterDesc} found to export.`,
+    };
+  }
+
+  // Direct CSV, no preview step, no DB row.
+  const workflow = await createCorrectionWorkflow(
+    {
+      analysisId: ctx.analysisId,
+      violations,
+      state: "CA",
+      violationType: args.violationType ?? undefined,
+    },
+    ctx.userId,
+    { persistAction: false },
+  );
+
+  // Paychex gets its own .pay extension as a common Paychex Flex convention
+  // for batch files; everything else is .csv to match how the existing
+  // /api/corrections/generate endpoint names downloads.
+  const isPaychex = system === "paychex";
+  const ext = isPaychex ? "pay" : "csv";
+  const date = new Date().toISOString().split("T")[0];
+  const typeSegment = args.violationType ?? "all";
+  const employeeSegment = args.employeeName
+    ? `-${args.employeeName.toLowerCase().replace(/\s+/g, "-")}`
+    : "";
+  const filename = `nozel-corrections-${system}-${typeSegment}${employeeSegment}-${date}.${ext}`;
+
+  // Read the raw CSV through the same adapter path the preview card uses.
+  const csvText = await workflow.generateCSV(system as any);
+
+  // Base64 the payload — CopilotDownloadCard expects base64 (it calls atob
+  // before constructing the blob). Matches the /api/copilot/generate contract.
+  const csv = Buffer.from(csvText, "utf8").toString("base64");
+
+  const copilotResponse: CopilotDownloadResponse = {
+    type: "download",
+    system,
+    employeeCount: workflow.preview.employeeCount,
+    correctionCount: workflow.preview.violationCount,
+    csv: { content: csv, filename, mimeType: "text/csv" },
+  };
+
+  return {
+    // Model-facing: just enough for a one-liner confirmation.
+    exported: true,
+    system,
+    employeesAffected: workflow.preview.employeeCount,
+    correctionCount: workflow.preview.violationCount,
+    // Side-channel: the loop turns this into a download card.
+    __copilotResponse: copilotResponse,
+  };
+}
+
 // ─── Registry ────────────────────────────────────────────────────────────────
 
 type ToolExecutor = (
@@ -393,6 +534,7 @@ export const TOOL_EXECUTORS: Record<string, ToolExecutor> = {
   estimate_paga_exposure: estimatePagaExposure,
   compare_to_previous_check: compareToPreviousCheck,
   prepare_corrections: prepareCorrections,
+  export_corrections: exportCorrections,
 };
 
 /**
@@ -531,6 +673,36 @@ export const AGENT_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
             description: "Two-letter state code. Defaults to CA.",
           },
         },
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "export_corrections",
+      description:
+        "Generate a correction CSV file ready for direct import into the user's payroll system and deliver it as a download. Use this when the user asks to EXPORT, DOWNLOAD, or GENERATE a file — this skips the preview card and delivers the file immediately. Supports adp, gusto, paychex, workday, quickbooks, generic. Optional filters: violationType (one of the categories above) and employeeName (partial match).",
+      parameters: {
+        type: "object",
+        properties: {
+          system: {
+            type: "string",
+            enum: [...PAYROLL_SYSTEM_ENUM],
+            description: "Target payroll system for the CSV format.",
+          },
+          violationType: {
+            type: "string",
+            enum: VIOLATION_TYPE_ENUM,
+            description:
+              "Optional — export only one violation category instead of all.",
+          },
+          employeeName: {
+            type: "string",
+            description:
+              "Optional — partial employee name match, exports only that person's corrections.",
+          },
+        },
+        required: ["system"],
       },
     },
   },

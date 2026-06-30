@@ -10,7 +10,7 @@
 import Papa from "papaparse";
 import { EarningType, type PayrollCorrection } from "../correction-model";
 import type { PayrollAdapter, AdapterMetadata } from "./types";
-import { formatCurrency, formatHours, sanitizeEmployeeId } from "./utils";
+import { formatCurrency, formatHours, sanitizeEmployeeId, summarizeReasonForCsv } from "./utils";
 
 // ─── Column Definitions ───────────────────────────────────────────────────────
 
@@ -26,22 +26,25 @@ const COLUMNS = [
 
 // ─── Earning Code Map ─────────────────────────────────────────────────────────
 
+// ADP Workforce Now standard earning codes. These are the short codes ADP
+// ships with; an employer with custom code setup may need to remap, but these
+// are the correct defaults (REG/OVT/DT) rather than invented "_ADJ" suffixes.
 const ADP_EARNING_CODES: Record<EarningType, string> = {
-  [EarningType.REGULAR]: "REG_ADJ", // Never overwrite normal REG
-  [EarningType.OVERTIME]: "OT_ADJ",
-  [EarningType.DOUBLE_OVERTIME]: "OT2_ADJ",
-  [EarningType.ADJUSTMENT]: "BACKPAY",
-  [EarningType.MEAL_BREAK_PREMIUM]: "MEAL_PREMIUM",
-  [EarningType.SPLIT_SHIFT_PREMIUM]: "SPLIT_PREMIUM",
-  [EarningType.REST_BREAK_PREMIUM]: "REST_PREMIUM",
-  [EarningType.REPORTING_TIME_PAY]: "WAITTIME",
-  [EarningType.SPREAD_OF_HOURS_PAY]: "MISC_ADJ",
-  [EarningType.ON_CALL_PAY]: "MISC_ADJ",
-  [EarningType.CALL_IN_PAY]: "MISC_ADJ",
-  [EarningType.FINAL_WAGES_PENALTY]: "WAITTIME",
-  [EarningType.SICK_LEAVE_PAY]: "SICK_ADJ",
-  [EarningType.VACATION_PAYOUT]: "VAC_ADJ",
-  [EarningType.BACK_WAGES]: "BACKPAY",
+  [EarningType.REGULAR]: "REG",
+  [EarningType.OVERTIME]: "OVT",
+  [EarningType.DOUBLE_OVERTIME]: "DT",
+  [EarningType.ADJUSTMENT]: "BAK",
+  [EarningType.MEAL_BREAK_PREMIUM]: "MPREM",
+  [EarningType.SPLIT_SHIFT_PREMIUM]: "SPREM",
+  [EarningType.REST_BREAK_PREMIUM]: "RPREM",
+  [EarningType.REPORTING_TIME_PAY]: "WAIT",
+  [EarningType.SPREAD_OF_HOURS_PAY]: "MISC",
+  [EarningType.ON_CALL_PAY]: "MISC",
+  [EarningType.CALL_IN_PAY]: "MISC",
+  [EarningType.FINAL_WAGES_PENALTY]: "WAIT",
+  [EarningType.SICK_LEAVE_PAY]: "SIC",
+  [EarningType.VACATION_PAYOUT]: "VAC",
+  [EarningType.BACK_WAGES]: "BAK",
 };
 
 // ─── Internal row type ────────────────────────────────────────────────────────
@@ -78,12 +81,15 @@ export class ADPAdapter implements PayrollAdapter {
 
       return {
         EmployeeID: empId,
-        EarningCode: ADP_EARNING_CODES[c.earning_type] || "MISC_ADJ",
+        EarningCode: ADP_EARNING_CODES[c.earning_type] || "MISC",
         Hours: formatHours(c.hours),
         Rate: c.rate !== null ? formatCurrency(c.rate) : "",
         Amount: formatCurrency(c.amount),
         CheckDate: checkDate,
-        Memo: `Nozel Compliance Adj: ${c.reason || c.violation_type}`,
+        // Short audit memo — ADP's Memo column is read by payroll ops;
+        // a 300-char violation write-up makes the row unreadable.
+        // `summarizeReasonForCsv` caps at the first sentence (~80 chars).
+        Memo: `Nozel: ${summarizeReasonForCsv(c.reason || c.violation_type)}`,
       };
     });
 
@@ -102,7 +108,7 @@ export class ADPAdapter implements PayrollAdapter {
     return {
       displayName: "ADP",
       description:
-        "ADP batch adjustment format. Uses employee IDs, specific correction earning codes (REG_ADJ, OT_ADJ, BACKPAY, MEAL_PREMIUM, REST_PREMIUM), and Audit trail Memos.",
+        "ADP Workforce Now batch adjustment format. Uses employee IDs, ADP standard earning codes (REG, OVT, DT, BAK, MPREM), and audit-trail memos.",
       documentationUrl:
         "https://www.adp.com/resources/articles-and-insights.aspx",
       supportedEarningTypes: Object.values(EarningType),

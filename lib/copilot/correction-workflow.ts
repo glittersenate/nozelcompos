@@ -47,7 +47,10 @@ export interface CorrectionPreview {
 
 export interface CorrectionWorkflowOutput {
   preview: CorrectionPreview;
-  actionId: string;
+  /** May be undefined when `persistAction: false` — some callers (e.g. the
+   * export_corrections chat tool) just want the CSV/email outputs and don't
+   * need a copilot_actions DB row to be created. */
+  actionId?: string;
   generateCSV: (payrollSystem: PayrollSystem) => Promise<string>;
   generateEmails: () => Promise<EmailTemplate[]>;
 }
@@ -287,10 +290,6 @@ export async function createCorrectionWorkflow(
     });
 
     actionId = actionRecord.id;
-  }
-
-  if (!actionId) {
-    throw new Error("Missing actionId for correction workflow");
   }
 
   // Define CSV generator (lazy execution)

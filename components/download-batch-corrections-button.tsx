@@ -33,7 +33,7 @@ import type { CorrectionSummary } from "@/lib/correction-model";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type PayrollSystem = "gusto" | "rippling" | "adp" | "quickbooks" | "workday" | "paychex" | "generic";
+type PayrollSystem = "gusto" | "adp" | "quickbooks" | "workday" | "paychex" | "generic";
 
 interface DownloadBatchCorrectionsButtonProps {
   batchId: string;
@@ -45,7 +45,6 @@ interface DownloadBatchCorrectionsButtonProps {
 
 const PAYROLL_SYSTEMS: { value: PayrollSystem; label: string }[] = [
   { value: "gusto", label: "Gusto" },
-  { value: "rippling", label: "Rippling" },
   { value: "adp", label: "ADP" },
   { value: "quickbooks", label: "QuickBooks Payroll" },
   { value: "workday", label: "Workday" },

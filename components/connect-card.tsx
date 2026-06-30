@@ -36,16 +36,10 @@ export function ConnectCard({
       description: "Gusto payroll import format with aggregated employee rows. Maps corrections to Regular Hours, Overtime Hours, Double Time, Bonus, and Adjustment columns.",
     },
     {
-      id: "rippling",
-      name: "Rippling",
-      badge: "Live Sync (Coming Soon) + Export Ready",
-      description: "Rippling payroll import with earning codes. Each correction is a separate row with granular earning codes like REG, OT, DT, MEAL_PREM, etc.",
-    },
-    {
       id: "adp",
       name: "ADP",
       badge: "Live Sync (Coming Soon) + Export Ready",
-      description: "ADP batch adjustment format. Uses employee IDs, specific correction earning codes (REG_ADJ, OT_ADJ, BACKPAY, MEAL_PREMIUM, REST_PREMIUM), and Audit trail Memos.",
+      description: "ADP Workforce Now batch adjustment format. Uses employee IDs, ADP-standard earning codes (REG, OVT, DT, BAK, SIC, VAC, MPREM, WAIT, MISC), and audit-trail memos.",
     },
     {
       id: "bamboohr",

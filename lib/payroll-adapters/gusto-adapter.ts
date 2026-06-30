@@ -15,12 +15,16 @@ import {
   aggregateByEmployee,
   formatCurrency,
   formatHours,
-  earningTypeToDisplayName,
+  formatNotesCell,
+  earningTypeToSlug,
 } from "./utils";
 
 // ─── Column Definitions ───────────────────────────────────────────────────────
 
+// Employee ID leads the row so Gusto can match on ID when available and fall
+// back to name only when it's blank — more reliable than name-only matching.
 const COLUMNS = [
+  "Employee ID",
   "Employee Name",
   "Regular Hours",
   "Overtime Hours",
@@ -54,6 +58,7 @@ const GUSTO_EARNING_CODES: Record<EarningType, string> = {
 // ─── Internal row type ────────────────────────────────────────────────────────
 
 interface GustoRow {
+  "Employee ID": string;
   "Employee Name": string;
   "Regular Hours": string;
   "Overtime Hours": string;
@@ -88,7 +93,7 @@ export class GustoAdapter implements PayrollAdapter {
         hourlyRate: number | null;
         bonus: number;
         adjustment: number;
-        notes: string[];
+        notesEntries: Array<{ slug: string; amount: number }>;
       }
     >();
 
@@ -101,7 +106,7 @@ export class GustoAdapter implements PayrollAdapter {
         hourlyRate: null,
         bonus: 0,
         adjustment: 0,
-        notes: [],
+        notesEntries: [],
       };
 
       const gustoColumn = GUSTO_EARNING_CODES[agg.earning_type];
@@ -123,16 +128,18 @@ export class GustoAdapter implements PayrollAdapter {
           break;
         case "Bonus":
           existing.bonus += agg.total_amount;
+          existing.notesEntries.push({
+            slug: earningTypeToSlug(agg.earning_type),
+            amount: agg.total_amount,
+          });
           break;
         case "Adjustment":
           existing.adjustment += agg.total_amount;
+          existing.notesEntries.push({
+            slug: earningTypeToSlug(agg.earning_type),
+            amount: agg.total_amount,
+          });
           break;
-      }
-
-      // Collect notes for traceability
-      const label = earningTypeToDisplayName(agg.earning_type);
-      for (const reason of agg.reasons) {
-        existing.notes.push(`[${label}] ${reason}`);
       }
 
       byEmployee.set(agg.employee_id, existing);
@@ -142,6 +149,10 @@ export class GustoAdapter implements PayrollAdapter {
     const rows: GustoRow[] = [];
     for (const emp of byEmployee.values()) {
       rows.push({
+        // Left blank: our corrections carry only a name-derived slug, not a
+        // real Gusto employee ID. Blank lets Gusto match on Employee Name; the
+        // column is present so a real ID can be dropped in (e.g. via HRIS sync).
+        "Employee ID": "",
         "Employee Name": emp.name,
         "Regular Hours": formatHours(emp.regularHours || null),
         "Overtime Hours": formatHours(emp.overtimeHours || null),
@@ -150,7 +161,11 @@ export class GustoAdapter implements PayrollAdapter {
           emp.hourlyRate !== null ? formatCurrency(emp.hourlyRate) : "",
         Bonus: emp.bonus > 0 ? formatCurrency(emp.bonus) : "",
         Adjustment: emp.adjustment > 0 ? formatCurrency(emp.adjustment) : "",
-        Notes: emp.notes.join("; "),
+        // Compact audit column — one line per earning-type slug with the
+        // correction amount. Was previously a wall of full violation
+        // descriptions concatenated together, which made Gusto's Notes
+        // column unreadable.
+        Notes: formatNotesCell(emp.notesEntries),
       });
     }
 
@@ -169,7 +184,7 @@ export class GustoAdapter implements PayrollAdapter {
     return {
       displayName: "Gusto",
       description:
-        "Gusto payroll import format with aggregated employee rows. Maps corrections to Regular Hours, Overtime Hours, Double Time, Bonus, and Adjustment columns.",
+        "Gusto payroll import format with aggregated employee rows. Leads with an Employee ID column (blank → name-matched) and maps corrections to Regular Hours, Overtime Hours, Double Time, Bonus, and Adjustment columns.",
       documentationUrl: "https://support.gusto.com/article/205864507",
       supportedEarningTypes: Object.values(EarningType),
     };

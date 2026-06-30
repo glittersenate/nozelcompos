@@ -23,7 +23,7 @@ import {
   executeTool,
   type AgentToolContext,
   type ToolCitation,
-  type CopilotPreviewResponse,
+  type CopilotResponse,
 } from "@/lib/copilot/agent-tools";
 
 const MAX_ROUNDS = 6;
@@ -53,7 +53,7 @@ export interface RunAgentInput {
 export interface RunAgentResult {
   response: string;
   citations: ToolCitation[];
-  copilotResponse?: CopilotPreviewResponse;
+  copilotResponse?: CopilotResponse;
   /** Tool names invoked, in order — useful for analytics/debugging. */
   steps: string[];
 }
@@ -69,6 +69,7 @@ Guidelines:
 - When the user asks WHY something is illegal or what a law says, use look_up_law and ground your answer in the returned statute text. Never fabricate a citation.
 - For risk/penalty questions, use estimate_paga_exposure.
 - When the user wants to FIX, correct, resolve, or generate corrections, call prepare_corrections — then STOP and let them review the preview card. Do not narrate the CSV contents; the card handles that.
+- When the user wants to EXPORT, DOWNLOAD, or GENERATE a file directly (with a specific payroll system like ADP, Gusto, Workday, Paychex, QuickBooks, or Generic), call export_corrections. This skips the preview card and ships the file as a one-click download inside the chat. Optional filters: violationType and employeeName (partial match).
 - Keep answers concise and practical. Use markdown. Money figures are estimates, not legal advice.
 - This product currently covers California only.
 
@@ -138,7 +139,7 @@ export async function runComplianceAgent(
 
   const citations: ToolCitation[] = [];
   const steps: string[] = [];
-  let copilotResponse: CopilotPreviewResponse | undefined;
+  let copilotResponse: CopilotResponse | undefined;
 
   try {
     for (let round = 0; round < MAX_ROUNDS; round++) {
@@ -191,7 +192,7 @@ export async function runComplianceAgent(
         }
         if (modelFacing.__copilotResponse) {
           copilotResponse =
-            modelFacing.__copilotResponse as CopilotPreviewResponse;
+            modelFacing.__copilotResponse as CopilotResponse;
           delete modelFacing.__copilotResponse;
         }
 

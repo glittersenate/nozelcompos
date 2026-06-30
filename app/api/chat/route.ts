@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
 
           await trackPreviewShown(
             userId,
-            workflow.actionId,
+            workflow.actionId!,
             workflow.preview,
             analysisId,
           );
@@ -413,12 +413,21 @@ export async function POST(req: NextRequest) {
                   file_urls: null,
                   metadata: {
                     ...(finalCopilot
-                      ? {
-                          copilot: true,
-                          actionId: finalCopilot.actionId,
-                          preview: finalCopilot.preview,
-                          intent: finalCopilot.intent,
-                        }
+                      ? finalCopilot.type === "preview"
+                        ? {
+                            copilot: true,
+                            actionId: finalCopilot.actionId,
+                            preview: finalCopilot.preview,
+                            intent: finalCopilot.intent,
+                          }
+                        : {
+                            copilot: true,
+                            download: true,
+                            downloadSystem: finalCopilot.system,
+                            downloadEmployeeCount: finalCopilot.employeeCount,
+                            downloadCorrectionCount: finalCopilot.correctionCount,
+                            downloads: { csv: finalCopilot.csv },
+                          }
                       : {}),
                     ...(finalSteps.length ? { steps: finalSteps } : {}),
                   },
@@ -561,12 +570,21 @@ Instructions: When explaining violations, cite the specific law sections provide
         file_urls: null,
         metadata: {
           ...(copilotResponse
-            ? {
-                copilot: true,
-                actionId: copilotResponse.actionId,
-                preview: copilotResponse.preview,
-                intent: copilotResponse.intent,
-              }
+            ? copilotResponse.type === "preview"
+              ? {
+                  copilot: true,
+                  actionId: copilotResponse.actionId,
+                  preview: copilotResponse.preview,
+                  intent: copilotResponse.intent,
+                }
+              : {
+                  copilot: true,
+                  download: true,
+                  downloadSystem: copilotResponse.system,
+                  downloadEmployeeCount: copilotResponse.employeeCount,
+                  downloadCorrectionCount: copilotResponse.correctionCount,
+                  downloads: { csv: copilotResponse.csv },
+                }
             : {}),
           ...(agentSteps.length ? { steps: agentSteps } : {}),
         },

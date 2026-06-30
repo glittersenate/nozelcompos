@@ -36,7 +36,7 @@ export interface WebhookPayload {
 
 export interface CorrectionExportRequest {
   analysisId: string;
-  payrollSystem: "gusto" | "rippling" | "adp" | "quickbooks" | "generic";
+  payrollSystem: "gusto" | "adp" | "quickbooks" | "workday" | "paychex" | "generic";
 }
 
 export interface CorrectionExportResponse {

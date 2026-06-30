@@ -9,6 +9,7 @@ import {
   Calculator,
   GitCompare,
   FileEdit,
+  Download,
   Wrench,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,7 @@ const STEP_META: Record<
     Icon: GitCompare,
   },
   prepare_corrections: { label: "Prepared corrections", Icon: FileEdit },
+  export_corrections: { label: "Generated export file", Icon: Download },
 };
 
 export function labelFor(step: string) {

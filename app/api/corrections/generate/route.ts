@@ -144,7 +144,7 @@ export async function POST(req: Request) {
       if (!isValidPayrollSystem(payrollSystem)) {
         return NextResponse.json(
           {
-            error: `Invalid payroll system: "${payrollSystem}". Supported systems: gusto, rippling, adp, quickbooks, generic`,
+            error: `Invalid payroll system: "${payrollSystem}". Supported systems: adp, gusto, paychex, quickbooks, workday, generic`,
           },
           { status: 400 },
         );

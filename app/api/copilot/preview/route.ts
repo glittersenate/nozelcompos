@@ -143,7 +143,7 @@ export async function POST(req: NextRequest) {
 
       await trackPreviewShown(
         userId,
-        workflow.actionId,
+        workflow.actionId!,
         workflow.preview,
         analysisId,
       );

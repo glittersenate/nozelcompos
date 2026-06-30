@@ -951,6 +951,25 @@ function mapViolationToCorrections(v: ViolationResult): PayrollCorrection[] {
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /**
+ * Take a free-text violation reason and shrink it to one short audit line.
+ * The compliance analyzer emits descriptions that run 200-400 chars each —
+ * those are useful in chat replies but unusable in a payroll CSV cell that
+ * an employer will eyeball row-by-row.
+ *
+ * Strategy: keep the first sentence (split at `.` `!` `?` followed by a
+ * space, or at `;`), then hard-cap at `maxLen`. Avoids slicing inside a
+ * decimal like "Worked 40.5 hours" — we require whitespace after the
+ * punctuation.
+ */
+function summarizeReasonForCsv(reason: string, maxLen = 80): string {
+  if (!reason) return "";
+  const firstSentence = reason.split(/[.!?]\s|;/, 1)[0]?.trim() ?? "";
+  const candidate = firstSentence.length > 0 ? firstSentence : reason.trim();
+  if (candidate.length <= maxLen) return candidate;
+  return `${candidate.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+/**
  * Generate payroll corrections from compliance violations.
  *
  * Transforms each violation into one or more `PayrollCorrection` objects
@@ -1011,7 +1030,14 @@ export function aggregateCorrections(
     const totalHours = group.every((c) => c.hours !== null)
       ? group.reduce((sum, c) => sum + (c.hours ?? 0), 0)
       : null;
-    const combinedReasons = [...new Set(group.map((c) => c.reason))].join("; ");
+    // Dedupe reasons, then shrink each to a single short sentence. The raw
+    // violation descriptions are 200-400 chars each — great in chat replies,
+    // unusable in a payroll CSV cell. We keep enough context to identify the
+    // violation at a glance without blowing past column width.
+    const combinedReasons = [...new Set(group.map((c) => c.reason))]
+      .map((r) => summarizeReasonForCsv(r))
+      .filter(Boolean)
+      .join("; ");
     const highestSeverity = group.reduce(
       (highest, c) =>
         (severityRank[c.severity] || 0) > (severityRank[highest] || 0)

@@ -35,16 +35,18 @@ const CopilotPreviewBreakdown = dynamic(
 
 export type PayrollSystem =
   | "gusto"
-  | "rippling"
   | "adp"
   | "quickbooks"
+  | "workday"
+  | "paychex"
   | "generic";
 
 const PAYROLL_SYSTEMS: { value: PayrollSystem; label: string }[] = [
   { value: "gusto", label: "Gusto" },
-  { value: "rippling", label: "Rippling" },
   { value: "adp", label: "ADP" },
   { value: "quickbooks", label: "QuickBooks Payroll" },
+  { value: "workday", label: "Workday" },
+  { value: "paychex", label: "Paychex" },
   { value: "generic", label: "Generic / Other" },
 ];
 

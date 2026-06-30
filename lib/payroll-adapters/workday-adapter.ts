@@ -7,7 +7,7 @@
 import Papa from "papaparse";
 import { EarningType, type PayrollCorrection } from "../correction-model";
 import type { PayrollAdapter, AdapterMetadata } from "./types";
-import { formatCurrency, formatHours, sanitizeEmployeeId } from "./utils";
+import { formatCurrency, formatHours, sanitizeEmployeeId, summarizeReasonForCsv } from "./utils";
 
 const COLUMNS = [
   "Employee_ID",
@@ -15,10 +15,13 @@ const COLUMNS = [
   "Adjustment_Hours",
   "Adjustment_Rate",
   "Adjustment_Amount",
-  "Effective_Date",
+  "Period_End_Date",
   "Comment",
 ] as const;
 
+// NOTE: Workday earning codes are tenant-configured — every Workday customer
+// defines their own earning code set. The codes below are sensible defaults the
+// employer is expected to remap to their own Workday earning codes on import.
 const WORKDAY_EARNING_CODES: Record<EarningType, string> = {
   [EarningType.REGULAR]: "REG_ADJ",
   [EarningType.OVERTIME]: "OT_ADJ",
@@ -43,7 +46,7 @@ interface WorkdayRow {
   Adjustment_Hours: string;
   Adjustment_Rate: string;
   Adjustment_Amount: string;
-  Effective_Date: string;
+  Period_End_Date: string;
   Comment: string;
 }
 
@@ -59,7 +62,7 @@ export class WorkdayAdapter implements PayrollAdapter {
     const rows: WorkdayRow[] = corrections.map((c) => {
       const empId = sanitizeEmployeeId(c.employee_id);
       const today = new Date().toISOString().split("T")[0];
-      const effectiveDate = c.pay_period_end || today;
+      const periodEnd = c.pay_period_end || today;
 
       return {
         Employee_ID: empId,
@@ -67,8 +70,9 @@ export class WorkdayAdapter implements PayrollAdapter {
         Adjustment_Hours: formatHours(c.hours),
         Adjustment_Rate: c.rate !== null ? formatCurrency(c.rate) : "",
         Adjustment_Amount: formatCurrency(c.amount),
-        Effective_Date: effectiveDate,
-        Comment: `Nozel Compliance Adj: ${c.reason || c.violation_type}`,
+        Period_End_Date: periodEnd,
+        // Short audit Comment — Workday EIB Comment field is read by payroll ops.
+        Comment: `Nozel: ${summarizeReasonForCsv(c.reason || c.violation_type)}`,
       };
     });
 
@@ -87,7 +91,7 @@ export class WorkdayAdapter implements PayrollAdapter {
     return {
       displayName: "Workday",
       description:
-        "Workday EOD adjustment template. Uses Worker IDs, specific adjustment earning codes, and transaction effective dates.",
+        "Workday EIB adjustment template. Uses Worker IDs, period-end dates, and tenant-configurable earning codes (remap to your Workday setup on import).",
       supportedEarningTypes: Object.values(EarningType),
     };
   }

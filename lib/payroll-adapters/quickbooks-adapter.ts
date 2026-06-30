@@ -15,17 +15,22 @@ import {
   aggregateByEmployee,
   formatCurrency,
   formatHours,
-  earningTypeToDisplayName,
+  formatNotesCell,
+  earningTypeToSlug,
 } from "./utils";
 
 // ─── Column Definitions ───────────────────────────────────────────────────────
 
+// QuickBooks' payroll importer requires the exact header "Payroll Item" (not
+// "Item"), and QB Desktop expects a "Class" column for cost-center allocation
+// (QB Online ignores it harmlessly when blank).
 const COLUMNS = [
   "Employee",
-  "Item",
+  "Payroll Item",
   "Quantity",
   "Rate",
   "Amount",
+  "Class",
   "Memo",
 ] as const;
 
@@ -53,10 +58,11 @@ const QB_ITEM_NAMES: Record<EarningType, string> = {
 
 interface QuickBooksRow {
   Employee: string;
-  Item: string;
+  "Payroll Item": string;
   Quantity: string;
   Rate: string;
   Amount: string;
+  Class: string;
   Memo: string;
 }
 
@@ -74,20 +80,22 @@ export class QuickBooksAdapter implements PayrollAdapter {
     const aggregated = aggregateByEmployee(corrections);
 
     const rows: QuickBooksRow[] = aggregated.map((agg) => {
-      // Build memo from all reasons for full audit trail
-      const specificLabel = earningTypeToDisplayName(agg.earning_type);
       const qbItem = QB_ITEM_NAMES[agg.earning_type];
-      const memo =
-        qbItem !== specificLabel
-          ? `[${specificLabel}] ${agg.reasons.join("; ")}`
-          : agg.reasons.join("; ");
+      // Short audit memo — slug + amount, deduped per row. Was previously a
+      // concatenation of every violation description (200+ chars each), which
+      // made the Memo column unreadable in QB's importer and obscured the
+      // actual correction amount on the row.
+      const memo = formatNotesCell([
+        { slug: earningTypeToSlug(agg.earning_type), amount: agg.total_amount },
+      ]);
 
       return {
         Employee: agg.employee_name,
-        Item: qbItem,
+        "Payroll Item": qbItem,
         Quantity: formatHours(agg.total_hours || null),
         Rate: agg.rate !== null ? formatCurrency(agg.rate) : "",
         Amount: formatCurrency(agg.total_amount),
+        Class: "",
         Memo: memo,
       };
     });
@@ -107,7 +115,7 @@ export class QuickBooksAdapter implements PayrollAdapter {
     return {
       displayName: "QuickBooks Payroll",
       description:
-        "QuickBooks Desktop and Online payroll import format. Uses human-readable item names (Regular Pay, Overtime Pay, Premium Pay, Adjustment) with aggregated employee rows.",
+        "QuickBooks Desktop and Online payroll import format. Uses the required 'Payroll Item' header plus a Class column, with human-readable item names (Regular Pay, Overtime Pay, Premium Pay, Adjustment) and aggregated employee rows.",
       documentationUrl:
         "https://quickbooks.intuit.com/learn-support/en-us/payroll",
       supportedEarningTypes: Object.values(EarningType),

@@ -153,9 +153,106 @@ const EARNING_TYPE_DISPLAY_NAMES: Record<EarningType, string> = {
   [EarningType.BACK_WAGES]: "Back Wages",
 };
 
+/** Short slug for CSV audit columns — fits cleanly in a Notes/Memo/Comment
+ * cell next to a dollar amount without forcing the row to wrap. */
+const EARNING_TYPE_SLUGS: Record<EarningType, string> = {
+  [EarningType.REGULAR]: "REG",
+  [EarningType.OVERTIME]: "OT",
+  [EarningType.DOUBLE_OVERTIME]: "DT",
+  [EarningType.ADJUSTMENT]: "ADJ",
+  [EarningType.MEAL_BREAK_PREMIUM]: "MEAL",
+  [EarningType.SPLIT_SHIFT_PREMIUM]: "SPLIT",
+  [EarningType.REST_BREAK_PREMIUM]: "REST",
+  [EarningType.REPORTING_TIME_PAY]: "REPORT",
+  [EarningType.SPREAD_OF_HOURS_PAY]: "SPREAD",
+  [EarningType.ON_CALL_PAY]: "ONCALL",
+  [EarningType.CALL_IN_PAY]: "CALLIN",
+  [EarningType.FINAL_WAGES_PENALTY]: "FINAL_WAGES",
+  [EarningType.SICK_LEAVE_PAY]: "SICK",
+  [EarningType.VACATION_PAYOUT]: "VAC",
+  [EarningType.BACK_WAGES]: "BACKWAGES",
+};
+
 /**
  * Convert an EarningType enum value to a human-readable display string.
  */
 export function earningTypeToDisplayName(type: EarningType): string {
   return EARNING_TYPE_DISPLAY_NAMES[type] ?? type;
+}
+
+/**
+ * Convert an EarningType to a short audit slug — e.g. "MEAL_BREAK_PREMIUM"
+ * becomes "MEAL". Use this in CSV Notes / Memo / Comment cells where long
+ * English labels blow past column width and obscure the actual correction
+ * amounts.
+ */
+export function earningTypeToSlug(type: EarningType): string {
+  return EARNING_TYPE_SLUGS[type] ?? type;
+}
+
+/**
+ * Trim a free-text violation reason to a single short audit line. The DB
+ * reasons come from compliance-analyzer output and run 200-400 chars each
+ * — that's the right level of detail for a chat reply but far too noisy
+ * for a payroll CSV cell that the employer (or their payroll processor)
+ * will eyeball row-by-row.
+ *
+ * Strategy: take only the first sentence (stops at the first `.` or `;`)
+ * and cap the result at `maxLen` chars. Falls back to the original if no
+ * natural break is found.
+ */
+export function summarizeReasonForCsv(
+  reason: string,
+  maxLen = 80,
+): string {
+  if (!reason) return "";
+
+  // Take the first sentence (split at . ! ? followed by whitespace, or ;).
+  // Avoids slicing inside a decimal like "Worked 40.5 hours" — we require
+  // a space or end-of-string after the punctuation.
+  const firstSentence = reason.split(/[.!?]\s|;/, 1)[0]?.trim() ?? "";
+
+  const candidate = firstSentence.length > 0 ? firstSentence : reason.trim();
+  if (candidate.length <= maxLen) return candidate;
+  return `${candidate.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+/**
+ * Build a compact audit Notes cell for aggregated employee rows. Lists each
+ * unique correction type once with a short slug prefix and the original
+ * amount, deduped, then capped at `maxLen`. Employers want to scan the row
+ * and immediately see "what was corrected and how much" without parsing
+ * prose.
+ *
+ *   formatNotes([{slug:"OT", amount:120.5}, {slug:"MEAL", amount:33.57}])
+ *     → "OT $120.50; MEAL $33.57"
+ */
+export function formatNotesCell(
+  entries: Array<{ slug: string; amount: number }>,
+  maxLen = 180,
+): string {
+  // Dedupe by slug (keep first occurrence).
+  const seen = new Set<string>();
+  const parts: string[] = [];
+  for (const e of entries) {
+    if (seen.has(e.slug)) continue;
+    seen.add(e.slug);
+    parts.push(`${e.slug} $${e.amount.toFixed(2)}`);
+  }
+  const joined = parts.join("; ");
+  if (joined.length <= maxLen) return joined;
+  // Truncate gracefully — keep as many entries as fit.
+  let out = "";
+  let count = 0;
+  for (const p of parts) {
+    const next = out ? `${out}; ${p}` : p;
+    if (next.length > maxLen - 4) break;
+    out = next;
+    count += 1;
+  }
+  const remaining = parts.length - count;
+  const suffix = remaining > 0 ? `… +${remaining} more` : "";
+  // If even the first entry doesn't fit, hard truncate.
+  if (!out) return `${parts[0].slice(0, maxLen - 1)}…`;
+  return `${out}${suffix}`;
 }

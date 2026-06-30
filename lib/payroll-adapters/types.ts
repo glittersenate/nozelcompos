@@ -12,7 +12,6 @@ import type { PayrollCorrection, EarningType } from "../correction-model";
 
 export type PayrollSystem =
   | "gusto"
-  | "rippling"
   | "adp"
   | "quickbooks"
   | "workday"

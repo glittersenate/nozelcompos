@@ -233,7 +233,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
         setChatSessionId(sessionId);
         const enrichedMessages = data.messages.map((message: any) => {
           const metadata = message.metadata || {};
-          const copilotData = metadata.copilot
+          const copilotData = metadata.copilot && metadata.preview
             ? {
                 type: "preview" as const,
                 preview: metadata.preview,
@@ -242,6 +242,9 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               }
             : undefined;
 
+          // A persisted export download looks like `metadata.download: true`
+          // with `metadata.downloads: { csv: {...} }`. Anything else falls
+          // through to the legacy download shape.
           const downloads = metadata.downloads || undefined;
 
           return {
@@ -382,19 +385,24 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
         file_urls: null,
         created_at: new Date().toISOString(),
         steps: data.steps,
-        copilotData: data.copilotResponse
-          ? {
-              type: data.copilotResponse.type,
-              preview: data.copilotResponse.preview,
-              actionId: data.copilotResponse.actionId,
-              intent: data.copilotResponse.intent,
-            }
-          : undefined,
+        copilotData:
+          data.copilotResponse?.type === "preview"
+            ? {
+                type: "preview",
+                preview: data.copilotResponse.preview,
+                actionId: data.copilotResponse.actionId,
+                intent: data.copilotResponse.intent,
+              }
+            : undefined,
+        downloads:
+          data.copilotResponse?.type === "download"
+            ? { csv: data.copilotResponse.csv }
+            : undefined,
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
       setLastMessageId(assistantMessage.id);
-      if (data.copilotResponse?.actionId) {
+      if (data.copilotResponse?.type === "preview" && data.copilotResponse.actionId) {
         setCurrentActionId(data.copilotResponse.actionId);
       }
       setShowSuggestions(false);
@@ -1202,6 +1210,16 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               <ul className="list-disc pl-5 text-foreground">
                 <li>Show CA overtime violations</li>
                 <li>Show CA minimum wage violations</li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-xs font-normal uppercase tracking-wider text-muted-foreground">
+                Export commands
+              </p>
+              <ul className="list-disc pl-5 text-foreground">
+                <li>Export overtime corrections as ADP</li>
+                <li>Export meal break corrections as Gusto</li>
+                <li>Download John Smith&apos;s corrections as QuickBooks</li>
               </ul>
             </div>
           </div>
