@@ -80,7 +80,16 @@ export class GustoAdapter implements PayrollAdapter {
       return Papa.unparse({ fields: [...COLUMNS], data: [] });
     }
 
-    const aggregated = aggregateByEmployee(corrections);
+    // Drop $0 corrections (paystub, missing data flags) before aggregating —
+    // they're non-monetary and only the employer-facing preview needs to
+    // surface them. The payroll file should only carry corrections that
+    // produce a real paycheck impact.
+    const monetary = corrections.filter((c) => Math.round(c.amount * 100) !== 0);
+    if (monetary.length === 0) {
+      return Papa.unparse({ fields: [...COLUMNS], data: [] });
+    }
+
+    const aggregated = aggregateByEmployee(monetary);
 
     // Pivot: group all aggregated rows by employee, then build one flat row
     const byEmployee = new Map<

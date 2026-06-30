@@ -89,6 +89,97 @@ export function aggregateByEmployee(
   return result;
 }
 
+/**
+ * Per-row (per-code × per-employee × per-date) aggregation for adapters
+ * that emit one row per system earning code (ADP, Paychex, Workday).
+ *
+ * Why this exists separately from `aggregateByEmployee`: several of our
+ * internal EarningTypes collapse onto the same payroll-system code (e.g.
+ * `ADJUSTMENT` and `BACK_WAGES` both → ADP `BAK`). Aggregating only by
+ * EarningType would emit two `BAK` rows for one employee, which trips
+ * the importer into double-paying. This helper lets each adapter pass
+ * in the actual code (via `codeFor`) and groups on the result.
+ *
+ * Zero-amount rows are dropped — non-monetary violations (paystub,
+ * missing-required-action items) should be visible to the employer in
+ * chat/preview but not in the import file.
+ *
+ * Hours are summed when every correction in the group has hours;
+ * otherwise left null so the importer can decide what to do.
+ */
+export interface PerCodeAggregated {
+  employee_id: string;
+  employee_name: string;
+  code: string;
+  hours: number | null;
+  rate: number | null;
+  amount: number;
+  date: string;
+  sources: EarningType[]; // internal types that rolled up into this code
+}
+
+export function aggregateByPayrollCode<TDate extends string | null>(
+  corrections: PayrollCorrection[],
+  codeFor: (type: EarningType) => string,
+  dateFor: (c: PayrollCorrection) => TDate,
+): PerCodeAggregated[] {
+  const groups = new Map<
+    string,
+    { correction: PayrollCorrection; code: string }[]
+  >();
+
+  for (const c of corrections) {
+    const code = codeFor(c.earning_type);
+    const date = dateFor(c);
+    const key = `${c.employee_id}::${code}::${date ?? ""}`;
+    const group = groups.get(key) ?? [];
+    group.push({ correction: c, code });
+    groups.set(key, group);
+  }
+
+  const result: PerCodeAggregated[] = [];
+
+  for (const group of groups.values()) {
+    const totalAmount = group.reduce((sum, x) => sum + x.correction.amount, 0);
+
+    // Skip zero-amount rows — they come from non-monetary violations
+    // (paystub, missing data flags). The employer has already seen
+    // them in the preview; the import file should only carry payroll.
+    if (Math.round(totalAmount * 100) === 0) continue;
+
+    const hoursNullable = group.every((x) => x.correction.hours !== null);
+    const totalHours = hoursNullable
+      ? group.reduce((sum, x) => sum + (x.correction.hours ?? 0), 0)
+      : null;
+
+    // Prefer the highest non-null rate — overtime rows compute their own rate
+    // via (amount / hours), the source of truth is the row that had a real
+    // hourly figure attached.
+    const rate =
+      group.find((x) => x.correction.rate !== null)?.correction.rate ?? null;
+
+    // Dedupe internal earning types so the row knows what rolled up.
+    const sources = Array.from(
+      new Set(group.map((x) => x.correction.earning_type)),
+    );
+
+    const first = group[0].correction;
+    result.push({
+      employee_id: first.employee_id,
+      employee_name: first.employee_name,
+      code: group[0].code,
+      hours:
+        totalHours !== null ? Math.round(totalHours * 100) / 100 : null,
+      rate,
+      amount: Math.round(totalAmount * 100) / 100,
+      date: dateFor(first) ?? "",
+      sources,
+    });
+  }
+
+  return result;
+}
+
 // ─── Formatting ───────────────────────────────────────────────────────────────
 
 /**
