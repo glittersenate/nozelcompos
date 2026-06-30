@@ -44,7 +44,7 @@ export default async function DashboardPage() {
       userId={userId}
       initialUser={{
         payroll_provider: user.payroll_provider,
-        merge_account_token: user.merge_account_token,
+        isConnected: !!user.merge_account_token,
         last_sync_at: user.last_sync_at,
         subscription_status: user.subscription_status,
       }}

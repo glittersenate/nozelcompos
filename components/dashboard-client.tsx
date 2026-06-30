@@ -59,7 +59,7 @@ interface DashboardClientProps {
   userId: string;
   initialUser: {
     payroll_provider: string | null;
-    merge_account_token: string | null;
+    isConnected: boolean;
     last_sync_at: string | null;
     subscription_status?: string | null;
   };
@@ -82,7 +82,7 @@ export function DashboardClient({
   const [user, setUser] = useState(initialUser);
   const [disconnecting, setDisconnecting] = useState(false);
 
-  const isConnected = !!user.merge_account_token;
+  const isConnected = user.isConnected;
 
   const handleSyncComplete = () => {
     router.refresh();
@@ -96,7 +96,7 @@ export function DashboardClient({
       
       setUser((prev) => ({
         ...prev,
-        merge_account_token: null,
+        isConnected: false,
         payroll_provider: "csv",
         last_sync_at: null,
       }));

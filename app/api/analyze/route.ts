@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { rateLimiter, getRateLimitHeaders } from "@/lib/rate-limiter";
 import {
   getComplianceCheck,
   getUser,
@@ -14,6 +15,24 @@ export async function POST(req: Request) {
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    // Rate limiting
+    const userProfile = await getUser(userId);
+    const tier = userProfile?.subscription_status === "active" ? "pro" : "free";
+    const rateCheck = rateLimiter.checkRateLimit(userId, tier);
+    const rateHeaders = getRateLimitHeaders(
+      rateCheck.limit,
+      rateCheck.remaining,
+      rateCheck.resetAt
+    );
+
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded" },
+        { status: 429, headers: rateHeaders }
+      );
+    }
+    rateLimiter.recordRequest(userId);
 
     // Parse request body
     const body = await req.json();

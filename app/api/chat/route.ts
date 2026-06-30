@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
+import { rateLimiter, getRateLimitHeaders } from "@/lib/rate-limiter";
+import { getUser } from "@/lib/db/queries";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { parseIntent, isActionableIntent } from "@/lib/copilot/intent-parser";
 import { queryViolations } from "@/lib/copilot/violation-query";
@@ -31,6 +33,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     currentUserId = userId;
+
+    // Rate limiting
+    const userProfile = await getUser(userId);
+    const tier = userProfile?.subscription_status === "active" ? "pro" : "free";
+    const rateCheck = rateLimiter.checkRateLimit(userId, tier);
+    const rateHeaders = getRateLimitHeaders(
+      rateCheck.limit,
+      rateCheck.remaining,
+      rateCheck.resetAt
+    );
+
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded" },
+        { status: 429, headers: rateHeaders }
+      );
+    }
+    rateLimiter.recordRequest(userId);
 
     const {
       message,
