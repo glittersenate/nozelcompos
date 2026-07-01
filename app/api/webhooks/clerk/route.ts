@@ -58,6 +58,7 @@ export async function POST(req: Request) {
         const { error: updateError } = await supabaseAdmin
           .from("users")
           .update({
+            id,
             name,
             email, // Update email in case it changed in Clerk
           })
