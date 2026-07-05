@@ -20,9 +20,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Nozel — California payroll compliance, checked before it becomes expensive.",
+  title: "Nozel — U.S. payroll compliance, checked before it becomes expensive.",
   description:
-    "California-only payroll compliance checks. Flag minimum wage, overtime, meal and rest premium, and misclassification issues against your payroll export before they turn into penalties.",
+    "U.S. payroll compliance checks across California, New York, Ohio, and Pennsylvania. Flag minimum wage, overtime, meal and rest premium, and misclassification issues against your payroll export before they turn into penalties.",
   // Explicit icon metadata. App Router auto-serves public/favicon.ico,
   // but listing it here guarantees the <link rel="icon"> tag lands in
   // the head — old cached browsers won't fall back to /favicon.ico by
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     icon: [{ url: "/favicon.ico", sizes: "any", type: "image/x-icon" }],
   },
   keywords: [
-    "California payroll compliance",
+    "U.S. payroll compliance",
     "wage and hour",
     "labor code",
     "overtime audit",
@@ -40,18 +40,18 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Nozel" }],
   openGraph: {
-    title: "Nozel — California payroll compliance, checked before it becomes expensive.",
+    title: "Nozel — U.S. payroll compliance, checked before it becomes expensive.",
     description:
-      "California-only payroll compliance checks. Flag wage, hour, and misclassification issues against your payroll export before they turn into penalties.",
+      "U.S. payroll compliance checks across CA, NY, OH, and PA. Flag wage, hour, and misclassification issues against your payroll export before they turn into penalties.",
     url: "https://www.nozel.io",
     siteName: "Nozel",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Nozel — California payroll compliance, checked before it becomes expensive.",
+    title: "Nozel — U.S. payroll compliance, checked before it becomes expensive.",
     description:
-      "California-only payroll compliance checks. Flag wage, hour, and misclassification issues before they turn into penalties.",
+      "U.S. payroll compliance checks across CA, NY, OH, and PA. Flag wage, hour, and misclassification issues before they turn into penalties.",
   },
 };
 

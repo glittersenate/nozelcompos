@@ -4,6 +4,7 @@ import {
   getMinWageForState,
   generatePaymentDeadline,
   CA_RULES,
+  SupportedState,
 } from "../shared/citations";
 
 export function checkIllegalWageDeductions(
@@ -43,7 +44,7 @@ export function checkIllegalWageDeductions(
   const hourlyRate =
     employee.hourly_rate ||
     (employee.gross_pay || 0) / (employee.hours_worked || 1);
-  const minWage = getMinWageForState(state, 2026);
+  const minWage = getMinWageForState(state as SupportedState, 2026);
 
   const netHourlyRate =
     hourlyRate - totalIllegalDeductions / (employee.hours_worked || 1);
@@ -302,6 +303,8 @@ export function checkCallInCallBackPay(
   employee: EmployeeRecord,
   state: string,
 ): ViolationResult | null {
+  if (state !== "CA") return null;
+
   if (!employee.call_in_shift || !employee.actual_hours_worked) {
     return null;
   }
@@ -383,7 +386,8 @@ export function checkUniformEquipmentCosts(
   const hourlyRate =
     employee.hourly_rate ||
     (employee.gross_pay || 0) / (employee.hours_worked || 1);
-  const minWage = state === "CA" ? 16.9 : 7.25;
+  const currentYear = new Date().getFullYear();
+  const minWage = getMinWageForState(state as SupportedState, currentYear) ?? (state === "CA" ? 16.9 : 7.25);
   const netRate = hourlyRate - totalCost / (employee.hours_worked || 1);
   const belowMin = netRate < minWage;
 
@@ -424,7 +428,8 @@ export function checkDualJobsSplitRate(
   if (nonTippedPct <= 20) return null;
 
   const tipCreditRate = employee.tip_credit_rate || 0;
-  const minWage = state === "CA" ? 16.9 : 7.25;
+  const currentYear = new Date().getFullYear();
+  const minWage = getMinWageForState(state as SupportedState, currentYear) ?? (state === "CA" ? 16.9 : 7.25);
   const excess = nonTipped - total * 0.2;
   const shortfall = excess * (minWage - tipCreditRate);
   const owed = Math.round(shortfall * 100) / 100;
@@ -460,7 +465,8 @@ export function checkTipCreditNotice(
   }
 
   const hourlyRate = employee.hourly_rate || 0;
-  const minWage = state === "CA" ? 16.9 : 7.25;
+  const currentYear = new Date().getFullYear();
+  const minWage = getMinWageForState(state as SupportedState, currentYear) ?? (state === "CA" ? 16.9 : 7.25);
   if (hourlyRate >= minWage) return null;
 
   if (employee.tip_credit_notice_provided === true) return null;
@@ -550,7 +556,8 @@ export function checkSplitShiftPremium(
   const hourlyRate =
     employee.hourly_rate ||
     (employee.gross_pay || 0) / (employee.hours_worked || 1);
-  const minWage = 16.9;
+  const currentYear = new Date().getFullYear();
+  const minWage = getMinWageForState(state as SupportedState, currentYear) ?? 16.9;
 
   // Split shift premium is 1 hour of minimum wage
   const premiumOwed = minWage;
@@ -592,7 +599,8 @@ export function checkCashAdvanceLoanDeductions(
   const hourlyRate =
     employee.hourly_rate ||
     (employee.gross_pay || 0) / (employee.hours_worked || 1);
-  const minWage = state === "CA" ? 16.9 : 7.25;
+  const currentYear = new Date().getFullYear();
+  const minWage = getMinWageForState(state as SupportedState, currentYear) ?? (state === "CA" ? 16.9 : 7.25);
   const netRate = hourlyRate - deduction / (employee.hours_worked || 1);
   const belowMin = netRate < minWage;
 

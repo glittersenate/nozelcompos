@@ -626,7 +626,7 @@ function parseFixSteps(raw: any): string[] {
 const Footer: React.FC<{ checkId: string }> = ({ checkId }) => (
   <View fixed style={s.footer}>
     <Text style={s.footerText}>
-      NOZEL  ·  CALIFORNIA PAYROLL COMPLIANCE  ·  {checkId}
+      NOZEL  ·  U.S. PAYROLL COMPLIANCE  ·  {checkId}
     </Text>
     <Text
       style={s.footerText}
@@ -649,9 +649,9 @@ const ReportDocument: React.FC<{
 
   return (
     <Document
-      title={`Nozel — California payroll compliance report — ${check.file_name}`}
+      title={`Nozel — payroll compliance report — ${check.file_name}`}
       author="Nozel"
-      subject="California payroll compliance check"
+      subject="U.S. payroll compliance check"
     >
       <Page size="LETTER" style={s.page} wrap>
         {/* Body content — the layout engine treats this as one

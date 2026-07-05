@@ -1,5 +1,5 @@
 
-import { isCAOnlyMode } from "./feature-flags";
+import { isSupportedState } from "./feature-flags";
 import {
   getComplianceCheck,
   updateComplianceCheck,
@@ -30,6 +30,7 @@ import {
   fixTemplates,
   CA_RULES,
 } from "./ca-rules";
+import { STATE_RULES, type SupportedState } from "./compliance/shared/citations";
 import {
   MinimumWageRule,
   OvertimeRule,
@@ -251,6 +252,8 @@ export async function analyzeSingleEmployee(
   const violations: ViolationResult[] = [];
 
   try {
+    const state = normalizeState(employee.location || "");
+
     // ===== TIER 2: RULE-BASED ANALYSIS =====
     for (const rule of COMPLIANCE_RULES) {
       const ruleViolations = rule.run(employee);
@@ -260,12 +263,12 @@ export async function analyzeSingleEmployee(
     // Step 2: Loophole detection
     const detectedLoopholes = detectCommonLoopholes(
       employee,
-      "CA",
+      state,
       new Date().getFullYear(),
     );
 
     // Step 3: Industry context (pass "CA" explicitly)
-    const industryContext = getIndustryContext(employee.industry || "");
+    const industryContext = getIndustryContext(employee.industry || "", state);
 
     // Populate basic fields
     violations.forEach((v) => {
@@ -432,8 +435,10 @@ export async function analyzePayrollCompliance(
   }> = [];
 
   let totalEmployeesProcessed = 0;
-  let caEmployeesCount = 0;
+  let analyzedStateEmployeesCount = 0;
   let skippedEmployeesCount = 0;
+  const caViolations: ViolationResult[] = [];
+  let caEmployeesCount = 0;
 
   console.log(`[Phase 1] Analyzing ${employees.length} employees...`);
 
@@ -457,17 +462,17 @@ export async function analyzePayrollCompliance(
   for (const employee of employees) {
     const employeeName = employee.name || "Unknown";
 
-    // Validate state is CA (California-only compliance checks)
+    // Validate state is supported
     const normalizedState = normalizeState(employee.location || "");
-    if (isCAOnlyMode() && normalizedState !== "CA") {
-      console.log(`[Out-of-Scope] Skipping non-CA employee: ${employeeName} (location: ${employee.location || "UNKNOWN"})`);
+    if (!isSupportedState(normalizedState)) {
+      console.log(`[Out-of-Scope] Skipping unsupported-state employee: ${employeeName} (location: ${employee.location || "UNKNOWN"}, detected: ${normalizedState})`);
       totalEmployeesProcessed++;
       skippedEmployeesCount++;
       
       progressEvents.push({
         event: "employee_skipped",
         timestamp: new Date().toISOString(),
-        details: `${employeeName} (Out of Scope - non-CA location: ${employee.location || "UNKNOWN"})`,
+        details: `${employeeName} (Out of Scope - unsupported-state location: ${employee.location || "UNKNOWN"}, detected: ${normalizedState})`,
       });
 
       if (
@@ -491,7 +496,10 @@ export async function analyzePayrollCompliance(
       continue;
     }
 
-    caEmployeesCount++;
+    analyzedStateEmployeesCount++;
+    if (normalizedState === "CA") {
+      caEmployeesCount++;
+    }
 
     try {
       const fingerprint = generateEmployeeFingerprint(employee);
@@ -519,11 +527,9 @@ export async function analyzePayrollCompliance(
 
       cacheMetrics.cacheMisses++;
 
-      // Check for pattern match before rule-based analysis (CA only)
+      // Check for pattern match before rule-based analysis (any supported state)
       const normalizedState = normalizeState(employee.location || "");
-      const patternMatch = normalizedState === "CA"
-        ? checkPatternMatch(employee, highConfidencePatterns)
-        : null;
+      const patternMatch = checkPatternMatch(employee, highConfidencePatterns);
 
       if (patternMatch && patternMatch.violationTypes.length > 0) {
         cacheMetrics.patternHits++;
@@ -536,13 +542,13 @@ export async function analyzePayrollCompliance(
         // Use pattern-predicted violations with populated fields
         const predictedViolations: ViolationResult[] =
           patternMatch.violationTypes.map((type) => {
-            const rule = CA_RULES;
+            const rule = STATE_RULES[normalizedState as SupportedState] || null;
             const fixTemplate =
               fixTemplates[type] || fixTemplates.pattern_matched;
             const suggestedFix = fixTemplate({
               employeeName: employee.name || "[Employee Name]",
               violationType: type,
-              state: "CA",
+              state: normalizedState,
             });
 
             return {
@@ -556,7 +562,7 @@ export async function analyzePayrollCompliance(
                 rule?.lawCitations[type.replace(/_/g, "")] || null,
               penalty_estimate: `Pending detailed payroll review for calculation`,
               current_value: `Insufficient data to determine current compliance state`,
-              required_value: `CA state compliance requirements (see suggested fix for details)`,
+              required_value: `${normalizedState} state compliance requirements (see suggested fix for details)`,
               suggested_fix: suggestedFix,
               combo_violations: [],
               industry_context: null,
@@ -565,6 +571,9 @@ export async function analyzePayrollCompliance(
           });
 
         allViolations.push(...predictedViolations);
+        if (normalizedState === "CA") {
+          caViolations.push(...predictedViolations);
+        }
 
         // Track pattern prediction for accuracy update
         const { signatureString } = generatePatternSignature(employee);
@@ -623,6 +632,9 @@ export async function analyzePayrollCompliance(
 
       cacheMetrics.lowConfidenceCacheMisses++;
       allViolations.push(...employeeViolations);
+      if (normalizedState === "CA") {
+        caViolations.push(...employeeViolations);
+      }
 
       analyzedEmployees.push({
         employee,
@@ -773,12 +785,12 @@ export async function analyzePayrollCompliance(
   }
 
   const patternSkipRate =
-    caEmployeesCount > 0
-      ? ((cacheMetrics.patternSkippedAI / caEmployeesCount) * 100).toFixed(1)
+    analyzedStateEmployeesCount > 0
+      ? ((cacheMetrics.patternSkippedAI / analyzedStateEmployeesCount) * 100).toFixed(1)
       : "0.0";
 
   console.log(
-    `[Complete] Processed ${employees.length} employees (CA: ${caEmployeesCount}, Skipped: ${skippedEmployeesCount}): ${
+    `[Complete] Processed ${employees.length} employees (Analyzed: ${analyzedStateEmployeesCount}, Skipped: ${skippedEmployeesCount}): ${
       cacheMetrics.patternSkippedAI
     } pattern-matched (${patternSkipRate}%), Total: ${((Date.now() - startTime) / 1000).toFixed(2)}s`,
   );
@@ -789,11 +801,11 @@ export async function analyzePayrollCompliance(
     cacheMetrics,
   );
 
-  // Calculate compliance score based on CA employees actually analyzed
+  // Calculate compliance score based on employees actually analyzed
   const violationsFound = allViolations.length;
   const uniqueEmployeesWithViolations = new Set(allViolations.map((v) => v.employee_name)).size;
   const complianceScore = Math.round(
-    calculateComplianceScore(caEmployeesCount, uniqueEmployeesWithViolations),
+    calculateComplianceScore(analyzedStateEmployeesCount, uniqueEmployeesWithViolations),
   );
   const processingTimeSeconds = Math.round(
     (Date.now() - startTime) / 1000,
@@ -880,16 +892,19 @@ export async function analyzePayrollCompliance(
     });
   }
 
-  // PAGA Exposure calculation: estimated class size is unique employees affected by violations
-  const affectedEmployees = new Set(allViolations.map((v) => v.employee_name));
-  const estimatedClassSize = affectedEmployees.size;
-  // Use a default pay-period count of 1 for single cycle upload instead of total employees length
-  const payPeriodsAffected = 1;
-  const pagaExposure = calculatePAGAExposure(
-    allViolations,
-    payPeriodsAffected,
-    estimatedClassSize,
-  );
+  // PAGA Exposure calculation: estimated class size is unique CA employees affected by violations
+  let pagaExposure: PAGAExposure | null = null;
+  if (caEmployeesCount > 0) {
+    const affectedCaEmployees = new Set(caViolations.map((v) => v.employee_name));
+    const estimatedClassSize = affectedCaEmployees.size;
+    // Use a default pay-period count of 1 for single cycle upload instead of total employees length
+    const payPeriodsAffected = 1;
+    pagaExposure = calculatePAGAExposure(
+      caViolations,
+      payPeriodsAffected,
+      estimatedClassSize,
+    );
+  }
 
   if (webhookUrl && apiKeyId && apiKeySecret) {
     const payload: WebhookPayload = {
@@ -898,14 +913,14 @@ export async function analyzePayrollCompliance(
       timestamp: new Date().toISOString(),
       data: {
         total_employees: employees.length,
-        analyzed_employees: caEmployeesCount,
+        analyzed_employees: analyzedStateEmployeesCount,
         skipped_employees: skippedEmployeesCount,
         violations_found: violationsFound,
         compliance_score: complianceScore,
         risk_score: riskScore,
         processing_time_seconds: processingTimeSeconds,
         status: "completed",
-        paga_exposure: pagaExposure,
+        paga_exposure: pagaExposure || undefined,
       },
     };
 
@@ -927,13 +942,13 @@ export async function analyzePayrollCompliance(
   return {
     checkId,
     totalEmployees: employees.length,
-    analyzedEmployees: caEmployeesCount,
+    analyzedEmployees: analyzedStateEmployeesCount,
     skippedEmployees: skippedEmployeesCount,
     violationsFound,
     complianceScore,
     processingTimeSeconds,
     cacheMetrics,
-    paga_exposure: pagaExposure,
+    paga_exposure: pagaExposure || undefined,
   };
 }
 

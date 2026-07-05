@@ -32,7 +32,7 @@ const STEP_META: Record<
 > = {
   find_violations: { label: "Scanned violations", Icon: FileSearch },
   get_employee_detail: { label: "Pulled employee record", Icon: UserSearch },
-  look_up_law: { label: "Searched California Labor Code", Icon: Scale },
+  look_up_law: { label: "Searched labor law database", Icon: Scale },
   estimate_paga_exposure: { label: "Calculated PAGA exposure", Icon: Calculator },
   compare_to_previous_check: {
     label: "Compared to previous check",

@@ -1,7 +1,8 @@
+import { SupportedState } from "./compliance/types";
+
 export interface FeatureFlags {
   copilotEnabled: boolean;
   copilotBetaUsers: string[];
-  caOnlyMode: boolean;
 }
 
 function parseBetaUsers(rawValue?: string): string[] {
@@ -20,19 +21,20 @@ export function getFeatureFlags(userId: string): FeatureFlags {
   return {
     copilotEnabled: globalEnabled || isBetaUser,
     copilotBetaUsers: betaUsers,
-    caOnlyMode: process.env.CA_ONLY_MODE !== "false",
   };
 }
 
 export async function isCopilotEnabledForUser(
   userId: string,
-): Promise<boolean> {
+ ): Promise<boolean> {
   const flags = getFeatureFlags(userId);
   return flags.copilotEnabled;
 }
 
-export function isCAOnlyMode(): boolean {
-  return process.env.CA_ONLY_MODE !== "false";
+export const SUPPORTED_STATES: SupportedState[] = ["CA", "NY", "OH", "PA"];
+
+export function isSupportedState(state: string): boolean {
+  return (SUPPORTED_STATES as string[]).includes(state);
 }
 
 

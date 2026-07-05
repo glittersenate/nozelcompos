@@ -91,7 +91,7 @@ export function EmailNotificationToggle({
             Monthly compliance report
           </span>
           <span className="text-xs font-normal text-muted-foreground">
-            Receive a detailed California Labor Code compliance summary once a month.
+            Receive a detailed payroll compliance summary once a month.
           </span>
         </Label>
         <Switch

@@ -6,30 +6,30 @@ import { Footer } from "@/components/footer";
 import { LazyVideoPlayer } from "@/components/lazy-video-player";
 
 const CHECKS = [
-  "Minimum wage (city-aware — SF, LA, San Jose, and statewide floors)",
-  "Overtime — daily and weekly triggers under Labor Code §510",
-  "Meal and rest period premiums — Wage Order §4 and §11",
-  "Paystub itemization — Labor Code §226",
-  "Second meal period — shifts over 10 hours",
-  "Itemized wage deductions — Labor Code §226.2",
-  "Final paycheck timing — Labor Code §201–203",
+  "Minimum wage (city and regional-aware — SF, LA, NYC, Long Island/Westchester, and statewide floors)",
+  "Overtime — daily and weekly thresholds across all covered states",
+  "Meal and rest period premiums — CA Wage Orders, NY spread-of-hours, and federal FLSA",
+  "Paystub itemization — state-specific itemization requirements",
+  "Second meal period — shifts over 10 hours (CA) and analogous state rules",
+  "Itemized wage deductions — state-specific deduction rules",
+  "Final paycheck timing — state-specific termination pay deadlines",
   "Misclassification signals — 1099 vs. W-2 heuristics against hours and control",
 ];
 
 const STATS = [
-  { value: "1", label: "jurisdiction" },
-  { value: "0", label: "states we'll pretend to know" },
+  { value: "4", label: "states covered" },
+  { value: "10+", label: "checks per state" },
   { value: "10+", label: "checks per payroll run" },
 ];
 
 const FAQS = [
   {
     q: "Do you handle multiple states?",
-    a: "No. Nozel checks California only. The California Labor Code and the Industrial Welfare Commission Wage Orders are dense enough that we'd rather be excellent at one jurisdiction than shallow at fifty.",
+    a: "Yes. Nozel supports California, New York, Ohio, and Pennsylvania compliance. Each jurisdiction is modeled in depth, from local minimum wage ordinances to state-specific overtime thresholds.",
   },
   {
     q: "How do you keep up with labor law changes?",
-    a: "Every check is grounded in the California Labor Code and the current Wage Orders, refreshed weekly. Your report cites the exact section that applies to each finding so you can verify it yourself before acting on it.",
+    a: "Every check is grounded in the CA Labor Code, NY Labor Law, Ohio Revised Code, and PA statutes, refreshed weekly. Your report cites the exact section that applies to each finding so you can verify it yourself before acting on it.",
   },
   {
     q: "How long does a check take?",
@@ -57,19 +57,20 @@ export default function HomePage() {
       <main className="flex-1">
         {/* Hero */}
         <section className="relative border-b border-border">
-          <div className="mx-auto max-w-4xl px-6 pt-16 pb-24 sm:pt-20 sm:pb-32 lg:pt-24 lg:pb-40">
+          <div className="mx-auto max-w-4xl px-6 pt-16 pb-12 sm:pt-20 sm:pb-16 lg:pt-24 lg:pb-24">
             <div className="animate-fade-up space-y-8">
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                California payroll compliance
+                U.S. payroll compliance
               </p>
-              <h1 className="text-balance text-4xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                California payroll compliance. Checked before it becomes
-                expensive.
+              <h1 className="text-4xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+                U.S. Payroll compliance.
+                <br />
+                Checked before it
+                <br />
+                becomes expensive.
               </h1>
               <p className="max-w-2xl text-balance text-base text-muted-foreground sm:text-lg">
-                We flag California wage, hour, and misclassification issues
-                against your actual payroll export — before they turn into
-                penalties, back pay, or an audit.
+                We flag wage, hour, and misclassification issues against your actual payroll export — before they turn into penalties, back pay, or an audit. Now covering California, New York, Ohio, and Pennsylvania.
               </p>
               <div className="flex flex-col items-start gap-5 pt-2 sm:flex-row sm:items-center">
                 <Button asChild size="lg" className="group">
@@ -158,8 +159,8 @@ export default function HomePage() {
                 },
                 {
                   n: "02",
-                  title: "We check California rules",
-                  body: "Minimum wage, overtime, meal and rest premiums, paystub itemization, second-meal, final-paycheck timing, and misclassification signals — checked against the current Labor Code.",
+                  title: "We check state and federal rules",
+                  body: "Minimum wage, overtime, meal and rest premiums, paystub itemization, second-meal, final-paycheck timing, and misclassification signals — checked against current state and federal rules across our four covered jurisdictions.",
                 },
                 {
                   n: "03",
@@ -194,11 +195,7 @@ export default function HomePage() {
               Built for the person who owns the bill.
             </h2>
             <p className="mt-8 text-base leading-relaxed text-muted-foreground">
-              Head of People, Head of Finance, or founder-operator at a 50–500
-              person California employer. You don't have a payroll lawyer on
-              retainer. You're the one who gets the call when an issue lands —
-              and you don't want to find out about it from the Labor
-              Commissioner.
+              Head of People, Head of Finance, or founder-operator at a U.S. employer with 50–500 employees. You don't have a payroll lawyer on retainer. You're the one who gets the call when an issue lands — and you don't want to find out about it from a state labor agency.
             </p>
             <p className="mt-6 text-base leading-relaxed text-muted-foreground">
               Nozel is the weekly check that runs in the background while you
@@ -218,12 +215,10 @@ export default function HomePage() {
               What we check
             </p>
             <h2 className="mt-3 text-balance text-2xl font-medium tracking-tight sm:text-3xl">
-              One jurisdiction, in depth.
+              Four jurisdictions, in depth.
             </h2>
             <p className="mt-8 text-base text-muted-foreground">
-              Nozel covers the rules that drive the largest payroll exposure in
-              California. Each check cites the controlling statute or wage
-              order so your team can verify the finding before acting.
+              Nozel covers the rules that drive the largest payroll exposure across California, New York, Ohio, and Pennsylvania. Each check cites the controlling statute or wage order so your team can verify the finding before acting.
             </p>
             <ul className="mt-12 space-y-3 text-sm leading-relaxed text-foreground">
               {CHECKS.map((check) => (

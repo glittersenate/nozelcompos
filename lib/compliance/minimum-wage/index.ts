@@ -2,6 +2,7 @@ import type { ComplianceRule } from "../types";
 import type { EmployeeRecord } from "../../csv-parser";
 import type { ViolationResult } from "../../compliance-analyzer";
 import { checkMinWageViolation, checkCityCountyMinimumWageOverrides, checkPrevailingWage } from "./engine";
+import { normalizeState } from "../../ca-rules";
 
 export const MinimumWageRule: ComplianceRule = {
   name: "minimum-wage",
@@ -12,13 +13,14 @@ export const MinimumWageRule: ComplianceRule = {
   confidence: 95,
   run(employee: EmployeeRecord): ViolationResult[] {
     const violations: ViolationResult[] = [];
-    const minWageViolation = checkMinWageViolation(employee, "CA", new Date().getFullYear());
+    const state = normalizeState(employee.location || "");
+    const minWageViolation = checkMinWageViolation(employee, state, new Date().getFullYear());
     if (minWageViolation) violations.push(minWageViolation);
 
-    const cityOverride = checkCityCountyMinimumWageOverrides(employee, "CA");
+    const cityOverride = checkCityCountyMinimumWageOverrides(employee, state);
     if (cityOverride) violations.push(cityOverride);
 
-    const prevailingWage = checkPrevailingWage(employee, "CA");
+    const prevailingWage = checkPrevailingWage(employee, state);
     if (prevailingWage) violations.push(prevailingWage);
 
     return violations;

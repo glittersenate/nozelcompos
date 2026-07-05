@@ -9,6 +9,7 @@ import {
   checkMandatoryOvertimeLimits,
   checkAgriculturalOvertimeThresholds,
 } from "./engine";
+import { normalizeState } from "../../ca-rules";
 
 export const OvertimeRule: ComplianceRule = {
   name: "overtime",
@@ -19,26 +20,27 @@ export const OvertimeRule: ComplianceRule = {
   confidence: 95,
   run(employee: EmployeeRecord): ViolationResult[] {
     const violations: ViolationResult[] = [];
+    const state = normalizeState(employee.location || "");
 
-    const ot = checkOvertimeViolation(employee, "CA");
+    const ot = checkOvertimeViolation(employee, state);
     if (ot) violations.push(ot);
 
     const has7thDay = violations.some(v => v.violation_type === "overtime_7th_day");
     if (!has7thDay) {
-      const seventhDay = check7thDayViolation(employee, "CA");
+      const seventhDay = check7thDayViolation(employee, state);
       if (seventhDay) violations.push(seventhDay);
     }
 
-    const aww = checkAlternativeWorkweek(employee, "CA");
+    const aww = checkAlternativeWorkweek(employee, state);
     if (aww) violations.push(aww);
 
-    const fww = checkFluctuatingWorkweek(employee, "CA");
+    const fww = checkFluctuatingWorkweek(employee, state);
     if (fww) violations.push(fww);
 
-    const limits = checkMandatoryOvertimeLimits(employee, "CA");
+    const limits = checkMandatoryOvertimeLimits(employee, state);
     if (limits) violations.push(limits);
 
-    const ag = checkAgriculturalOvertimeThresholds(employee, "CA");
+    const ag = checkAgriculturalOvertimeThresholds(employee, state);
     if (ag) violations.push(ag);
 
     return violations;

@@ -2,9 +2,9 @@ import { openai } from "../openai";
 import { supabaseAdmin } from "../supabase-admin";
 import { CALawChunk } from "../../types/api";
 
-export async function retrieveCALaw(
+export async function retrieveLaw(
   query: string,
-  options?: { topK?: number; effectiveDate?: Date; city?: string }
+  options?: { topK?: number; effectiveDate?: Date; city?: string; state?: string }
 ): Promise<CALawChunk[]> {
   try {
     const topK = options?.topK ?? 6;
@@ -13,6 +13,7 @@ export async function retrieveCALaw(
       ? effectiveDate.toISOString().split("T")[0]
       : null;
     const filterCity = options?.city || null;
+    const filterState = options?.state || null;
 
     // Generate query embedding
     const embeddingResponse = await openai.embeddings.create({
@@ -22,16 +23,17 @@ export async function retrieveCALaw(
 
     const queryEmbedding = embeddingResponse.data[0].embedding;
 
-    // Call Supabase RPC match_ca_law_chunks
-    const { data, error } = await supabaseAdmin.rpc("match_ca_law_chunks", {
+    // Call Supabase RPC match_law_chunks
+    const { data, error } = await supabaseAdmin.rpc("match_law_chunks", {
       query_embedding: queryEmbedding,
       match_count: topK,
       filter_effective_date: filterEffectiveDate,
       filter_city: filterCity,
+      filter_state: filterState,
     });
 
     if (error) {
-      console.error("Supabase match_ca_law_chunks RPC failed:", error.message);
+      console.error("Supabase match_law_chunks RPC failed:", error.message);
       return [];
     }
 
@@ -58,7 +60,7 @@ export async function retrieveCALaw(
       similarity: row.similarity,
     }));
   } catch (err: any) {
-    console.error("retrieveCALaw failed:", err.message || err);
+    console.error("retrieveLaw failed:", err.message || err);
     return [];
   }
 }

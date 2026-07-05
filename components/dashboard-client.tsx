@@ -330,7 +330,7 @@ export function DashboardClient({
                         No checks yet.
                       </p>
                       <p className="max-w-xs text-xs text-muted-foreground">
-                        Drop in a payroll CSV — we'll catch any California wage
+                        Drop in a payroll CSV — we'll catch any wage
                         or hour issues before your next pay run.
                       </p>
                     </div>

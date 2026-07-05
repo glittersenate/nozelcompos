@@ -38,7 +38,7 @@ export function SyncPayrollButton({ onSyncComplete, lastSyncedAt }: SyncPayrollB
           return prev + 1.5;
         }
         if (prev < 85) {
-          setStatusMessage("Running California wage and hourly compliance checks...");
+          setStatusMessage("Running wage and hourly compliance checks...");
           return prev + 1;
         }
         if (prev < 98) {

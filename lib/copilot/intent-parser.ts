@@ -24,6 +24,12 @@ const STATE_MAPPING: Record<string, string> = {
   california: "CA",
   calif: "CA",
   ca: "CA",
+  "new york": "NY",
+  ny: "NY",
+  ohio: "OH",
+  oh: "OH",
+  pennsylvania: "PA",
+  pa: "PA",
 };
 
 /**
@@ -78,7 +84,7 @@ const VIOLATION_TYPE_MAPPING: Record<string, string> = {
 /**
  * V1 supported states
  */
-const SUPPORTED_STATES = ["CA"];
+const SUPPORTED_STATES = ["CA", "NY", "OH", "PA"];
 
 /**
  * V1 supported violation types
@@ -180,7 +186,7 @@ function extractState(message: string): string | null {
   }
 
   // Check for 2-letter codes
-  const codePattern = /\b(CA)\b/i;
+  const codePattern = /\b(CA|NY|OH|PA)\b/i;
   const match = message.match(codePattern);
   if (match) {
     return match[1].toUpperCase();

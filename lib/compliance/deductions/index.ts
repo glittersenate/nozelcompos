@@ -17,6 +17,7 @@ import {
   checkSpreadOfHoursPay,
   checkOnCallPayRestrictions,
 } from "./engine";
+import { normalizeState } from "../../ca-rules";
 
 export const DeductionsRule: ComplianceRule = {
   name: "deductions",
@@ -27,47 +28,48 @@ export const DeductionsRule: ComplianceRule = {
   confidence: 95,
   run(employee: EmployeeRecord): ViolationResult[] {
     const violations: ViolationResult[] = [];
+    const state = normalizeState(employee.location || "");
 
-    const deductions = checkIllegalWageDeductions(employee, "CA");
+    const deductions = checkIllegalWageDeductions(employee, state);
     if (deductions) violations.push(deductions);
 
-    const tips = checkTipPoolingWithManagers(employee, "CA");
+    const tips = checkTipPoolingWithManagers(employee, state);
     if (tips) violations.push(tips);
 
-    const reportingTime = checkReportingTimePay(employee, "CA");
+    const reportingTime = checkReportingTimePay(employee, state);
     if (reportingTime) violations.push(reportingTime);
 
-    const onCall = checkOnCallPay(employee, "CA");
+    const onCall = checkOnCallPay(employee, state);
     if (onCall) violations.push(onCall);
 
-    const callIn = checkCallInCallBackPay(employee, "CA");
+    const callIn = checkCallInCallBackPay(employee, state);
     if (callIn) violations.push(callIn);
 
-    const frequency = checkPayFrequency(employee, "CA");
+    const frequency = checkPayFrequency(employee, state);
     if (frequency) violations.push(frequency);
 
-    const uniform = checkUniformEquipmentCosts(employee, "CA");
+    const uniform = checkUniformEquipmentCosts(employee, state);
     if (uniform) violations.push(uniform);
 
-    const dualJobs = checkDualJobsSplitRate(employee, "CA");
+    const dualJobs = checkDualJobsSplitRate(employee, state);
     if (dualJobs) violations.push(dualJobs);
 
-    const tipNotice = checkTipCreditNotice(employee, "CA");
+    const tipNotice = checkTipCreditNotice(employee, state);
     if (tipNotice) violations.push(tipNotice);
 
-    const vacation = checkVacationPayoutAtTermination(employee, "CA");
+    const vacation = checkVacationPayoutAtTermination(employee, state);
     if (vacation) violations.push(vacation);
 
-    const splitShift = checkSplitShiftPremium(employee, "CA");
+    const splitShift = checkSplitShiftPremium(employee, state);
     if (splitShift) violations.push(splitShift);
 
-    const loan = checkCashAdvanceLoanDeductions(employee, "CA");
+    const loan = checkCashAdvanceLoanDeductions(employee, state);
     if (loan) violations.push(loan);
 
-    const spreadOfHours = checkSpreadOfHoursPay(employee, "CA");
+    const spreadOfHours = checkSpreadOfHoursPay(employee, state);
     if (spreadOfHours) violations.push(spreadOfHours);
 
-    const onCallRestrictions = checkOnCallPayRestrictions(employee, "CA");
+    const onCallRestrictions = checkOnCallPayRestrictions(employee, state);
     if (onCallRestrictions) violations.push(onCallRestrictions);
 
     return violations;

@@ -3,7 +3,9 @@ import type { ViolationResult } from "../../compliance-analyzer";
 import { 
   getOvertimeRules, 
   generatePaymentDeadline, 
-  CA_RULES 
+  CA_RULES,
+  STATE_RULES,
+  SupportedState
 } from "../shared/citations";
 
 export function checkOvertimeViolation(
@@ -92,7 +94,21 @@ export function checkOvertimeViolation(
       }
     }
   } else {
-    return null; // Non-CA states not handled in this module
+    // Generic FLSA-style weekly-only overtime calculation for non-CA states
+    if (hoursWorked > overtimeRules.weeklyThreshold) {
+      const weeklyOT = hoursWorked - overtimeRules.weeklyThreshold;
+      totalOwed =
+        overtimeRules.weeklyThreshold * hourlyRate +
+        weeklyOT * hourlyRate * overtimeRules.weeklyMultiplier;
+      description = `Employee reported ${hoursWorked} hours, exceeding weekly threshold of ${overtimeRules.weeklyThreshold} hours. Overtime premium not paid.`;
+      detailedCalc = `${
+        overtimeRules.weeklyThreshold
+      }hrs @ $${hourlyRate.toFixed(2)} + ${weeklyOT}hrs @ $${(
+        hourlyRate * overtimeRules.weeklyMultiplier
+      ).toFixed(2)}`;
+    } else {
+      return null; // No violation
+    }
   }
 
   const shortfall =
@@ -134,7 +150,7 @@ export function checkOvertimeViolation(
     violation_type: "overtime",
     severity: shortfall > 500 ? "critical" : "high",
     description,
-    law_citation: CA_RULES.lawCitations.overtime ?? null,
+    law_citation: STATE_RULES[state as SupportedState]?.lawCitations.overtime ?? null,
     penalty_estimate: adjustedPenaltyEstimate,
     current_value: `Paid $${(employee.gross_pay || 0).toFixed(
       2,
@@ -429,6 +445,7 @@ export function checkAgriculturalOvertimeThresholds(
   employee: EmployeeRecord,
   state: string,
 ): ViolationResult | null {
+  if (state !== "CA") return null;
   if (!employee.agricultural_worker) return null;
 
   const hours = employee.hours_worked || 0;

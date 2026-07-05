@@ -106,7 +106,7 @@ export default function SignUpPage() {
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   Drop a payroll export into the dashboard; Nozel flags
-                  California wage, hour, and meal premium issues in
+                  wage, hour, and meal premium issues in
                   seconds.
                 </p>
               </div>

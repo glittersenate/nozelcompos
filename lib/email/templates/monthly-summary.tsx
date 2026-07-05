@@ -164,7 +164,7 @@ export default function MonthlySummaryEmail({
               Hello {userName},
             </Text>
             <Text style={textStyle}>
-              Here is your workspace compliance summary statement for the last 30 days. This audit report compiles all California Labor Code, wage & hour checks, and patterns verified during the current period.
+              Here is your workspace compliance summary statement for the last 30 days. This audit report compiles all state labor code, wage & hour checks, and patterns verified during the current period.
             </Text>
           </Section>
 

@@ -8,6 +8,26 @@ export function getCitationUrl(citation: string): string | null {
     return `https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=LAB&sectionNum=${section}`;
   }
 
+  // NY Labor Law
+  const nyMatch = citation.match(/NY Labor Law §(\d+)/i);
+  if (nyMatch) {
+    const section = nyMatch[1];
+    return `https://www.nysenate.gov/legislation/laws/LAB/${section}`;
+  }
+
+  // Ohio Revised Code
+  const ohMatch = citation.match(/(?:Ohio Rev\. Code|ORC) §([\d.]+)/i);
+  if (ohMatch) {
+    const section = ohMatch[1];
+    return `https://codes.ohio.gov/ohio-revised-code/section-${section}`;
+  }
+
+  // PA Statutes
+  const paMatch = citation.match(/(?:PA Minimum Wage Act|43 P\.S\.) §([\d.]+[\w()]*)/i);
+  if (paMatch) {
+    return `https://www.legis.state.pa.us/`;
+  }
+
   // FLSA: FLSA §206, §203(m)
   const flsaMatch = citation.match(/FLSA §([\d]+[\w().\-]*)/i);
   if (flsaMatch) {
@@ -81,6 +101,24 @@ export function parseCitationCode(
   const caMatch = citation.match(/CA Labor Code §(\d+\.?\d*)/i);
   if (caMatch) {
     return { type: "CA Labor Code", section: caMatch[1] };
+  }
+
+  // NY Labor Law
+  const nyMatch = citation.match(/NY Labor Law §(\d+)/i);
+  if (nyMatch) {
+    return { type: "NY Labor Law", section: nyMatch[1] };
+  }
+
+  // Ohio Revised Code
+  const ohMatch = citation.match(/(?:Ohio Rev\. Code|ORC) §([\d.]+)/i);
+  if (ohMatch) {
+    return { type: "Ohio Revised Code", section: ohMatch[1] };
+  }
+
+  // PA Statutes
+  const paMatch = citation.match(/(?:PA Minimum Wage Act|43 P\.S\.) §([\d.]+[\w()]*)/i);
+  if (paMatch) {
+    return { type: "PA Statutes", section: paMatch[1] };
   }
 
   // FLSA

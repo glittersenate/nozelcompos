@@ -3,7 +3,10 @@ import * as path from "path";
 
 // Load .env file manually so we have credentials when run via tsx directly
 try {
-  const envPath = path.resolve(process.cwd(), ".env");
+  let envPath = path.resolve(process.cwd(), ".env.local");
+  if (!fs.existsSync(envPath)) {
+    envPath = path.resolve(process.cwd(), ".env");
+  }
   if (fs.existsSync(envPath)) {
     const envConfig = fs.readFileSync(envPath, "utf-8");
     for (const line of envConfig.split("\n")) {
@@ -81,8 +84,8 @@ function parseFrontmatter(fileContent: string) {
 }
 
 async function seed() {
-  console.log("Starting CA law RAG seeding process...");
-  const lawsDir = path.resolve(process.cwd(), "lib/rag/laws/california");
+  console.log("Starting multi-state law RAG seeding process...");
+  const lawsDir = path.resolve(process.cwd(), "lib/rag/laws");
   const files = getMarkdownFiles(lawsDir);
   console.log(`Found ${files.length} law markdown files to seed.`);
 
@@ -109,7 +112,7 @@ async function seed() {
 
       // Check if same source and version exists
       const { data: existing, error: selectError } = await supabaseAdmin
-        .from("ca_law_chunks")
+        .from("law_chunks")
         .select("id")
         .eq("source", metadata.source)
         .eq("version", metadata.version)
@@ -122,7 +125,7 @@ async function seed() {
       if (existing) {
         console.log(`Existing record found for ${metadata.source} v${metadata.version}. Updating all fields...`);
         const { error: updateError } = await supabaseAdmin
-          .from("ca_law_chunks")
+          .from("law_chunks")
           .update({
             title: metadata.title,
             jurisdiction: metadata.jurisdiction,
@@ -146,7 +149,7 @@ async function seed() {
       } else {
         console.log(`No existing record. Inserting new chunk for ${metadata.source} v${metadata.version}...`);
         const { error: insertError } = await supabaseAdmin
-          .from("ca_law_chunks")
+          .from("law_chunks")
           .insert({
             source: metadata.source,
             title: metadata.title,

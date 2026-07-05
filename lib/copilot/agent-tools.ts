@@ -25,7 +25,7 @@ import { createCorrectionWorkflow } from "@/lib/copilot/correction-workflow";
 import type { CorrectionPreview } from "@/lib/copilot/correction-workflow";
 import type { ParsedIntent } from "@/lib/copilot/intent-parser";
 import { calculatePAGAExposure } from "@/lib/compliance/shared/penalties";
-import { retrieveCALaw } from "@/lib/rag";
+import { retrieveLaw } from "@/lib/rag";
 import { getViolationsByCheck, getRecentChecks } from "@/lib/db/queries";
 import { getCitationUrl, getCitationSearchUrl } from "@/lib/citation-links";
 
@@ -37,6 +37,7 @@ export interface AgentToolContext {
   /** Pre-computed in the chat route from the check's raw_data. */
   checkContext: {
     cityFilter?: string;
+    state: string;
     checkDate: Date;
   };
 }
@@ -216,14 +217,15 @@ async function getEmployeeDetail(
 }
 
 async function lookUpLaw(args: { query: string }, ctx: AgentToolContext) {
-  const chunks = await retrieveCALaw(args.query, {
+  const chunks = await retrieveLaw(args.query, {
     topK: 4,
     effectiveDate: ctx.checkContext.checkDate,
     city: ctx.checkContext.cityFilter,
+    state: ctx.checkContext.state,
   });
 
   if (!chunks || chunks.length === 0) {
-    return { found: false, message: "No matching CA law found.", chunks: [] };
+    return { found: false, message: "No matching law found.", chunks: [] };
   }
 
   const citations = chunks.map((c) =>
@@ -353,7 +355,7 @@ async function prepareCorrections(
   args: { violationType?: string; state?: string },
   ctx: AgentToolContext,
 ) {
-  const state = args.state || "CA";
+  const state = args.state || ctx.checkContext.state || "CA";
 
   const result = await queryViolations({
     analysisId: ctx.analysisId,
@@ -429,6 +431,7 @@ async function exportCorrections(
     system: string;
     violationType?: string;
     employeeName?: string;
+    state?: string;
   },
   ctx: AgentToolContext,
 ) {
@@ -441,11 +444,13 @@ async function exportCorrections(
     };
   }
 
+  const state = args.state || ctx.checkContext.state || "CA";
+
   // Reuse the same violation query the preview tool uses.
   const result = await queryViolations({
     analysisId: ctx.analysisId,
     violationType: args.violationType,
-    state: "CA",
+    state,
   });
 
   let violations = result.violations;
@@ -475,7 +480,7 @@ async function exportCorrections(
     {
       analysisId: ctx.analysisId,
       violations,
-      state: "CA",
+      state,
       violationType: args.violationType ?? undefined,
     },
     ctx.userId,
@@ -609,7 +614,7 @@ export const AGENT_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
     function: {
       name: "look_up_law",
       description:
-        "Search the California Labor Code / IWC Wage Order knowledge base for statute text relevant to a question. Use when the user asks WHY something is illegal or what a law requires. Returns statute excerpts; citations are shown to the user automatically.",
+        "Search the labor law knowledge base (CA Labor Code, NY Labor Law, Ohio Revised Code, PA statutes) for statute text relevant to a question. Use when the user asks WHY something is illegal or what a law requires. Returns statute excerpts; citations are shown to the user automatically.",
       parameters: {
         type: "object",
         properties: {
@@ -670,7 +675,8 @@ export const AGENT_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
           },
           state: {
             type: "string",
-            description: "Two-letter state code. Defaults to CA.",
+            description:
+              "Two-letter state code. Defaults to the check's detected state.",
           },
         },
       },
@@ -700,6 +706,11 @@ export const AGENT_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
             type: "string",
             description:
               "Optional — partial employee name match, exports only that person's corrections.",
+          },
+          state: {
+            type: "string",
+            description:
+              "Two-letter state code (CA, NY, OH, PA). Defaults to the check's detected state.",
           },
         },
         required: ["system"],

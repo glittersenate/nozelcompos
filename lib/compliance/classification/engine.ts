@@ -6,6 +6,8 @@ import {
   generatePaymentDeadline,
   CA_RULES,
   getMinWageForState,
+  STATE_RULES,
+  SupportedState,
 } from "../shared/citations";
 
 export function checkExemptClassification(
@@ -140,7 +142,9 @@ export function checkExemptClassification(
     description: `Employee improperly classified as exempt: ${descriptionParts.join(
       "; ",
     )}. Misclassified employees are entitled to overtime pay. Decision required by ${decisionDateStr}.`,
-    law_citation: `CA Labor Code §515; IWC Wage Order ${wageOrder}, §1(A)`,
+    law_citation: STATE_RULES[state as SupportedState]?.lawCitations.exemptClassification 
+      ? `${STATE_RULES[state as SupportedState]?.lawCitations.exemptClassification}${state === "CA" ? `; IWC Wage Order ${wageOrder}, §1(A)` : ""}`
+      : null,
     penalty_estimate: `Illustrative estimate: $${backWagesOwed.toFixed(
       2,
     )} in back overtime wages (based on standard 10hr/week model) + DLSE penalties + interest`,
@@ -281,7 +285,7 @@ export function checkPieceRateCompliance(
       2,
     )}/hr, below ${state}${regionStr} minimum wage of $${minWage}/hr. Back wages owed: $${backWages.toFixed(2)}.`,
     law_citation:
-      CA_RULES.lawCitations.pieceRate || CA_RULES.lawCitations.minWage || null,
+      STATE_RULES[state as SupportedState]?.lawCitations.pieceRate || STATE_RULES[state as SupportedState]?.lawCitations.minWage || null,
     penalty_estimate: `$${backWages.toFixed(2)} in back wages + wage order penalties + interest`,
     current_value: `${effectiveRate.toFixed(2)}/hr`,
     required_value: `$${minWage}/hr minimum`,

@@ -2,6 +2,7 @@ import type { ComplianceRule } from "../types";
 import type { EmployeeRecord } from "../../csv-parser";
 import type { ViolationResult } from "../../compliance-analyzer";
 import { checkFinalWagesTiming } from "./engine";
+import { normalizeState } from "../../ca-rules";
 
 export const WaitingTimeRule: ComplianceRule = {
   name: "waiting-time",
@@ -12,7 +13,8 @@ export const WaitingTimeRule: ComplianceRule = {
   confidence: 95,
   run(employee: EmployeeRecord): ViolationResult[] {
     const violations: ViolationResult[] = [];
-    const waitingTime = checkFinalWagesTiming(employee, "CA");
+    const state = normalizeState(employee.location || "");
+    const waitingTime = checkFinalWagesTiming(employee, state);
     if (waitingTime) violations.push(waitingTime);
     return violations;
   }

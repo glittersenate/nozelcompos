@@ -1,3 +1,6 @@
+import { SupportedState } from "../types";
+export type { SupportedState };
+
 export interface MinWageEntry {
   year: number;
   amount: number;
@@ -95,14 +98,129 @@ export const CA_RULES: StateRule = {
   },
 };
 
+// Placeholders pending the NY, OH, PA compliance data-population phase.
+export const NY_RULES: StateRule = {
+  state: "NY",
+  minWage: [
+    // NYC
+    { year: 2024, amount: 16.0, region: "nyc" },
+    { year: 2025, amount: 16.5, region: "nyc" },
+    { year: 2026, amount: 17.0, region: "nyc" },
+    // Long Island / Westchester
+    { year: 2024, amount: 16.0, region: "long_island_westchester" },
+    { year: 2025, amount: 16.5, region: "long_island_westchester" },
+    { year: 2026, amount: 17.0, region: "long_island_westchester" },
+    // Remainder
+    { year: 2024, amount: 15.0, region: "remainder" },
+    { year: 2025, amount: 15.5, region: "remainder" },
+    { year: 2026, amount: 16.0, region: "remainder" },
+    // Default statewide rate for unparameterized region queries
+    { year: 2024, amount: 15.0 },
+    { year: 2025, amount: 15.5 },
+    { year: 2026, amount: 16.0 },
+  ],
+  overtime: {
+    weeklyThreshold: 40,
+    weeklyMultiplier: 1.5,
+  },
+  mealRestBreaks: {
+    mealPeriodHours: 6,
+    mealDurationMinutes: 30,
+    restBreakMinutes: 0,
+    premiumPayPerMissedBreak: 0,
+  },
+  exemptClassification: [
+    { year: 2024, salaryThreshold: 62400 },
+    { year: 2025, salaryThreshold: 64350 },
+    { year: 2026, salaryThreshold: 66300 },
+  ],
+  commonLoopholes: [
+    "spread_of_hours_violations",
+    "wage_theft_prevention_act_notice_failure",
+    "frequency_of_pay_violations",
+    "misclassification_as_independent_contractor",
+  ],
+  lawCitations: {
+    minWage: "NY Labor Law §§650-665",
+    overtime: "12 NYCRR §142-2.2",
+    mealBreaks: "NY Labor Law §162",
+    exemptClassification: "12 NYCRR §142-2.14",
+    pieceRate: "NY Labor Law §191",
+  },
+};
+
+export const OH_RULES: StateRule = {
+  state: "OH",
+  minWage: [
+    { year: 2024, amount: 10.45 },
+    { year: 2025, amount: 10.70 },
+    { year: 2026, amount: 11.00 },
+  ],
+  overtime: {
+    weeklyThreshold: 40,
+    weeklyMultiplier: 1.5,
+  },
+  exemptClassification: [
+    { year: 2024, salaryThreshold: 43888 },
+    { year: 2025, salaryThreshold: 58656 },
+    { year: 2026, salaryThreshold: 58656 },
+  ],
+  commonLoopholes: [
+    "tip_credit_misuse",
+    "misclassification_as_independent_contractor",
+    "off_the_clock_work",
+  ],
+  lawCitations: {
+    minWage: "Ohio Rev. Code §4111.02",
+    overtime: "Ohio Rev. Code §4111.03",
+    frequencyOfPay: "Ohio Rev. Code §4113.15",
+  },
+};
+
+export const PA_RULES: StateRule = {
+  state: "PA",
+  minWage: [
+    { year: 2024, amount: 7.25 },
+    { year: 2025, amount: 7.25 },
+    { year: 2026, amount: 7.25 },
+  ],
+  overtime: {
+    weeklyThreshold: 40,
+    weeklyMultiplier: 1.5,
+  },
+  exemptClassification: [
+    { year: 2024, salaryThreshold: 43888 },
+    { year: 2025, salaryThreshold: 58656 },
+    { year: 2026, salaryThreshold: 58656 },
+  ],
+  commonLoopholes: [
+    "misclassification_as_independent_contractor",
+    "wage_payment_and_collection_law_violations",
+    "tip_credit_misuse",
+  ],
+  lawCitations: {
+    minWage: "PA Minimum Wage Act (43 P.S. §333.104)",
+    overtime: "PA Minimum Wage Act (43 P.S. §333.104(c))",
+    frequencyOfPay: "PA Wage Payment and Collection Law (43 P.S. §260.3)",
+  },
+};
+
+export const STATE_RULES: Record<SupportedState, StateRule> = {
+  CA: CA_RULES,
+  NY: NY_RULES,
+  OH: OH_RULES,
+  PA: PA_RULES,
+};
+
 export function getMinWageForState(
-  state: string,
+  state: SupportedState | string,
   year: number,
   region?: string,
 ): number | null {
-  if (state !== "CA") return null;
+  const rules = STATE_RULES[state as SupportedState];
+  if (!rules) return null;
 
-  let entry = CA_RULES.minWage.find((m) => {
+  let entry = rules.minWage.find((m) => {
     if (m.year !== year) return false;
     if (region && m.region && m.region !== region) return false;
     if (region && m.region === region) return true;
@@ -111,32 +229,35 @@ export function getMinWageForState(
   });
 
   if (!entry) {
-    entry = CA_RULES.minWage.find((m) => m.year === year);
+    entry = rules.minWage.find((m) => m.year === year);
   }
 
   return entry?.amount ?? null;
 }
 
-export function getOvertimeRules(state: string): OvertimeRule | null {
-  if (state !== "CA") return null;
-  return CA_RULES.overtime ?? null;
+export function getOvertimeRules(state: SupportedState | string): OvertimeRule | null {
+  const rules = STATE_RULES[state as SupportedState];
+  if (!rules) return null;
+  return rules.overtime ?? null;
 }
 
-export function getMealRestBreakRules(state: string): MealRestBreakRule | null {
-  if (state !== "CA") return null;
-  return CA_RULES.mealRestBreaks ?? null;
+export function getMealRestBreakRules(state: SupportedState | string): MealRestBreakRule | null {
+  const rules = STATE_RULES[state as SupportedState];
+  if (!rules) return null;
+  return rules.mealRestBreaks ?? null;
 }
 
 export function getExemptClassificationRules(
-  state: string,
+  state: SupportedState | string,
   year: number = 2026,
 ): ExemptClassificationRule | null {
-  if (state !== "CA") return null;
-  if (!CA_RULES.exemptClassification) return null;
+  const rules = STATE_RULES[state as SupportedState];
+  if (!rules) return null;
+  if (!rules.exemptClassification) return null;
 
-  let rule_for_year = CA_RULES.exemptClassification.find((r) => r.year === year);
+  let rule_for_year = rules.exemptClassification.find((r) => r.year === year);
   if (!rule_for_year) {
-    rule_for_year = CA_RULES.exemptClassification.sort(
+    rule_for_year = rules.exemptClassification.sort(
       (a, b) => b.year - a.year,
     )[0];
   }

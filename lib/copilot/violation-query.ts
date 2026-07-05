@@ -77,6 +77,15 @@ function extractStateFromViolation(violation: Violation): string | null {
   ) {
     return "CA";
   }
+  if (citation.startsWith("NY Labor Law")) {
+    return "NY";
+  }
+  if (citation.startsWith("Ohio Rev") || citation.startsWith("ORC")) {
+    return "OH";
+  }
+  if (citation.startsWith("PA Minimum Wage")) {
+    return "PA";
+  }
 
   const text = [
     violation.description || "",
@@ -87,17 +96,11 @@ function extractStateFromViolation(violation: Violation): string | null {
     .join(" ")
     .toUpperCase();
 
-  // Look for state codes with word boundaries
+  // CA check
   if (
     /\bCALIFORNIA\b/i.test(text) ||
     /\bCA\b/i.test(text) ||
-    /\bCA\.(?!\w)/i.test(text)
-  ) {
-    return "CA";
-  }
-
-  // Look for specific city/region indicators with word boundaries
-  if (
+    /\bCA\.(?!\w)/i.test(text) ||
     /\bORANGE COUNTY\b/i.test(text) ||
     /\bLOS ANGELES\b/i.test(text) ||
     /\bSAN FRANCISCO\b/i.test(text) ||
@@ -110,6 +113,42 @@ function extractStateFromViolation(violation: Violation): string | null {
     /\bSAN JOSE\b/i.test(text)
   ) {
     return "CA";
+  }
+
+  // NY check
+  if (
+    /\bNEW YORK\b/i.test(text) ||
+    /\bNY\b/i.test(text) ||
+    /\bNYC\b/i.test(text) ||
+    /\bBROOKLYN\b/i.test(text) ||
+    /\bBUFFALO\b/i.test(text) ||
+    /\bROCHESTER\b/i.test(text) ||
+    /\bALBANY\b/i.test(text) ||
+    /\bSYRACUSE\b/i.test(text) ||
+    /\bYONKERS\b/i.test(text)
+  ) {
+    return "NY";
+  }
+
+  // OH check
+  if (
+    /\bOHIO\b/i.test(text) ||
+    /\bOH\b/i.test(text) ||
+    /\bCLEVELAND\b/i.test(text) ||
+    /\bCOLUMBUS\b/i.test(text) ||
+    /\bCINCINNATI\b/i.test(text)
+  ) {
+    return "OH";
+  }
+
+  // PA check
+  if (
+    /\bPENNSYLVANIA\b/i.test(text) ||
+    /\bPA\b/i.test(text) ||
+    /\bPHILADELPHIA\b/i.test(text) ||
+    /\bPITTSBURGH\b/i.test(text)
+  ) {
+    return "PA";
   }
 
   return null;

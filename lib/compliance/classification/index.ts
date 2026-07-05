@@ -6,6 +6,7 @@ import {
   checkPieceRateCompliance,
   checkPieceRateRestBreakCompliance,
 } from "./engine";
+import { normalizeState } from "../../ca-rules";
 
 export const ClassificationRule: ComplianceRule = {
   name: "classification",
@@ -16,14 +17,15 @@ export const ClassificationRule: ComplianceRule = {
   confidence: 95,
   run(employee: EmployeeRecord): ViolationResult[] {
     const violations: ViolationResult[] = [];
+    const state = normalizeState(employee.location || "");
 
-    const exempt = checkExemptClassification(employee, "CA", new Date().getFullYear());
+    const exempt = checkExemptClassification(employee, state, new Date().getFullYear());
     if (exempt) violations.push(exempt);
 
-    const pieceRateMin = checkPieceRateCompliance(employee, "CA", new Date().getFullYear());
+    const pieceRateMin = checkPieceRateCompliance(employee, state, new Date().getFullYear());
     if (pieceRateMin) violations.push(pieceRateMin);
 
-    const pieceRateRest = checkPieceRateRestBreakCompliance(employee, "CA");
+    const pieceRateRest = checkPieceRateRestBreakCompliance(employee, state);
     if (pieceRateRest) violations.push(pieceRateRest);
 
     return violations;

@@ -15,7 +15,8 @@ import {
 } from "@/lib/analytics";
 import OpenAI from "openai";
 import { GPT_MODEL } from "@/lib/openai";
-import { detectUserIntent, retrieveCALaw } from "@/lib/rag";
+import { detectUserIntent, retrieveLaw } from "@/lib/rag";
+import { normalizeState } from "@/lib/ca-rules";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -247,6 +248,7 @@ export async function POST(req: NextRequest) {
     let fullViolationContext = "";
     let hasViolations = false;
     let cityFilter: string | undefined = undefined;
+    let stateFilter: string | undefined = undefined;
     let checkDate = new Date();
 
     if (analysisId) {
@@ -265,17 +267,48 @@ export async function POST(req: NextRequest) {
         const rawEmployees = analysis.raw_data;
         if (rawEmployees && Array.isArray(rawEmployees)) {
           for (const emp of rawEmployees) {
-            if (emp.city) {
+            if (emp.location && !stateFilter) {
+              stateFilter = normalizeState(emp.location);
+            }
+            if (emp.city && !cityFilter) {
               cityFilter = emp.city;
-              break;
-            } else if (emp.location && typeof emp.location === "string" && emp.location.includes(",")) {
+            } else if (emp.location && typeof emp.location === "string" && emp.location.includes(",") && !cityFilter) {
               const parts = emp.location.split(",").map((s: string) => s.trim());
               const potentialCity = parts.find((p: string) => !["CA", "California", "USA"].includes(p));
               if (potentialCity) {
                 cityFilter = potentialCity;
+              }
+            }
+            if (cityFilter && stateFilter) {
+              break;
+            }
+          }
+
+          if (!stateFilter && analysis.violations && analysis.violations.length > 0) {
+            for (const violation of analysis.violations) {
+              const citation = violation.law_citation || "";
+              if (citation.includes("CA Labor Code") || citation.includes("IWC")) {
+                stateFilter = "CA";
+                break;
+              }
+              if (citation.includes("NY Labor Law")) {
+                stateFilter = "NY";
+                break;
+              }
+              if (citation.includes("Ohio Rev") || citation.includes("ORC")) {
+                stateFilter = "OH";
+                break;
+              }
+              if (citation.includes("PA Minimum Wage") || citation.includes("43 P.S.")) {
+                stateFilter = "PA";
                 break;
               }
             }
+          }
+
+          if (!stateFilter) {
+            console.warn("State could not be detected from employee location or violations. Defaulting to CA.");
+            stateFilter = "CA";
           }
 
           for (const emp of rawEmployees) {
@@ -410,7 +443,7 @@ export async function POST(req: NextRequest) {
                 userId,
                 analysisId,
                 history: agentHistory,
-                checkContext: { summary: contextInfo, cityFilter, checkDate },
+                checkContext: { summary: contextInfo, cityFilter, state: stateFilter || "CA", checkDate },
                 onStep: (toolName) => send({ type: "step", tool: toolName }),
                 onToken: (token) => send({ type: "token", text: token }),
               });
@@ -498,6 +531,7 @@ export async function POST(req: NextRequest) {
         checkContext: {
           summary: contextInfo,
           cityFilter,
+          state: stateFilter || "CA",
           checkDate,
         },
       });
@@ -520,13 +554,14 @@ export async function POST(req: NextRequest) {
             intent === "fix_guidance") &&
           hasViolations
         ) {
-          const chunks = await retrieveCALaw(message, {
+          const chunks = await retrieveLaw(message, {
             topK: 6,
             effectiveDate: checkDate,
             city: cityFilter,
+            state: stateFilter,
           });
           if (chunks && chunks.length > 0) {
-            ragContext = "RELEVANT CA LAW (retrieved from knowledge base):\n";
+            ragContext = "RELEVANT LAW (retrieved from knowledge base):\n";
             for (const chunk of chunks) {
               ragContext += `[Source: ${chunk.source} | Effective: ${chunk.effective_date}]\n`;
               ragContext += `${chunk.content}\n`;
@@ -543,7 +578,7 @@ export async function POST(req: NextRequest) {
           messages: [
             {
               role: "system",
-              content: `You are a California payroll compliance assistant for Nozel. You specialize in CA Labor Code, IWC Wage Orders, and DLSE enforcement. Answer questions using this analysis data:
+              content: `You are a payroll compliance assistant for Nozel. You specialize in state Labor Codes, Wage Orders, and enforcement. Answer questions using this analysis data:
 ${ragContext}${contextInfo}${fullViolationContext}
 Instructions: When explaining violations, cite the specific law sections provided above. Do not invent citations.`,
             },

@@ -4,7 +4,9 @@ import { getWageOrder } from "../classification/wage-orders";
 import { 
   getMealRestBreakRules, 
   generatePaymentDeadline, 
-  CA_RULES 
+  CA_RULES,
+  STATE_RULES,
+  SupportedState
 } from "../shared/citations";
 
 export function checkMealRestBreakViolation(
@@ -69,7 +71,9 @@ export function checkMealRestBreakViolation(
       violation_type: "meal_rest_break",
       severity: "high",
       description: desc,
-      law_citation: `CA Labor Code §512; IWC Wage Order ${wageOrder}, §11`,
+      law_citation: STATE_RULES[state as SupportedState]?.lawCitations.mealBreaks 
+        ? `${STATE_RULES[state as SupportedState]?.lawCitations.mealBreaks}${state === "CA" ? `; IWC Wage Order ${wageOrder}, §11` : ""}`
+        : null,
       penalty_estimate: "Pending break schedule data for calculation",
       current_value: "Break schedule data not provided in employee record",
       required_value: `Daily work_schedule with hours/day (e.g., "2024-01-15: 10 hours") and actual breaks taken (e.g., "daily_break_hours" field)`,
@@ -134,7 +138,9 @@ export function checkMealRestBreakViolation(
     violation_type: "meal_rest_break",
     severity: "high",
     description: `Employee missed ${actualMealBreaksMissed} meal breaks and ${actualRestBreaksMissed} rest breaks per schedule analysis. Premium pay owed: $${totalBreakPayOwed.toFixed(2)}.${shiftSpansOver10Hours ? " Note: Shift spans >10 hours, triggering spread of hours interaction." : ""}`,
-    law_citation: `CA Labor Code §512; IWC Wage Order ${wageOrder}, §11`,
+    law_citation: STATE_RULES[state as SupportedState]?.lawCitations.mealBreaks 
+      ? `${STATE_RULES[state as SupportedState]?.lawCitations.mealBreaks}${state === "CA" ? `; IWC Wage Order ${wageOrder}, §11` : ""}`
+      : null,
     penalty_estimate: `$${totalBreakPayOwed.toFixed(2)} in premium wages + DLSE penalties + interest`,
     current_value: `${actualMealBreaksMissed} meal breaks and ${actualRestBreaksMissed} rest breaks taken`,
     required_value: `${mealBreakRules.mealDurationMinutes}-minute meal after ${mealBreakRules.mealPeriodHours} hours; ${mealBreakRules.restBreakMinutes}-minute rest per 4 hours`,

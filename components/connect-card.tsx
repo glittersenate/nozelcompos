@@ -51,7 +51,7 @@ export function ConnectCard({
       id: "bamboohr",
       name: "BambooHR",
       badge: "Live Sync + Export Ready",
-      description: "BambooHR employee data integration. Synchronizes active workers, hourly records, and custom locations automatically to run California audit checks.",
+      description: "BambooHR employee data integration. Synchronizes active workers, hourly records, and custom locations automatically to run multi-state compliance audit checks.",
     },
     {
       id: "workday",

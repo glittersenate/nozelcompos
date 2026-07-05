@@ -7,6 +7,7 @@ import {
   checkAutoDeductMealBreaks,
   checkMealBreakTiming,
 } from "./engine";
+import { normalizeState } from "../../ca-rules";
 
 export const MealBreakRule: ComplianceRule = {
   name: "meal-break",
@@ -17,17 +18,18 @@ export const MealBreakRule: ComplianceRule = {
   confidence: 95,
   run(employee: EmployeeRecord): ViolationResult[] {
     const violations: ViolationResult[] = [];
+    const state = normalizeState(employee.location || "");
 
-    const meal = checkMealRestBreakViolation(employee, "CA");
+    const meal = checkMealRestBreakViolation(employee, state);
     if (meal) violations.push(meal);
 
-    const secondMeal = checkSecondMealPeriod(employee, "CA");
+    const secondMeal = checkSecondMealPeriod(employee, state);
     if (secondMeal) violations.push(secondMeal);
 
-    const autoDeduct = checkAutoDeductMealBreaks(employee, "CA");
+    const autoDeduct = checkAutoDeductMealBreaks(employee, state);
     if (autoDeduct) violations.push(autoDeduct);
 
-    const timing = checkMealBreakTiming(employee, "CA");
+    const timing = checkMealBreakTiming(employee, state);
     if (timing) violations.push(timing);
 
     return violations;

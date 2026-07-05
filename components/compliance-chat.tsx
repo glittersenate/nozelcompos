@@ -78,11 +78,21 @@ interface HistorySession {
   messageCount: number;
 }
 
+// Generic fallback examples used only for autocomplete tab-completion hints
 const COPILOT_EXAMPLES = [
-  "Fix CA overtime violations",
-  "Show CA minimum wage violations",
-  "Fix CA meal break violations",
+  "Fix overtime violations",
+  "Show minimum wage violations",
+  "Fix meal break violations",
 ];
+
+function buildStateExamples(state: string | null): string[] {
+  const s = state ?? "your state";
+  return [
+    `Fix ${s} overtime violations`,
+    `Show ${s} minimum wage violations`,
+    `Fix ${s} meal break violations`,
+  ];
+}
 
 function ChainOfThought() {
   const [activeStep, setActiveStep] = useState(0);
@@ -209,6 +219,9 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(true);
+  const [stateScopedExamples, setStateScopedExamples] = useState<string[]>(
+    buildStateExamples(null)
+  );
   const [showHelp, setShowHelp] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [copilotOnboarded, setCopilotOnboarded] = useState(false);
@@ -507,6 +520,28 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
         ) {
           const generated = generateSuggestions(data.violations);
           setSuggestions(generated);
+          // Derive state from violations for the TRY examples
+          const firstCitation = data.violations.find(
+            (v: any) => v.law_citation
+          )?.law_citation ?? null;
+          const detectedState = firstCitation
+            ? (firstCitation.toLowerCase().startsWith("ca ") ||
+               firstCitation.toLowerCase().includes("ca labor") ||
+               firstCitation.toLowerCase().includes("iwc")
+                ? "CA"
+                : firstCitation.toLowerCase().startsWith("ny ") ||
+                  firstCitation.toLowerCase().includes("ny labor")
+                ? "NY"
+                : firstCitation.toLowerCase().startsWith("oh ") ||
+                  firstCitation.toLowerCase().includes("ohio rev") ||
+                  firstCitation.toLowerCase().includes("orc")
+                ? "OH"
+                : firstCitation.toLowerCase().startsWith("pa ") ||
+                  firstCitation.toLowerCase().includes("pennsylvania")
+                ? "PA"
+                : null)
+            : null;
+          setStateScopedExamples(buildStateExamples(detectedState));
         }
       } catch (err) {
         console.error("Error fetching violations:", err);
@@ -720,7 +755,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               Olga
             </h3>
             <p className="text-[10px] font-normal uppercase tracking-[0.18em] text-muted-foreground">
-              Compliance Agent · California
+              Compliance Agent · U.S. Payroll
             </p>
           </div>
         </div>
@@ -821,9 +856,9 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               Olga · Compliance Agent
             </p>
             <h2 className="mt-3 text-balance text-xl font-medium tracking-tight text-foreground">
-              Ask about California payroll
+              Ask about payroll compliance
               <br />
-              compliance and the Labor Code.
+              and labor law across all covered states.
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Reference a specific violation, generate a corrections file,
@@ -836,7 +871,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               <p className="mb-3 text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
                 Try
               </p>
-              {COPILOT_EXAMPLES.map((example) => (
+              {stateScopedExamples.map((example) => (
                 <button
                   key={example}
                   onClick={() => handleSuggestionClick(example)}
@@ -1117,7 +1152,7 @@ export function ComplianceChat({ analysisId, onClose }: ComplianceChatProps) {
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                 setInputValue(e.target.value)
               }
-              placeholder="Ask about California compliance, violations, or the Labor Code…"
+              placeholder="Ask about payroll compliance, violations, or applicable labor law…"
               className="min-h-[44px] max-h-32 resize-none border-0 bg-transparent py-3 pl-11 pr-12 text-sm focus-visible:ring-0 focus-visible:ring-offset-0"
               onKeyDown={(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
                 if (e.key === "Tab" && copilotHints.length > 0) {

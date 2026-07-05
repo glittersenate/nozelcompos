@@ -5,7 +5,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Book a demo — Nozel",
   description:
-    "Tell us a little about your California payroll team. We'll be in touch.",
+    "Tell us a little about your payroll team. We'll be in touch.",
 };
 
 export default function BookDemoPage() {
@@ -45,7 +45,7 @@ export default function BookDemoPage() {
               Book a demo
             </p>
             <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">
-              Tell us about your California payroll team.
+              Tell us about your payroll team.
             </h1>
             <p className="text-sm text-muted-foreground">
               We&apos;ll be in touch within one business day.

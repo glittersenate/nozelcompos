@@ -1,3 +1,4 @@
+import { SupportedState } from "./compliance/types";
 import { getExemptClassificationRules } from "./compliance/shared/citations";
 
 interface IndustryRule {
@@ -6,7 +7,7 @@ interface IndustryRule {
   specialOvertimeRules?: string;
   commonViolations: string[];
   redFlags: string[];
-  regulatoryBodies: string[];
+  regulatoryBodies: Record<SupportedState, string[]>;
 }
 
 export const INDUSTRY_RULES: IndustryRule[] = [
@@ -29,7 +30,12 @@ export const INDUSTRY_RULES: IndustryRule[] = [
       "Tip pooling with managers or owners",
       "Register shortages deducted from pay",
     ],
-    regulatoryBodies: ["CA DLSE", "CA DIR", "IWC"],
+    regulatoryBodies: {
+      CA: ["CA DLSE", "CA DIR", "IWC"],
+      NY: ["NY DOL"],
+      OH: ["Ohio Dept. of Commerce"],
+      PA: ["PA Dept. of Labor & Industry"],
+    },
   },
   {
     industry: "tech",
@@ -48,7 +54,12 @@ export const INDUSTRY_RULES: IndustryRule[] = [
       "Expected to work evenings/weekends without overtime",
       "Classified as 1099 contractor with employer control",
     ],
-    regulatoryBodies: ["CA DLSE", "CA DIR", "IWC"],
+    regulatoryBodies: {
+      CA: ["CA DLSE", "CA DIR", "IWC"],
+      NY: ["NY DOL"],
+      OH: ["Ohio Dept. of Commerce"],
+      PA: ["PA Dept. of Labor & Industry"],
+    },
   },
   {
     industry: "healthcare",
@@ -70,7 +81,12 @@ export const INDUSTRY_RULES: IndustryRule[] = [
       "Mandatory overtime without proper compensation",
       "Hazard pay not provided for exposure",
     ],
-    regulatoryBodies: ["CA DLSE", "CA DIR", "IWC"],
+    regulatoryBodies: {
+      CA: ["CA DLSE", "CA DIR", "IWC"],
+      NY: ["NY DOL"],
+      OH: ["Ohio Dept. of Commerce"],
+      PA: ["PA Dept. of Labor & Industry"],
+    },
   },
   {
     industry: "hospitality",
@@ -91,7 +107,12 @@ export const INDUSTRY_RULES: IndustryRule[] = [
       "Pre-shift setup or post-shift closing not paid",
       "4×10 or 3×12 schedules without proper election (CA)",
     ],
-    regulatoryBodies: ["CA DLSE", "CA DIR", "IWC"],
+    regulatoryBodies: {
+      CA: ["CA DLSE", "CA DIR", "IWC"],
+      NY: ["NY DOL"],
+      OH: ["Ohio Dept. of Commerce"],
+      PA: ["PA Dept. of Labor & Industry"],
+    },
   },
   {
     industry: "agriculture",
@@ -113,7 +134,12 @@ export const INDUSTRY_RULES: IndustryRule[] = [
       "Cash-only payments with no documentation",
       "No written contracts or wage agreements",
     ],
-    regulatoryBodies: ["CA DLSE", "CA DIR", "IWC"],
+    regulatoryBodies: {
+      CA: ["CA DLSE", "CA DIR", "IWC"],
+      NY: ["NY DOL"],
+      OH: ["Ohio Dept. of Commerce"],
+      PA: ["PA Dept. of Labor & Industry"],
+    },
   },
   {
     industry: "domestic_workers",
@@ -130,7 +156,12 @@ export const INDUSTRY_RULES: IndustryRule[] = [
       "Paid below CA minimum wage",
       "No written employment agreement",
     ],
-    regulatoryBodies: ["CA DLSE", "CA DIR", "IWC"],
+    regulatoryBodies: {
+      CA: ["CA DLSE", "CA DIR", "IWC"],
+      NY: ["NY DOL"],
+      OH: ["Ohio Dept. of Commerce"],
+      PA: ["PA Dept. of Labor & Industry"],
+    },
   },
   {
     industry: "construction",
@@ -147,7 +178,12 @@ export const INDUSTRY_RULES: IndustryRule[] = [
       "Pre-shift safety meetings not compensated",
       "Travel time between job sites unpaid",
     ],
-    regulatoryBodies: ["CA DLSE", "CA DIR", "IWC"],
+    regulatoryBodies: {
+      CA: ["CA DLSE", "CA DIR", "IWC"],
+      NY: ["NY DOL"],
+      OH: ["Ohio Dept. of Commerce"],
+      PA: ["PA Dept. of Labor & Industry"],
+    },
   },
   {
     industry: "transportation",
@@ -164,22 +200,41 @@ export const INDUSTRY_RULES: IndustryRule[] = [
       "AB5 misclassification of gig drivers",
       "Waiting time between loads unpaid",
     ],
-    regulatoryBodies: ["CA DLSE", "CA DIR", "IWC"],
+    regulatoryBodies: {
+      CA: ["CA DLSE", "CA DIR", "IWC"],
+      NY: ["NY DOL"],
+      OH: ["Ohio Dept. of Commerce"],
+      PA: ["PA Dept. of Labor & Industry"],
+    },
   },
 ];
 
-export function getIndustryContext(industry: string): string {
+export function getIndustryContext(industry: string, state: string = "CA"): string {
   const rule = INDUSTRY_RULES.find(
     (r) => r.industry.toLowerCase() === industry?.toLowerCase()
   );
 
   if (!rule) return "";
 
-  return `${industry} workers in California are subject to specific compliance requirements. Common violations in this industry include: ${rule.commonViolations.join(
+  const stateNames: Record<string, string> = {
+    CA: "California",
+    NY: "New York",
+    OH: "Ohio",
+    PA: "Pennsylvania",
+  };
+  const stateName = stateNames[state] || state;
+
+  const specialOvertimeText = rule.specialOvertimeRules && rule.specialOvertimeRules.startsWith(`${state}:`)
+    ? rule.specialOvertimeRules
+    : rule.specialOvertimeRules && !rule.specialOvertimeRules.includes(":")
+    ? rule.specialOvertimeRules
+    : "";
+
+  return `${industry} workers in ${stateName} are subject to specific compliance requirements. Common violations in this industry include: ${rule.commonViolations.join(
     ", "
-  )}. ${
-    rule.specialOvertimeRules
-      ? `Special rules: ${rule.specialOvertimeRules}`
+  )}.${
+    specialOvertimeText
+      ? ` Special rules: ${specialOvertimeText}`
       : ""
   }`;
 }
@@ -196,6 +251,6 @@ export function getExemptionThreshold(
   state: string,
   year: number
 ): number | null {
-  const rule = getExemptClassificationRules("CA", year);
+  const rule = getExemptClassificationRules(state, year);
   return rule?.salaryThreshold ?? null;
 }

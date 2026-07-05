@@ -19,7 +19,7 @@ export default function PrivacyPage() {
           Privacy Policy
         </h1>
         <p className="text-muted-foreground max-w-xl">
-          Nozel, Inc. ("Nozel", "we", "our", or "us") provides California
+          Nozel, Inc. ("Nozel", "we", "our", or "us") provides U.S.
           payroll compliance tooling. This Privacy Policy explains how we
           collect, use, and protect your information when you use our
           products.

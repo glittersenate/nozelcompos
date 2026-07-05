@@ -4,7 +4,9 @@ import { getCityMinWage } from "./cities";
 import { 
   getMinWageForState, 
   generatePaymentDeadline, 
-  CA_RULES 
+  CA_RULES,
+  STATE_RULES,
+  SupportedState
 } from "../shared/citations";
 
 export function checkMinWageViolation(
@@ -29,7 +31,7 @@ export function checkMinWageViolation(
     region = employee.region;
   }
 
-  const minWage = getMinWageForState(state, year, region);
+  const minWage = getMinWageForState(state as SupportedState, year, region);
   if (!minWage) return null;
 
   const effectiveHourlyRate =
@@ -65,7 +67,7 @@ export function checkMinWageViolation(
       description: `Employee paid ${effectiveHourlyRate.toFixed(
         2,
       )}/hr, below ${state}${regionStr} minimum wage of ${minWage}/hr. Back wages owed: $${backWages.toFixed(2)}.`,
-      law_citation: CA_RULES.lawCitations.minWage ?? null,
+      law_citation: STATE_RULES[state as SupportedState]?.lawCitations.minWage ?? null,
       penalty_estimate: `$${backWages.toFixed(2)} in back wages + statutory penalties up to $${(backWages * 0.3).toFixed(2)} + DLSE fines`,
       current_value: `${effectiveHourlyRate.toFixed(2)}/hr (total: $${(employee.gross_pay || 0).toFixed(2)})`,
       required_value: `${minWage}/hr (total: $${(minWage * (employee.hours_worked || 0)).toFixed(2)})`,
@@ -101,7 +103,7 @@ export function checkCityCountyMinimumWageOverrides(
     (employee.gross_pay || 0) / (employee.hours_worked || 1);
 
   const currentYear = new Date().getFullYear();
-  const localMinWage = getCityMinWage(city, currentYear);
+  const localMinWage = getCityMinWage(state, city, currentYear);
   if (!localMinWage) return null;
 
   const shortfall = Math.max(0, localMinWage - hourlyRate);
@@ -130,6 +132,7 @@ export function checkPrevailingWage(
   employee: EmployeeRecord,
   state: string,
 ): ViolationResult | null {
+  if (state !== "CA") return null;
   if (!employee.public_works_project_id) return null;
   if (employee.industry?.toLowerCase() !== "construction") return null;
 

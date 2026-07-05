@@ -4,6 +4,9 @@ function extractStateFromCitation(citation: string | null): string | null {
   if (!citation) return null;
   const c = citation.toLowerCase();
   if (c.startsWith("ca ") || c.includes("ca labor") || c.includes("iwc") || c.includes("dlse")) return "California";
+  if (c.startsWith("ny ") || c.includes("ny labor")) return "New York";
+  if (c.startsWith("oh ") || c.includes("ohio rev") || c.includes("orc")) return "Ohio";
+  if (c.startsWith("pa ") || c.includes("pennsylvania") || c.includes("43 p.s")) return "Pennsylvania";
   return null;
 }
 

@@ -6,6 +6,7 @@ import {
   type MealRestBreakRule,
   type ExemptClassificationRule,
   type StateRule,
+  type SupportedState,
   CA_RULES,
   getMinWageForState,
   getOvertimeRules,
@@ -90,6 +91,7 @@ export type {
   ExemptClassificationRule,
   StateRule,
   PAGAExposure,
+  SupportedState,
 };
 
 // Re-export citations and config
@@ -150,11 +152,10 @@ export {
 
 export function detectCommonLoopholes(
   employee: EmployeeRecord,
-  state: string,
+  state: SupportedState | string,
   year: number = 2026,
 ): string[] {
   const detected: string[] = [];
-  if (state !== "CA") return detected;
 
   // Misclassification indicators
   if (
@@ -241,12 +242,24 @@ export function detectCommonLoopholes(
 }
 
 // CA-only normalizeState function
-export function normalizeState(location: string): string {
+export function normalizeState(location: string): SupportedState | "UNKNOWN" {
   const cleaned = location.toLowerCase().trim();
 
   // 1. Direct short-circuits for exact codes
   if (cleaned === "ca" || cleaned === "california" || cleaned === "calif" || cleaned === "calif.") {
     return "CA";
+  }
+
+  if (cleaned === "ny" || cleaned === "n.y." || cleaned === "new york") {
+    return "NY";
+  }
+
+  if (cleaned === "oh" || cleaned === "ohio") {
+    return "OH";
+  }
+
+  if (cleaned === "pa" || cleaned === "pa." || cleaned === "pennsylvania") {
+    return "PA";
   }
 
   // 2. Extract city/state if structured like "Los Angeles, CA" or "San Francisco, Calif."
@@ -256,6 +269,15 @@ export function normalizeState(location: string): string {
     const statePart = parts[parts.length - 1].trim();
     if (statePart === "ca" || statePart === "california" || statePart === "calif" || statePart === "calif.") {
       return "CA";
+    }
+    if (statePart === "ny" || statePart === "n.y." || statePart === "new york") {
+      return "NY";
+    }
+    if (statePart === "oh" || statePart === "ohio") {
+      return "OH";
+    }
+    if (statePart === "pa" || statePart === "pa." || statePart === "pennsylvania") {
+      return "PA";
     }
   }
 
@@ -272,9 +294,39 @@ export function normalizeState(location: string): string {
     return "CA";
   }
 
+  const nyCities = [
+    "new york city", "nyc", "brooklyn", "buffalo", "rochester", "albany", "syracuse", "yonkers"
+  ];
+  if (nyCities.some(city => cleaned === city || cleaned.startsWith(city + " ") || cleaned.endsWith(" " + city))) {
+    return "NY";
+  }
+
+  const ohCities = [
+    "columbus", "cleveland", "cincinnati", "toledo", "akron", "dayton"
+  ];
+  if (ohCities.some(city => cleaned === city || cleaned.startsWith(city + " ") || cleaned.endsWith(" " + city))) {
+    return "OH";
+  }
+
+  const paCities = [
+    "philadelphia", "pittsburgh", "allentown", "erie", "reading", "scranton"
+  ];
+  if (paCities.some(city => cleaned === city || cleaned.startsWith(city + " ") || cleaned.endsWith(" " + city))) {
+    return "PA";
+  }
+
   // Generic boundary check as fallback
   if (/\b(ca|california|calif|san francisco|los angeles|san diego|san jose|sacramento|oakland|fresno|berkeley)\b/.test(cleaned)) {
     return "CA";
+  }
+  if (/\b(ny|n\.y\.|new york|new york city|nyc|brooklyn|buffalo|rochester|albany|syracuse|yonkers)\b/.test(cleaned)) {
+    return "NY";
+  }
+  if (/\b(oh|ohio|columbus|cleveland|cincinnati|toledo|akron|dayton)\b/.test(cleaned)) {
+    return "OH";
+  }
+  if (/\b(pa|pa\.|pennsylvania|philadelphia|pittsburgh|allentown|erie|reading|scranton)\b/.test(cleaned)) {
+    return "PA";
   }
 
   return "UNKNOWN";

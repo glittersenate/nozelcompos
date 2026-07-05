@@ -3,6 +3,7 @@ import type { ViolationResult } from "../../compliance-analyzer";
 import {
   getMinWageForState,
   generatePaymentDeadline,
+  SupportedState,
 } from "../shared/citations";
 
 export function checkPaidSickLeaveViolations(
@@ -349,7 +350,7 @@ export function checkHazardPayCompliance(
     return null;
   }
 
-  const minWage = getMinWageForState("CA", year) || 16.90;
+  const minWage = getMinWageForState(state as SupportedState, year) || (state === "CA" ? 16.90 : 7.25);
   const shiftCount = employee.work_schedule?.length || 0;
 
   if (shiftCount === 0) {
@@ -358,13 +359,15 @@ export function checkHazardPayCompliance(
       violation_type: "hazard_pay",
       severity: "high",
       description: `Employee had hazardous exposure but did not receive hazard pay premium. Cannot calculate exact penalties without shift-count or work schedule data.`,
-      law_citation: "CA Labor Code §200",
+      law_citation: state === "CA" ? "CA Labor Code §200" : "State wage/hour framing",
       penalty_estimate: "Pending shift-count / work schedule data for calculation",
       current_value: "$0.00 paid, shift-count missing",
       required_value: `$${minWage.toFixed(2)} premium per shift`,
-      suggested_fix: `Provide work schedule to verify number of shifts with hazardous exposure. Pay $${minWage.toFixed(2)} premium per affected shift per CA Labor Code §200.`,
+      suggested_fix: `Provide work schedule to verify number of shifts with hazardous exposure. Pay $${minWage.toFixed(2)} premium per affected shift per ${state === "CA" ? "CA Labor Code §200" : "state wage/hour laws"}.`,
       combo_violations: [],
-      industry_context: "California Labor Code §200 framing defines wages to include all amounts for labor performed, including hazard pay premiums for shifts with hazardous exposure.",
+      industry_context: state === "CA"
+        ? "California Labor Code §200 framing defines wages to include all amounts for labor performed, including hazard pay premiums for shifts with hazardous exposure."
+        : "State laws defining wages often encompass hazard pay premiums for shifts with hazardous exposure.",
       detected_loopholes: [],
     };
   }
@@ -376,13 +379,15 @@ export function checkHazardPayCompliance(
     violation_type: "hazard_pay",
     severity: "high",
     description: `Employee had hazardous exposure but did not receive hazard pay premium of $${minWage.toFixed(2)} per shift.`,
-    law_citation: "CA Labor Code §200",
+    law_citation: state === "CA" ? "CA Labor Code §200" : "State wage/hour framing",
     penalty_estimate: `$${owedPay.toFixed(2)} in hazard pay premium`,
     current_value: `$0.00 paid for ${shiftCount} shifts`,
     required_value: `$${minWage.toFixed(2)} per shift premium rate`,
     suggested_fix: `Provide hazard pay premium at $${minWage.toFixed(2)} per shift rate. Total owed: $${owedPay.toFixed(2)} for ${shiftCount} shifts worked.`,
     combo_violations: [],
-    industry_context: "California Labor Code §200 framing defines wages to include all amounts for labor performed, including hazard pay premiums for shifts with hazardous exposure.",
+    industry_context: state === "CA"
+      ? "California Labor Code §200 framing defines wages to include all amounts for labor performed, including hazard pay premiums for shifts with hazardous exposure."
+      : "State laws defining wages often encompass hazard pay premiums for shifts with hazardous exposure.",
     detected_loopholes: [],
   };
 }
