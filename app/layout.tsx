@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     title: "Nozel — U.S. payroll compliance, checked before it becomes expensive.",
     description:
       "U.S. payroll compliance checks across CA, NY, OH, and PA. Flag wage, hour, and misclassification issues against your payroll export before they turn into penalties.",
-    url: "https://www.nozel.io",
+    url: "https://www.nozel.in",
     siteName: "Nozel",
     type: "website",
   },

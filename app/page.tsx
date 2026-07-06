@@ -57,20 +57,20 @@ export default function HomePage() {
       <main className="flex-1">
         {/* Hero */}
         <section className="relative border-b border-border">
-          <div className="mx-auto max-w-4xl px-6 pt-16 pb-12 sm:pt-20 sm:pb-16 lg:pt-24 lg:pb-24">
+          <div className="mx-auto max-w-4xl px-6 pt-16 pb-24 sm:pt-20 sm:pb-32 lg:pt-24 lg:pb-40">
             <div className="animate-fade-up space-y-8">
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                U.S. payroll compliance
+                Pre-payroll review
               </p>
               <h1 className="text-4xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                U.S. Payroll compliance.
+                Payroll compliance.
                 <br />
                 Checked before it
                 <br />
                 becomes expensive.
               </h1>
               <p className="max-w-2xl text-balance text-base text-muted-foreground sm:text-lg">
-                We flag wage, hour, and misclassification issues against your actual payroll export — before they turn into penalties, back pay, or an audit. Now covering California, New York, Ohio, and Pennsylvania.
+                We detect wage, hour, meal break, overtime, and classification issues before payroll runs. Currently supporting California, New York, Ohio, and Pennsylvania.
               </p>
               <div className="flex flex-col items-start gap-5 pt-2 sm:flex-row sm:items-center">
                 <Button asChild size="lg" className="group">
