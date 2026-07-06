@@ -21,7 +21,7 @@ export function Footer() {
               <span className="text-base font-medium tracking-tight">Nozel</span>
             </Link>
             <p className="max-w-sm text-sm text-muted-foreground">
-              U.S. payroll compliance. Checked before it becomes
+              Payroll compliance. Checked before it becomes
               expensive.
             </p>
             <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">

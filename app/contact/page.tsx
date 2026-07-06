@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Contact | Nozel",
   description:
-    "Get in touch with the Nozel team for U.S. payroll compliance questions, sales, or technical support. We respond within one business day.",
+    "Get in touch with the Nozel team for payroll compliance questions, sales, or technical support. We respond within one business day.",
 };
 
 const contacts = [
@@ -62,7 +62,7 @@ export default function ContactPage() {
         <p className="text-base font-medium text-foreground">Nozel, Inc.</p>
         <p className="text-sm text-muted-foreground">Founder: Srijan Krishan</p>
         <p className="text-sm text-muted-foreground">
-          U.S. payroll compliance, checked before it becomes expensive.
+          Payroll compliance, checked before it becomes expensive.
         </p>
       </div>
     </div>
