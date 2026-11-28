@@ -23,7 +23,7 @@ test.describe("Compliance Copilot E2E", () => {
     await openChat(page);
     await page
       .getByPlaceholder(/Ask about violations/i)
-      .fill("Fix CA overtime violations");
+      .fill("Fix overtime violations in Maharashtra");
     await page.getByRole("button", { name: /send/i }).click();
 
     await waitForCopilotPreview(page);
@@ -32,7 +32,7 @@ test.describe("Compliance Copilot E2E", () => {
     await expect(page.getByText("Total Adjustment")).toBeVisible();
 
     await page.getByRole("combobox").click();
-    await page.getByRole("option", { name: /Gusto/i }).click();
+    await page.getByRole("option", { name: /Generic CSV/i }).click();
 
     await page.getByRole("button", { name: /Generate CSV/i }).click();
 
@@ -50,7 +50,7 @@ test.describe("Compliance Copilot E2E", () => {
     await openChat(page);
     await page
       .getByPlaceholder(/Ask about violations/i)
-      .fill("Show NY minimum wage violations");
+      .fill("Show Maharashtra minimum wage violations");
     await page.getByRole("button", { name: /send/i }).click();
 
     await expect(page.getByText(/violations/i)).toBeVisible();
@@ -72,7 +72,7 @@ test.describe("Compliance Copilot E2E", () => {
     await openChat(page);
     await page
       .getByPlaceholder(/Ask about violations/i)
-      .fill("Fix TX meal break violations");
+      .fill("Fix PF shortfall violations");
     await page.getByRole("button", { name: /send/i }).click();
 
     await expect(
@@ -85,13 +85,13 @@ test.describe("Compliance Copilot E2E", () => {
     await openChat(page);
     await page
       .getByPlaceholder(/Ask about violations/i)
-      .fill("Fix CA overtime violations");
+      .fill("Fix overtime violations in Maharashtra");
     await page.getByRole("button", { name: /send/i }).click();
 
     await waitForCopilotPreview(page);
 
     await page.getByRole("combobox").click();
-    await page.getByRole("option", { name: /Gusto/i }).click();
+    await page.getByRole("option", { name: /Generic CSV/i }).click();
 
     await page.getByRole("button", { name: /Generate Both/i }).click();
 
@@ -108,7 +108,7 @@ test.describe("Compliance Copilot E2E", () => {
     await openChat(page);
     await page
       .getByPlaceholder(/Ask about violations/i)
-      .fill("Fix CA overtime violations");
+      .fill("Fix overtime violations in Maharashtra");
     await page.getByRole("button", { name: /send/i }).click();
 
     await waitForCopilotPreview(page);
@@ -133,7 +133,7 @@ test.describe("Compliance Copilot E2E", () => {
     const response = await page.request.post("/api/copilot/preview", {
       data: {
         analysisId: "test-analysis",
-        state: "CA",
+        state: "Maharashtra",
       },
     });
 

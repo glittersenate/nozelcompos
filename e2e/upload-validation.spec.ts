@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { parseCSVFromString } from "../lib/csv-parser";
+import { parseCSVFromString } from "../src/lib/csv-parser";
 
 test.describe("CSV Parsing and Upload Validation Tests", () => {
   test("Regression: Recovery from warning-only issues (e.g., negative gross pay)", () => {
     // CSV with a warning-only issue: negative gross pay
     const csvContent = `name,location,hours_worked,gross_pay,hourly_rate
-John Doe,CA,40,-100,25`;
+John Doe,Mumbai,40,-100,25`;
 
     // 1. Strict parsing (as run by the API route on upload)
     const strictResult = parseCSVFromString(csvContent, true);
@@ -27,7 +27,7 @@ John Doe,CA,40,-100,25`;
   test("Parity: Single and Batch upload parsing decisions", () => {
     // CSV with missing hourly_rate but sufficient data for suggestions
     const csvContent = `name,location,hours_worked,gross_pay,hourly_rate
-Jane Smith,CA,40,1000,`;
+Jane Smith,Mumbai,40,1000,`;
 
     // Strict parsing
     const result = parseCSVFromString(csvContent, true);

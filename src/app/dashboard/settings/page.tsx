@@ -1,0 +1,145 @@
+import { redirect } from "next/navigation";
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { getUser, getUserStats } from "@/lib/db/queries";
+import { DashboardNav } from "@/app/_components/DashboardNav";
+import {
+  Card,
+  CardContent,
+} from "@/components/ui/card";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+
+export default async function SettingsPage() {
+  const { userId } = await auth();
+  if (!userId) redirect("/sign-in");
+
+  // Fan out: Clerk session, Clerk profile, Supabase user, Supabase stats.
+  // All four run in parallel; the page used to await them sequentially
+  // which is why settings felt like it took an eternity on cold load.
+  const [clerkUser, dbUser, stats] = await Promise.all([
+    currentUser(),
+    getUser(userId),
+    getUserStats(userId).catch(() => ({
+      total_checks: 0,
+      total_violations: 0,
+      avg_compliance_score: 0,
+      avg_risk_score: null,
+    })),
+  ]);
+
+  const user = dbUser;
+  if (!user) redirect("/not-authorized");
+
+  const fullName = clerkUser?.fullName || user.name || "Account holder";
+  const email = user.email;
+  const memberSince = new Date(user.created_at).toLocaleDateString("en-IN", {
+    year: "numeric",
+    month: "long",
+  });
+
+  return (
+    <div className="min-h-screen bg-background">
+      <DashboardNav />
+
+      <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+        {/* Back link — sits as a small mono anchor, not a button. Matches
+            the landing / dashboard rhythm. */}
+        <Link
+          href="/dashboard"
+          className="mb-10 inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span className="font-mono uppercase tracking-[0.22em]">
+            Back to dashboard
+          </span>
+        </Link>
+
+        {/* Page header — eyebrow + h1 + quiet subline. Same rhythm as
+            the dashboard, no card chrome. */}
+        <div className="mb-10 space-y-2">
+          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+            Settings
+          </p>
+          <h1 className="text-balance text-3xl font-medium tracking-tight sm:text-4xl">
+            Account & preferences
+          </h1>
+          <p className="max-w-xl text-sm text-muted-foreground">
+            Your account and usage at a glance.
+          </p>
+        </div>
+
+        {/* Single card, three sections. Divided by hairline borders so the
+            page reads as "one settings surface" rather than stacked cards. */}
+        <Card>
+          {/* ── Account ───────────────────────────────────────────────── */}
+          <div className="px-6 py-5">
+            <p className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+              Account
+            </p>
+            <div className="mt-2.5 flex items-baseline justify-between gap-4">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-foreground">
+                  {fullName}
+                </p>
+                <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
+                  {email}
+                </p>
+              </div>
+              <p className="shrink-0 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                Member since {memberSince}
+              </p>
+            </div>
+          </div>
+
+          <div className="border-t border-border" />
+
+          {/* ── Usage (compact) ──────────────────────────────────────── */}
+          <div className="px-6 py-5">
+            <p className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+              Usage
+            </p>
+            <dl className="mt-3 grid grid-cols-3 divide-x divide-border rounded-md border border-border">
+              <div className="px-4 py-3">
+                <dt className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                  Checks
+                </dt>
+                <dd className="mt-1 font-mono text-2xl font-medium tabular-nums text-foreground">
+                  {stats.total_checks}
+                </dd>
+              </div>
+              <div className="px-4 py-3">
+                <dt className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                  Issues
+                </dt>
+                <dd className="mt-1 font-mono text-2xl font-medium tabular-nums text-foreground">
+                  {stats.total_violations}
+                </dd>
+              </div>
+              <div className="px-4 py-3">
+                <dt className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+                  Avg score
+                </dt>
+                <dd className="mt-1 font-mono text-2xl font-medium tabular-nums text-foreground">
+                  {stats.avg_compliance_score.toFixed(1)}%
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="border-t border-border" />
+
+          {/* ── API keys ─────────────────────────────────────────────── */}
+          <div className="px-6 py-5">
+            <p className="text-[10px] font-normal uppercase tracking-[0.22em] text-muted-foreground">
+              API keys
+            </p>
+            <p className="mt-2.5 max-w-xl text-sm text-muted-foreground">
+              API credentials are provisioned by our team. Contact us to
+              request access for your workspace.
+            </p>
+          </div>
+        </Card>
+      </main>
+    </div>
+  );
+}
