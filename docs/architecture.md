@@ -13,6 +13,7 @@ src/
   components/          UI components (shadcn primitives + product surfaces)
   lib/                 shared infrastructure only (DB clients, auth, utilities)
   engines/
+    shared/statutory/  single source of truth for 2026 statutory rates
     compliance/        India compliance engine — rules, rate tables, analyzer
       rates/           statutory data tables (owned by compliance domain)
       analyzer.ts      pure analysis over payroll records
@@ -27,9 +28,9 @@ supabase/
 ```
 
 **Boundary rule:** `engines/compliance` and `engines/payroll` never import one
-another, and neither imports from `app/` or `components/`. Both consume domain
-types from `engines/compliance/types.ts` and expose their logic to the app
-through thin wrappers in `lib/`.
+another, and neither imports from `app/` or `components/`. Both consume shared
+statutory tables from `engines/shared/statutory/` and expose their logic to the
+app through thin wrappers in `lib/`.
 
 ## Flow
 

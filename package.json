@@ -9,7 +9,9 @@
     "lint": "next lint",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:e2e:headed": "playwright test --headed"
+    "test:e2e:headed": "playwright test --headed",
+    "test:payroll": "tsx scripts/test-payroll-smoke.ts",
+    "test:pdf": "tsx scripts/test-pdf-smoke.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.36.7",
@@ -58,6 +60,7 @@
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
     "tailwindcss-animate": "^1.0.7",
+    "tsx": "^4.23.15",
     "typescript": "^5.6.3"
   }
 }

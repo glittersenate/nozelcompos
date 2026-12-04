@@ -92,7 +92,7 @@ export function analyzeEmployee(record: EmployeePayrollRecord): ComplianceViolat
   }
 
   // TDS (slab data must be populated before this produces results)
-  const tdsMonthly = Math.round((calculateTds(gross * 12) / 12) * 100) / 100;
+  const tdsMonthly = calculateTds(gross, "new").monthlyTds;
   const tdsPaid = record.tds_deducted ?? 0;
   if (tdsMonthly > tdsPaid + 0.01) {
     violations.push(
@@ -112,15 +112,15 @@ export function analyzeEmployee(record: EmployeePayrollRecord): ComplianceViolat
   // Gratuity accrual (only when the sheet reports a gratuity figure)
   if (record.gratuity_paid !== undefined) {
     const gratuity = calculateGratuityAccrual(basicPlusDa);
-    if (gratuity.monthlyAccrual > record.gratuity_paid + 0.01) {
+    if (gratuity > record.gratuity_paid + 0.01) {
       violations.push(
         violation({
           employee: record,
           type: "gratuity_shortfall",
           severity: "medium",
           description: "Reported gratuity accrual is below the statutory monthly estimate.",
-          citation: gratuity.citation,
-          due: gratuity.monthlyAccrual,
+          citation: "Payment of Gratuity Act, 1972 — Section 4",
+          due: gratuity,
           paid: record.gratuity_paid,
           fix: "Accrue gratuity at the statutory monthly rate and maintain a gratuity register.",
         }),

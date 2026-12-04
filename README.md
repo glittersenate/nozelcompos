@@ -32,4 +32,17 @@ The two engines never import each other. Statutory rates live in
 - `npm run build` — production build
 - `npm run lint` — ESLint
 - `npm run test:e2e` — Playwright
-- `node --import tsx scripts/test-pdf-smoke.mjs` — PDF renderer smoke test
+- `npm run test:payroll` — deterministic payroll engine smoke test
+- `npm run test:pdf` — PDF renderer smoke test
+
+## Payroll scope (v1)
+
+12 jurisdictions: Karnataka (Bengaluru), Maharashtra (Mumbai, Pune, Nagpur),
+Delhi (New Delhi), Haryana (Gurugram, Faridabad), Uttar Pradesh (Noida,
+Greater Noida, Lucknow), Telangana (Hyderabad), Tamil Nadu (Chennai,
+Coimbatore), Gujarat (Ahmedabad, Surat, Vadodara), West Bengal (Kolkata),
+Rajasthan (Jaipur), Kerala (Kochi), Uttarakhand (Dehradun, Roorkee).
+
+Statutory data is centralised in `src/engines/shared/statutory/` and carries
+an `asOf` date, a citation, and a `needsOwnerConfirmation` flag. Both engines
+read from it, so compliance findings and payroll computation cannot drift.

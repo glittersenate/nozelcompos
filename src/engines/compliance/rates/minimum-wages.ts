@@ -18,9 +18,11 @@ export interface MinimumWageEntry {
 
 export const MINIMUM_WAGES: MinimumWageEntry[] = [];
 
+import { normalizeJurisdiction } from "../../shared/statutory/jurisdictions";
+
 export function getMinimumWage(state?: string, city?: string): MinimumWageEntry | null {
   if (!state) return null;
-  const normalized = state.trim().toLowerCase();
+  const normalized = (normalizeJurisdiction(state) ?? state).trim().toLowerCase();
   return (
     MINIMUM_WAGES.find(
       (entry) =>

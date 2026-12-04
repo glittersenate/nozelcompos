@@ -1,55 +1,77 @@
 /**
- * Payroll computation — pure functions.
- * The agent layer calls these through tools; the compliance engine is never
- * imported here. Rates are read from the compliance data module *values*
- * only through this thin adapter, keeping engine boundaries explicit.
+ * Payroll computation entry points.
+ * `computeSalary` is the pure rule engine; `runPayroll` adapts uploaded
+ * employee records into salary inputs and aggregates a full run.
  */
-import type { PayrollLine, PayrollRun, PayrollRunInput } from "../types";
 import type { EmployeePayrollRecord } from "../../compliance/types";
-import { calculatePfContribution } from "../../compliance/rates/pf";
-import { calculateEsiContribution } from "../../compliance/rates/esi";
-import { calculateGratuityAccrual } from "../../compliance/rates/gratuity";
-import { calculateMinimumBonus } from "../../compliance/rates/bonus";
-import { calculateTds } from "../../compliance/rates/tds";
+import type { PayrollLine, PayrollRun, PayrollRunInput, SalaryInput } from "../types";
+import { computeSalary } from "./engine";
 
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
+export { computeSalary } from "./engine";
+
+const round = (value: number) => Math.round(value * 100) / 100;
+
+function toSalaryInput(
+  employee: EmployeePayrollRecord,
+  input: PayrollRunInput,
+): { salary: SalaryInput; derivedBasic: boolean } {
+  const gross = employee.gross_pay ?? 0;
+  const statedBasic = employee.basic_wage ?? 0;
+  const da = employee.dearness_allowance ?? 0;
+  const hra = employee.house_rent_allowance ?? 0;
+  const other = employee.other_allowances ?? 0;
+  const derivedBasic = statedBasic + da === 0 && gross > 0;
+
+  const earnings = derivedBasic
+    ? { basic: round(gross * 0.5), dearnessAllowance: 0, houseRentAllowance: 0, otherAllowances: round(gross * 0.5) }
+    : { basic: round(statedBasic), dearnessAllowance: round(da), houseRentAllowance: round(hra), otherAllowances: round(other) };
+
+  const skip = new Set(input.skipComponents ?? []);
+  return {
+    salary: {
+      period: input.period,
+      employee: {
+        name: employee.employee_name || "Unknown",
+        id: employee.employee_id,
+        state: employee.state,
+        city: employee.city,
+        designation: employee.designation,
+      },
+      earnings,
+      regime: input.regime,
+      flags: {
+        pf: !skip.has("pf"),
+        esi: !skip.has("esi"),
+        professionalTax: !skip.has("professionalTax"),
+        gratuityAccrual: !skip.has("gratuity"),
+        bonus: !skip.has("bonus"),
+      },
+    },
+    derivedBasic,
+  };
 }
 
 export function computePayrollLine(
   employee: EmployeePayrollRecord,
-  input: Pick<PayrollRunInput, "skipComponents"> = {},
+  input: Pick<PayrollRunInput, "period" | "skipComponents" | "regime"> = { period: "" },
 ): PayrollLine {
-  const skip = new Set(input.skipComponents ?? []);
-  const gross = employee.gross_pay ?? 0;
-  const basicPlusDa =
-    (employee.basic_wage ?? 0) + (employee.dearness_allowance ?? 0) || gross * 0.5;
-
-  const pf = skip.has("pf")
-    ? { employee: 0, employer: 0 }
-    : calculatePfContribution(basicPlusDa);
-  const esi = skip.has("esi") ? { employee: 0, employer: 0 } : calculateEsiContribution(gross);
-  const tds = skip.has("tds") ? 0 : round(calculateTds(gross * 12) / 12);
-  const gratuity = skip.has("gratuity")
-    ? { monthlyAccrual: 0 }
-    : calculateGratuityAccrual(basicPlusDa);
-  const bonus = skip.has("bonus") ? 0 : calculateMinimumBonus(gross);
-
-  const netPay = round(
-    gross - pf.employee - esi.employee - tds - gratuity.monthlyAccrual - bonus,
-  );
-
+  const { salary, derivedBasic } = toSalaryInput(employee, { ...input, period: input.period, employees: [] });
+  const breakdown = computeSalary(salary);
+  breakdown.derivedBasic = derivedBasic;
   return {
-    employee_name: employee.employee_name || "Unknown",
-    gross: round(gross),
-    pfEmployee: round(pf.employee),
-    pfEmployer: round(pf.employer),
-    esiEmployee: round(esi.employee),
-    esiEmployer: round(esi.employer),
-    tds,
-    gratuityAccrual: round(gratuity.monthlyAccrual),
-    bonus: round(bonus),
-    netPay,
+    employee_name: breakdown.employeeName,
+    gross: breakdown.earnings.gross,
+    pfEmployee: breakdown.employeeDeductions.pfEmployee,
+    pfEmployer: round(breakdown.employerCosts.pfEpf + breakdown.employerCosts.pfEps),
+    esiEmployee: breakdown.employeeDeductions.esiEmployee,
+    esiEmployer: breakdown.employerCosts.esiEmployer,
+    tds: breakdown.employeeDeductions.tds,
+    professionalTax: breakdown.employeeDeductions.professionalTax,
+    gratuityAccrual: breakdown.employerCosts.gratuityAccrual,
+    bonus: breakdown.employerCosts.bonus,
+    netPay: breakdown.netPay,
+    employerCost: breakdown.employerCosts.total,
+    breakdown,
   };
 }
 
@@ -60,6 +82,9 @@ export function runPayroll(input: PayrollRunInput): PayrollRun {
     lines,
     totalGross: round(lines.reduce((sum, line) => sum + line.gross, 0)),
     totalNet: round(lines.reduce((sum, line) => sum + line.netPay, 0)),
+    totalEmployerCost: round(
+      lines.reduce((sum, line) => sum + (line.employerCost ?? 0), 0),
+    ),
     generatedAt: new Date().toISOString(),
   };
 }

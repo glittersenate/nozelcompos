@@ -1,32 +1,22 @@
-/**
- * TDS on salary — slab data.
- * Act: Income Tax Act, 1961 — Section 192.
- *
- * OWNER TASK (Nozel): this is intentionally a placeholder table. Populate it
- * with the applicable assessment-year slabs, standard deduction and cess
- * before release. Keep the shape so the engine doesn't change.
- */
+/** TDS rules — canonical data lives in engines/shared/statutory. */
+import { TAX_REGIMES } from "../../shared/statutory/income-tax";
 
-export interface TdsSlab {
-  from: number;
-  to: number | null;
-  rate: number;
-}
+export {
+  TAX_REGIMES,
+  SURCHARGE_BRACKETS,
+  CESS_RATE,
+  calculateTds,
+  type TaxRegime,
+  type TdsResult,
+} from "../../shared/statutory/income-tax";
 
+/** Backwards-compatible alias for older callers. */
 export const TDS_CONFIG = {
-  /** Standard deduction from salary income (₹). */
-  standardDeduction: 0,
-  slabs: [] as TdsSlab[],
-  citation: "Income Tax Act, 1961 — Section 192",
+  get standardDeduction() {
+    return TAX_REGIMES.new.standardDeduction;
+  },
+  get slabs() {
+    return TAX_REGIMES.new.slabs;
+  },
+  citation: TAX_REGIMES.new.meta.citation,
 };
-
-export function calculateTds(annualSalary: number): number {
-  const taxable = Math.max(0, annualSalary - TDS_CONFIG.standardDeduction);
-  let tax = 0;
-  for (const slab of TDS_CONFIG.slabs) {
-    if (taxable <= slab.from) break;
-    const upper = slab.to === null ? taxable : Math.min(taxable, slab.to);
-    tax += (upper - slab.from) * slab.rate;
-  }
-  return Math.round(tax * 100) / 100;
-}

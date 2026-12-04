@@ -1,5 +1,5 @@
 export * from "./types";
-export { computePayrollLine, runPayroll } from "./compute";
+export { computePayrollLine, runPayroll, computeSalary } from "./compute";
 export { PAYROLL_TOOLS, type PayrollToolName, type PayrollToolDefinition } from "./agent/tools";
 export {
   genericAdapter,
